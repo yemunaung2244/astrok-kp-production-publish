@@ -8,7 +8,37 @@ const googleOAuthUrl = `${apiOrigin}/functions/v1/mobile-google-oauth`;
 const googleAttemptKey = 'astrok-google-oauth-attempt';
 const googleSecretPattern = /^[A-Za-z0-9_-]{43}$/;
 
+export async function resilientFetch(input, init = {}) {
+  if (typeof fetch !== 'function') return fetch(input, init);
+  const maxAttempts = 2;
+  let lastErr = null;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const controller = typeof AbortController !== 'undefined' && !init?.signal ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 18000) : null;
+    try {
+      const res = await fetch(input, controller ? { ...init, signal: controller.signal } : init);
+      if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt + 1 < maxAttempts) {
+        lastErr = new Error(`GATEWAY_HTTP_${res.status}`);
+        await new Promise(r => setTimeout(r, 800));
+        continue;
+      }
+      return res;
+    } catch (err) {
+      lastErr = err;
+      if (attempt + 1 < maxAttempts) {
+        await new Promise(r => setTimeout(r, 800));
+      }
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+  throw lastErr || new Error('REQUEST_FAILED');
+}
+
 export const authClient = createClient(apiOrigin, publishableKey, {
+  global: {
+    fetch: resilientFetch,
+  },
   auth: {
     flowType: 'pkce',
     persistSession: true,
@@ -113,7 +143,7 @@ async function completeGoogleCallback(params) {
     if (params.has('error') || !code) {
       return { handled: true, error: 'Google sign-in could not be completed. Please try again.' };
     }
-    const response = await fetch(`${googleOAuthUrl}/web-exchange`, {
+    const response = await resilientFetch(`${googleOAuthUrl}/web-exchange`, {
       method: 'POST',
       headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({ code, verifier: attempt.verifier, nonce: attempt.nonce }),
