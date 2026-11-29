@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="my">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'self' file:; script-src 'self' file:; form-action 'none'; base-uri 'none'">
+  <title>သရောဒယ · AstroK Pro</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="rules.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+<main>
+  <header class="hero">
+    <div>
+      <p>AstroK Pro</p>
+      <h1>သရောဒယ</h1>
+      <p>နာမသရ ၈ ပါး တွက်ချက်ရန်</p>
+    </div>
+    <img src="artwork.jpg" alt="">
+  </header>
+
+  <div class="workspace">
+    <form id="calculator">
+      <fieldset>
+        <legend>နာမည်အသံနှင့် အက္ခရာ</legend>
+        <label>အစဝဏ္ဏ၏ သရအသံ
+          <select id="sound" required></select>
+        </label>
+        <label>နာမည်၏ အစအက္ခရာ
+          <select id="initial" required></select>
+        </label>
+        <label>ဇီဝသရ အက္ခရာတန်ဖိုးများ
+          <input id="columns" placeholder="၂ ၂ ၃ ၃" required maxlength="180" inputmode="text" aria-describedby="column-help">
+        </label>
+        <p class="hint" id="column-help">နာမည်ကို အသံပိုင်းခွဲပြီး အစအက္ခရာတစ်ခုစီ၏ ဇယားကော်လံနံပါတ် (၁–၅) ကို ခြား၍ထည့်ပါ။</p>
+        <details>
+          <summary>ဇီဝသရ အက္ခရာဇယား</summary>
+          <table id="letter-table"></table>
+          <p class="hint">ဥပမာ ဆရာဒဂုန် → ဆ (၂) + ရ (၂) + ဒ (၃) + ဂ (၃) = ၁၀။</p>
+        </details>
+      </fieldset>
+      <fieldset>
+        <legend>မွေးဇာတာမှ လတည်နေရာ</legend>
+        <div class="coordinates">
+          <label>ရာသီ<select id="sign" required></select></label>
+          <label>အင်္သာ (°)<input id="degrees" required inputmode="numeric" maxlength="2" placeholder="၀–၂၉"></label>
+          <label>လိတ္တာ (′)<input id="minutes" required inputmode="numeric" maxlength="2" placeholder="၀–၅၉"></label>
+        </div>
+        <p class="hint">မွေးဇာတာမှ လ၏ရာသီနှင့် ရာသီအတွင်းရှိ ဒီဂရီ၊ မိနစ်ကို ထည့်ပါ။</p>
+      </fieldset>
+      <p id="error" role="alert" hidden></p>
+      <div class="actions">
+        <button type="submit">နာမသရ တွက်မည်</button>
+        <button type="button" id="example">စာအုပ်နမူနာ</button>
+      </div>
+    </form>
+
+    <section class="results" aria-labelledby="result-title">
+      <h2 id="result-title" tabindex="-1">နာမသရ ရလဒ်</h2>
+      <p id="result-summary" role="status">အချက်အလက်ထည့်ပြီး တွက်ချက်ပါ။</p>
+      <ol id="result-list" hidden></ol>
+    </section>
+  </div>
+  <footer>ကိုးကားချက် · သရောဒယဗေဒင်ပညာ စာမျက်နှာ ၉၃–၁၀၇</footer>
+</main>
+</body>
+</html>
