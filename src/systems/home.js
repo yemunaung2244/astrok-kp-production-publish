@@ -9,6 +9,8 @@ export const HOME_SYSTEMS = [
   { id: 'msann', img: 'MSannGoldCard.jpg', titleMm: 'M-Sann', titleEn: 'M-Sann', bottomPad: 12 },
   { id: 'muhurat', img: 'PanchangGoldCard.jpg', titleMm: 'မုဟုတ္တ', titleEn: 'Muhurat', bottomPad: 12 },
   { id: 'tarot', img: 'TarotGoldCard.jpg', titleMm: 'တားရော့', titleEn: 'Tarot', bottomPad: 12 },
+  { id: 'sarodaya', img: 'SarodayaGoldCard.jpg', upcoming: true, bottomPad: 12, titleMm: 'သရောဒယ', titleEn: 'သရောဒယ' },
+  { id: 'sann-alinkar', img: 'SannAlinkarGoldCard.jpg', upcoming: true, bottomPad: 12, titleMm: 'ဆန်းအလင်္ကာ', titleEn: 'ဆန်းအလင်္ကာ' },
   { id: 'books', img: 'BooksGoldCard.jpg', titleMm: 'ဗေဒင်စာအုပ်များ', titleEn: 'Astrology Books', bottomPad: 12 },
   { id: 'courses', img: 'CoursesGoldCard.jpg', titleMm: 'သင်တန်း', titleEn: 'Courses', bottomPad: 12 }
 ];
@@ -117,14 +119,21 @@ export function renderHomeScreen({ english, user, wallet, base }) {
 
         <div class="ios-gold-grid">
           ${HOME_SYSTEMS.map(sys => `
-            <button type="button" class="ios-gold-card" data-open-system="${sys.id}">
-              <img src="${escHtml(base)}ios-assets/${escHtml(sys.img)}" alt="${escHtml(english ? sys.titleEn : sys.titleMm)}" loading="eager">
+            <button type="button" class="ios-gold-card" ${sys.upcoming
+              ? `data-upcoming-system="${sys.id}" aria-haspopup="dialog"` : `data-open-system="${sys.id}"`}>
+              <img src="${escHtml(base)}ios-assets/${escHtml(sys.img)}" alt="" loading="eager">
               <span class="ios-gold-label" style="padding-bottom:${sys.bottomPad}px">${escHtml(english ? sys.titleEn : sys.titleMm)}</span>
             </button>
           `).join('')}
         </div>
       </main>
     </div>
+
+    <dialog id="ios-upcoming-system-dialog" aria-labelledby="ios-upcoming-system-title">
+      <h2 id="ios-upcoming-system-title"></h2>
+      <p>${t('ဒီဗေဒင်စနစ်ကို အသုံးပြုလို့ မရသေးပါ။', 'This system is not available yet.')}</p>
+      <form method="dialog"><button type="submit">OK</button></form>
+    </dialog>
 
     ${channelInviteOpen ? `
       <div class="ios-modal-backdrop" id="ios-channel-invite-backdrop" style="background:rgba(8,10,28,0.76)">
@@ -149,6 +158,14 @@ export function renderHomeScreen({ english, user, wallet, base }) {
 }
 
 export function bindHomeScreen(rerender) {
+  const systemDialog = document.querySelector('#ios-upcoming-system-dialog');
+  document.querySelectorAll('[data-upcoming-system]').forEach(button => {
+    button.addEventListener('click', () => {
+      systemDialog.querySelector('h2').textContent = button.textContent.trim();
+      systemDialog.showModal();
+    });
+  });
+
   const dismiss = () => {
     channelInviteOpen = false;
     try { sessionStorage.setItem('astrok.web.channelInviteShown', '1'); } catch {}
