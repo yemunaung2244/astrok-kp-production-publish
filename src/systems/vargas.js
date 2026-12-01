@@ -303,20 +303,11 @@ function renderD2AutoReadings(r, english) {
       }
     }
 
-    return `
-      <article class="ak-card" style="margin-bottom:10px">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-          <h4 style="margin:0;color:#4f46e5">${escHtml(planetLabel(pName, english))}</h4>
-          <span class="ak-badge">${escHtml(isSunHora ? 'သိဟ် · တနင်္ဂနွေဟောရတ်' : 'ကရကဋ် · တနင်္လာဂြိုဟ်ဟောရတ်')}</span>
-        </div>
-        ${items.map(it => `
-          <div style="padding:8px 10px;border-radius:10px;background:#f8f7ff;border-left:3px solid #6366f1;margin-top:8px">
-            <strong style="display:block;font-size:12.5px;color:#3730a3;margin-bottom:4px">${escHtml(it.badge)}</strong>
-            <p style="margin:0;font-size:13.5px;line-height:1.65;color:#1e293b">${escHtml(it.text)}</p>
-          </div>
-        `).join('')}
-      </article>
-    `;
+    return renderReadingCard(
+      english ? planetLabel(pName, true) : planetMmFull(pName),
+      isSunHora ? 'သိဟ် · တနင်္ဂနွေဟောရတ်' : 'ကရကဋ် · တနင်္လာဂြိုဟ်ဟောရတ်',
+      items
+    );
   }).join('');
 
   const houseLordBlocks = Array.from({ length: 12 }, (_, i) => {
@@ -326,19 +317,19 @@ function renderD2AutoReadings(r, english) {
     const isSunHora = d2Signs[lord] === 4;
     const entry = D2_HORA_READINGS.houseLords[houseNum];
     return `
-      <details class="ak-card" style="margin-bottom:8px;padding:10px 12px" ${houseNum <= 2 ? 'open' : ''}>
-        <summary style="cursor:pointer;font-weight:700;color:#1e1b4b;font-size:13.5px">
-          ${escHtml(toMyDigits(houseNum))} တန့်ဘာဝသခင် (${escHtml(lord === 'တနင်္လာ' ? 'တနင်္လာဂြိုဟ်' : lord)}) · ${isSunHora ? 'တနင်္ဂနွေဟောရတ်' : 'တနင်္လာဂြိုဟ်ဟောရတ်'}
+      <details class="vg-accordion" ${houseNum <= 2 ? 'open' : ''}>
+        <summary>
+          ${escHtml(toMyDigits(houseNum))} တန့်ဘာဝသခင် (${escHtml(planetMmFull(lord))}) · ${isSunHora ? 'တနင်္ဂနွေဟောရတ်' : 'တနင်္လာဂြိုဟ်ဟောရတ်'}
         </summary>
-        <p style="margin:8px 0 0;font-size:13.5px;line-height:1.65;color:#1e293b">${escHtml(isSunHora ? entry.sunHora : entry.moonHora)}</p>
+        <p>${escHtml(isSunHora ? entry.sunHora : entry.moonHora)}</p>
       </details>
     `;
   }).join('');
 
   return `
-    <h3 style="margin:12px 0 8px;color:#1e1b4b">ဂြိုဟ် ၇ လုံး ဟောရတ်အဟော (ဆရာဒဂုန်မူ)</h3>
+    <h3 class="vg-chapter-title">ဂြိုဟ် ၇ လုံး ဟောရတ်အဟော (ဆရာဒဂုန်မူ)</h3>
     ${planetBlocks}
-    <h3 style="margin:16px 0 8px;color:#1e1b4b">ဘာဝသခင် ၁၂ ပါး ဟောရတ်အဟော (ဆရာဒဂုန်မူ)</h3>
+    <h3 class="vg-chapter-title">ဘာဝသခင် ၁၂ ပါး ဟောရတ်အဟော (ဆရာဒဂုန်မူ)</h3>
     ${houseLordBlocks}
   `;
 }
@@ -385,15 +376,15 @@ function getBirthWeekdayPlanet() {
 function renderReadingCard(title, badge, items) {
   if (!items.length) return '';
   return `
-    <article class="ak-card" style="margin-bottom:10px">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;flex-wrap:wrap">
-        <h4 style="margin:0;color:#4f46e5">${escHtml(title)}</h4>
-        ${badge ? `<span class="ak-badge">${escHtml(badge)}</span>` : ''}
+    <article class="vg-entry">
+      <div class="vg-entry-head">
+        <h4>${escHtml(title)}</h4>
+        ${badge ? `<span class="vg-entry-meta">${escHtml(badge)}</span>` : ''}
       </div>
       ${items.map(it => `
-        <div style="padding:8px 10px;border-radius:10px;background:#f8f7ff;border-left:3px solid #6366f1;margin-top:8px">
-          <strong style="display:block;font-size:12.5px;color:#3730a3;margin-bottom:4px">${escHtml(it.badge)}</strong>
-          <p style="margin:0;font-size:13.5px;line-height:1.68;color:#1e293b">${escHtml(it.text)}</p>
+        <div class="vg-quote">
+          <strong class="vg-quote-label">${escHtml(it.badge)}</strong>
+          <p>${escHtml(it.text)}</p>
         </div>
       `).join('')}
     </article>
@@ -481,19 +472,19 @@ function renderD3AutoReadings(r, english) {
   const dangerCard = renderReadingCard('တြင်းနှင့် ဘေးအန္တရာယ် သတိပြုရန်အဟော', '၈ တန့်သခင် / အင်္ဂါ', dangerItems);
 
   const specialHtml = `
-    <details class="ak-card" style="margin-top:10px;padding:10px 12px">
-      <summary style="cursor:pointer;font-weight:700;color:#4c1d95;font-size:13.5px">တြင်းအကျိုးပေးနှင့် အထူးမှတ်စုများ (ဆရာဒဂုန်မူ)</summary>
+    <details class="vg-accordion">
+      <summary>တြင်းအကျိုးပေးနှင့် အထူးမှတ်စုများ (ဆရာဒဂုန်မူ)</summary>
       ${D3_BOOK_DATA.specialNotes.map(n => `
-        <div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#f8fafc">
-          <strong style="display:block;font-size:12.5px;color:#3730a3;margin-bottom:3px">${escHtml(n.title)}</strong>
-          <p style="margin:0;font-size:13px;line-height:1.65;color:#334155">${escHtml(n.text)}</p>
+        <div class="vg-subblock">
+          <strong>${escHtml(n.title)}</strong>
+          <p>${escHtml(n.text)}</p>
         </div>
       `).join('')}
     </details>
   `;
 
   return `
-    <h3 style="margin:12px 0 8px;color:#1e1b4b">${escHtml(D3_BOOK_DATA.title)}</h3>
+    <h3 class="vg-chapter-title">${escHtml(D3_BOOK_DATA.title)}</h3>
     ${planetCards}
     ${lagnaCard}
     ${lagnaLordCard}
@@ -692,15 +683,15 @@ function renderStandardVargaBookReadings(r, def, bookData, houseLordNum, english
       const h = idx + 1;
       const txt = vhl[`lord_${h}`];
       if (!txt) return '';
-      return `<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#f8fafc"><strong style="display:block;font-size:12.5px;color:#3730a3;margin-bottom:3px">${toMyDigits(h)} တန့်သခင် စီးခြင်း</strong><p style="margin:0;font-size:13px;line-height:1.65;color:#334155">${escHtml(txt)}</p></div>`;
+      return `<div class="vg-subblock"><strong>${toMyDigits(h)} တန့်သခင် စီးခြင်း</strong><p>${escHtml(txt)}</p></div>`;
     }).join('');
     if (allLordsHtml) {
-      extraHtml += `<details class="ak-card" style="margin-top:8px;padding:10px 12px"><summary style="cursor:pointer;font-weight:700;color:#4c1d95;font-size:13.5px">${escHtml(def.shortMm)} ဘာဝသခင် ၁၂ ပါး အဟောအားလုံး ကြည့်ရန်</summary>${allLordsHtml}</details>`;
+      extraHtml += `<details class="vg-accordion"><summary>${escHtml(def.shortMm)} ဘာဝသခင် ၁၂ ပါး အဟောအားလုံး ကြည့်ရန်</summary>${allLordsHtml}</details>`;
     }
   }
 
   return `
-    <h3 style="margin:12px 0 8px;color:#1e1b4b">${escHtml(bookData.title)}</h3>
+    <h3 class="vg-chapter-title">${escHtml(bookData.title)}</h3>
     ${planetCards}
     ${houseLordHtml}
     ${weekdayHtml}
@@ -760,7 +751,7 @@ function renderD30AutoReadings(r, english) {
   const lmCard = renderReadingCard('လဂ်စန်းစီး တိံသင်းအဟော (ဆရာဒဂုန်မူ)', `${SIGN_MM[ascSignD30]}တိံသင်း`, lmItems);
 
   return `
-    <h3 style="margin:12px 0 8px;color:#1e1b4b">${escHtml(D30_BOOK_DATA.title)}</h3>
+    <h3 class="vg-chapter-title">${escHtml(D30_BOOK_DATA.title)}</h3>
     ${planetCards}
     ${lmCard}
   `;
@@ -880,7 +871,7 @@ function renderD9AutoReadings(r, english) {
   }
 
   return `
-    <h3 style="margin:12px 0 8px;color:#1e1b4b">${escHtml(D9_BOOK_DATA.title)}</h3>
+    <h3 class="vg-chapter-title">${escHtml(D9_BOOK_DATA.title)}</h3>
     ${planetCards}
     ${extras.join('')}
   `;
@@ -964,23 +955,23 @@ function renderD60AutoReadings(r, english) {
     const txt = D60_HOUSE_LORD_READINGS[h]?.[isGood ? 'good' : 'bad'] || '';
     if (!txt) return '';
     return `
-      <details class="ak-card" style="margin-bottom:8px;padding:10px 12px" ${h <= 2 ? 'open' : ''}>
-        <summary style="cursor:pointer;font-weight:700;color:#1e1b4b;font-size:13.5px">
+      <details class="vg-accordion" ${h <= 2 ? 'open' : ''}>
+        <summary>
           ${escHtml(toMyDigits(h))} တန့်သခင်ဂြိုဟ် (${escHtml(planetMmFull(lord))}) · ${escHtml(toMyDigits(lInfo?.num || 1))}။ ${escHtml(lInfo?.name || '')} (${isGood ? 'ကောင်းတဲ့ဆဋ္ဌိသင်း' : 'ဆိုးတဲ့ဆဋ္ဌိသင်း'})
         </summary>
-        <p style="margin:8px 0 0;font-size:13.5px;line-height:1.68;color:#1e293b">${escHtml(txt)}</p>
+        <p>${escHtml(txt)}</p>
       </details>
     `;
   }).join('');
 
   const all60Ref = `
-    <details class="ak-card" style="margin-top:10px;padding:10px 12px">
-      <summary style="cursor:pointer;font-weight:700;color:#4c1d95;font-size:13.5px">ဆဋ္ဌိသင်းဝဂ္ဂ ၆၀ မျိုး အမည်စာရင်း (အကောင်း / အဆိုး)</summary>
-      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:6px;margin-top:8px">
+    <details class="vg-accordion">
+      <summary>ဆဋ္ဌိသင်းဝဂ္ဂ ၆၀ မျိုး အမည်စာရင်း (အကောင်း / အဆိုး)</summary>
+      <div class="vg-d60-grid">
         ${SHASHTIAMSA_LIST.map(s => `
-          <div style="padding:6px 8px;border-radius:8px;font-size:12px;background:${s.good ? '#f0fdf4' : '#fff1f2'};border:1px solid ${s.good ? '#bbf7d0' : '#fecdd3'};color:${s.good ? '#166534' : '#9f1239'}">
+          <div class="vg-d60-cell">
             <strong>${escHtml(toMyDigits(s.num))}။ ${escHtml(s.name)}</strong>
-            <span style="display:block;font-size:11px;opacity:.85">${s.good ? 'ကောင်းတဲ့ဆဋ္ဌိသင်း' : 'မကောင်းတဲ့ဆဋ္ဌိသင်း'}</span>
+            <small><span class="vg-dot ${s.good ? 'good' : 'bad'}"></span>${s.good ? 'ကောင်းတဲ့ဆဋ္ဌိသင်း' : 'မကောင်းတဲ့ဆဋ္ဌိသင်း'}</small>
           </div>
         `).join('')}
       </div>
@@ -988,10 +979,10 @@ function renderD60AutoReadings(r, english) {
   `;
 
   return `
-    <h3 style="margin:12px 0 8px;color:#1e1b4b">ဆဋ္ဌိသင်းဝဂ္ဂ (D60) ဂြိုဟ် ၇ လုံး အဟော (ဆရာဒဂုန်မူ)</h3>
+    <h3 class="vg-chapter-title">ဆဋ္ဌိသင်းဝဂ္ဂ (D60) ဂြိုဟ် ၇ လုံး အဟော (ဆရာဒဂုန်မူ)</h3>
     ${planetCards}
     ${lagnaCard}
-    <h3 style="margin:16px 0 8px;color:#1e1b4b">ဆဋ္ဌိသင်းဝဂ္ဂစီးတဲ့ ဘာဝသခင် ၁၂ ပါး အဟော</h3>
+    <h3 class="vg-chapter-title">ဆဋ္ဌိသင်းဝဂ္ဂစီးတဲ့ ဘာဝသခင် ၁၂ ပါး အဟော</h3>
     ${houseLordBlocks}
     ${all60Ref}
   `;
@@ -1017,41 +1008,35 @@ function renderGeneralVargaReadings(r, def, english) {
       : weak
       ? `${disp}သည် ${def.nameMm} တွင် ${dig.labelMm} (${SIGN_MM[vSign]}ရာသီ၊ ${toMyDigits(house)} တန့်) ၌ အားနည်းနေသဖြင့် ${def.topics[0]} ကိစ္စများတွင် သတိပြုစီမံရန် လိုအပ်သည်။`
       : `${disp}သည် ${def.nameMm} တွင် ${dig.labelMm} (${SIGN_MM[vSign]}ရာသီ၊ ${toMyDigits(house)} တန့်) ၌ သာမန်အနေအထားဖြင့် ရပ်တည်နေသည်။`;
-    return `
-      <div style="padding:9px 11px;border-radius:10px;background:${strong ? '#f0fdf4' : weak ? '#fff7ed' : '#f8fafc'};border-left:3px solid ${strong ? '#16a34a' : weak ? '#ea580c' : '#64748b'};margin-bottom:8px">
-        <div style="display:flex;justify-content:space-between;font-size:13px;font-weight:700;color:#0f172a;margin-bottom:3px">
-          <span>${escHtml(english ? planetLabel(pName, true) : disp)} · ${escHtml(SIGN_MM[vSign])} (${escHtml(toMyDigits(house))} တန့်)</span>
-          <span>${escHtml(dig.labelMm)} (${escHtml(toMyDigits(dig.points))})</span>
-        </div>
-        <p style="margin:0;font-size:13px;line-height:1.6;color:#334155">${escHtml(note)}</p>
-      </div>
-    `;
+    return renderReadingCard(
+      english ? planetLabel(pName, true) : disp,
+      `${SIGN_MM[vSign]} · ${toMyDigits(house)} တန့် · ${dig.labelMm} (${toMyDigits(dig.points)})`,
+      [{ badge: strong ? 'အားကောင်းအနေအထား' : weak ? 'သတိပြုရန် အနေအထား' : 'သာမန်အနေအထား', text: note }]
+    );
   }).join('');
 
   return `
-    <article class="ak-card" style="margin-top:10px">
-      <h3 style="margin:0 0 8px;color:#1e1b4b">${escHtml(def.nameMm)} — ဂြိုဟ်အနေအထား သုံးသပ်ချက်</h3>
-      ${rows}
-    </article>
+    <h3 class="vg-chapter-title">${escHtml(def.nameMm)} — ဂြိုဟ်အနေအထား သုံးသပ်ချက်</h3>
+    ${rows}
   `;
 }
 
 function renderVargaSummaryBox(def) {
   return `
-    <section class="ak-card" style="background:linear-gradient(135deg,#faf7ff,#fffaf0);border:1px solid #e2d5f8">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
-        <h3 style="margin:0;color:#4c1d95">${escHtml(def.nameMm)}</h3>
-        <span class="ak-badge">${escHtml(def.symbol)}</span>
+    <section class="vg-monograph">
+      <div class="vg-monograph-head">
+        <h3>${escHtml(def.nameMm)}</h3>
+        <span class="vg-stamp">${escHtml(def.symbol)}</span>
       </div>
-      <div style="font-size:13px;line-height:1.6;color:#334155;margin-top:8px">
-        <p style="margin:4px 0"><strong>တည်ဆောက်မှု:</strong> ${escHtml(def.structure)}</p>
-        <p style="margin:4px 0"><strong>အရေအတွက်:</strong> ${escHtml(def.count)}</p>
-        <p style="margin:4px 0"><strong>စောင့်ရှောက်သော ဒေဝတာ:</strong> ${escHtml(def.deity)}</p>
-        <p style="margin:6px 0 3px"><strong>ဟောလိုသော အကြောင်းအရာများ:</strong></p>
-        <ul style="margin:0;padding-left:18px">${def.topics.map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>
-        <div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:#fff;border:1px dashed #c4b5fd">
-          <strong style="color:#5b21b6">ဝဂ္ဂအဟော လျှို့ဝှက်ချက် —</strong> ${escHtml(def.secret)}
-        </div>
+      <div class="vg-meta-list">
+        <div><strong>တည်ဆောက်မှု —</strong> ${escHtml(def.structure)}</div>
+        <div><strong>အရေအတွက် —</strong> ${escHtml(def.count)}</div>
+        <div><strong>စောင့်ရှောက်သော ဒေဝတာ —</strong> ${escHtml(def.deity)}</div>
+      </div>
+      <strong style="display:block;font-size:12.5px;color:#575148">ဟောလိုသော အကြောင်းအရာများ</strong>
+      <ul class="vg-topics">${def.topics.map(x => `<li>${escHtml(x)}</li>`).join('')}</ul>
+      <div class="vg-secret">
+        <strong>ဝဂ္ဂအဟော လျှို့ဝှက်ချက် — </strong>${escHtml(def.secret)}
       </div>
     </section>
   `;
@@ -1064,20 +1049,20 @@ export function renderVargasScreen(appHeader, english) {
     const rows = searchCities(vState.cities, vState.cityQuery);
     return `
       ${appHeader(t('မြို့ရွေးရန်', 'Choose City'), true)}
-      <main class="ak-sys-main">
-        <div class="ak-card">
-          <input id="varga-city-search" class="ak-input" value="${escHtml(vState.cityQuery)}" placeholder="${t('မြို့အမည် ရိုက်ရှာပါ…', 'Search city…')}">
-          <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">
+      <main class="vg-page">
+        <section class="vg-sheet">
+          <input id="varga-city-search" class="vg-input" value="${escHtml(vState.cityQuery)}" placeholder="${t('မြို့အမည် ရိုက်ရှာပါ…', 'Search city…')}">
+          <div class="vg-city-list">
             ${rows.slice(0, 40).map(c => {
               const idx = vState.cities.indexOf(c);
-              return `<button type="button" class="ak-chip" style="text-align:left;justify-content:space-between" data-varga-city="${idx}">
+              return `<button type="button" class="vg-city-row" data-varga-city="${idx}">
                 <span>${escHtml(displayCity(c))}</span>
                 <small>UTC${Number(c.tz) >= 0 ? '+' : ''}${escHtml(c.tz)}</small>
               </button>`;
             }).join('')}
           </div>
-          <button type="button" id="varga-city-close" class="ak-btn-secondary" style="margin-top:12px;width:100%">${t('ပြန်ထွက်ရန်', 'Cancel')}</button>
-        </div>
+          <button type="button" id="varga-city-close" class="vg-link-btn" style="margin-top:12px;width:100%">${t('ပြန်ထွက်ရန်', 'Cancel')}</button>
+        </section>
       </main>
     `;
   }
@@ -1085,41 +1070,41 @@ export function renderVargasScreen(appHeader, english) {
   if (vState.screen === 'input' || !vState.result) {
     return `
       ${appHeader(t('ဝဂ္ဂစက်များ (၂၀ မျိုး)', 'Varga Charts (20 Divisions)'), true)}
-      <main class="ak-sys-main">
-        <section class="ak-card" style="background:linear-gradient(135deg,#2e1065,#4c1d95);color:#fff">
-          <small style="letter-spacing:1.2px;color:#fcd34d">✦ ASTROK PRO · ဆရာဒဂုန် ဝဂ္ဂစနစ် ✦</small>
-          <h2 style="margin:6px 0 4px;color:#fff">${t('ဝဂ္ဂစက် ၂၀ မျိုး နှင့် ဗင်သောပကအား', '20 Varga Charts & Vimshopaka Bala')}</h2>
-          <p style="margin:0;font-size:13px;color:#e9d5ff">${t('D1 ရာသီ မှ D60 ဆဋ္ဌိသင်းအထိ ဝဂ္ဂစက် ၂၀ မျိုး၊ တွက်နည်း၊ ဗင်သောပကအင်အားနှင့် ဟောရတ်/ဝဂ္ဂအဟောများကို တစ်နေရာတည်းတွင် တွက်ချက်ကြည့်ရှုနိုင်ပါသည်။', 'Calculate all 20 divisional charts (D1–D60), Vimshopaka strength, rules, and readings in one place.')}</p>
-        </section>
+      <main class="vg-page">
+        <header class="vg-masthead">
+          <span class="vg-kicker">${t('ဆရာဒဂုန် ဝဂ္ဂစနစ် · ဝဂ္ဂစက် ၂၀ မျိုး', 'SAYA DAGON VARGA SYSTEM · 20 DIVISIONS')}</span>
+          <h2>${t('ဝဂ္ဂစက်များနှင့် ကံဇာတာဟောပြောနည်း', '20 Varga Charts & Vimshopaka Bala')}</h2>
+          <p>${t('D1 ရာသီ မှ D60 ဆဋ္ဌိသင်းအထိ ဝဂ္ဂစက် ၂၀ မျိုး၊ ဗင်သောပကအားနှင့် ကျမ်းလာဝဂ္ဂအဟောများကို တစ်စုတစ်စည်းတည်း တွက်ချက်ကြည့်ရှုနိုင်ပါသည်။', 'Calculate all 20 divisional charts (D1–D60), Vimshopaka strength, rules, and classical readings.')}</p>
+        </header>
 
-        <form id="varga-form" class="ak-card" style="margin-top:12px;display:flex;flex-direction:column;gap:10px">
-          <label class="ak-field"><span>${t('ဇာတာရှင်အမည်', 'Name')}</span><input name="name" class="ak-input" value="${escHtml(vState.name)}" placeholder="${t('အမည်ထည့်ပါ', 'Enter name')}"></label>
-          <div style="display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px">
-            <label class="ak-field"><span>${t('ရက်', 'Day')}</span><input name="day" type="number" min="1" max="31" class="ak-input" value="${escHtml(vState.day)}" required></label>
-            <label class="ak-field"><span>${t('လ', 'Month')}</span><input name="month" type="number" min="1" max="12" class="ak-input" value="${escHtml(vState.month)}" required></label>
-            <label class="ak-field"><span>${t('နှစ်', 'Year')}</span><input name="year" type="number" min="1900" max="2100" class="ak-input" value="${escHtml(vState.year)}" required></label>
+        <form id="varga-form" class="vg-sheet vg-form">
+          <label class="vg-field"><span>${t('ဇာတာရှင်အမည်', 'Name')}</span><input name="name" class="vg-input" value="${escHtml(vState.name)}" placeholder="${t('အမည်ထည့်ပါ', 'Enter name')}"></label>
+          <div class="vg-grid-3">
+            <label class="vg-field"><span>${t('ရက်', 'Day')}</span><input name="day" type="number" min="1" max="31" class="vg-input" value="${escHtml(vState.day)}" required></label>
+            <label class="vg-field"><span>${t('လ', 'Month')}</span><input name="month" type="number" min="1" max="12" class="vg-input" value="${escHtml(vState.month)}" required></label>
+            <label class="vg-field"><span>${t('နှစ်', 'Year')}</span><input name="year" type="number" min="1900" max="2100" class="vg-input" value="${escHtml(vState.year)}" required></label>
           </div>
-          <label class="ak-field"><span>${t('မွေးချိန်', 'Birth Time')}</span><input name="time" type="time" step="1" class="ak-input" value="${pad(vState.hour)}:${pad(vState.min)}:${pad(vState.sec)}" required></label>
-          <div style="display:grid;grid-template-columns:1fr 1.4fr;gap:8px">
-            <label class="ak-field"><span>${t('အယနံသ', 'Ayanamsa')}</span>
-              <select name="ayanamsaIndex" class="ak-input">
+          <label class="vg-field"><span>${t('မွေးချိန်', 'Birth Time')}</span><input name="time" type="time" step="1" class="vg-input" value="${pad(vState.hour)}:${pad(vState.min)}:${pad(vState.sec)}" required></label>
+          <div class="vg-grid-2">
+            <label class="vg-field"><span>${t('အယနံသ', 'Ayanamsa')}</span>
+              <select name="ayanamsaIndex" class="vg-input">
                 <option value="1" ${Number(vState.ayanamsaIndex) === 1 ? 'selected' : ''}>Lahiri (Vedic)</option>
                 <option value="0" ${Number(vState.ayanamsaIndex) === 0 ? 'selected' : ''}>KP New</option>
                 <option value="2" ${Number(vState.ayanamsaIndex) === 2 ? 'selected' : ''}>KP Old</option>
                 <option value="3" ${Number(vState.ayanamsaIndex) === 3 ? 'selected' : ''}>Raman</option>
               </select>
             </label>
-            <label class="ak-field"><span>${t('မြို့ / တည်နေရာ', 'City')}</span>
-              <button type="button" id="varga-open-city" class="ak-input" style="text-align:left;cursor:pointer">${escHtml(vState.cityName)} ▾</button>
+            <label class="vg-field"><span>${t('မြို့ / တည်နေရာ', 'City')}</span>
+              <button type="button" id="varga-open-city" class="vg-input" style="text-align:left;cursor:pointer">${escHtml(vState.cityName)} ▾</button>
             </label>
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px">
-            <label class="ak-field"><span>Lat</span><input name="lat" class="ak-input" value="${escHtml(vState.lat)}" required></label>
-            <label class="ak-field"><span>Lon</span><input name="lon" class="ak-input" value="${escHtml(vState.lon)}" required></label>
-            <label class="ak-field"><span>TZ</span><input name="tz" class="ak-input" value="${escHtml(vState.tz)}" required></label>
+          <div class="vg-grid-3">
+            <label class="vg-field"><span>Lat</span><input name="lat" class="vg-input" value="${escHtml(vState.lat)}" required></label>
+            <label class="vg-field"><span>Lon</span><input name="lon" class="vg-input" value="${escHtml(vState.lon)}" required></label>
+            <label class="vg-field"><span>TZ</span><input name="tz" class="vg-input" value="${escHtml(vState.tz)}" required></label>
           </div>
           ${vState.error ? `<p class="form-error">${escHtml(vState.error)}</p>` : ''}
-          <button type="submit" class="ak-btn-primary" ${vState.busy ? 'disabled' : ''}>
+          <button type="submit" class="vg-submit-btn" ${vState.busy ? 'disabled' : ''}>
             ${vState.busy ? t('ဝဂ္ဂစက် ၂၀ မျိုး တွက်ချက်နေပါသည်…', 'Calculating 20 Varga charts…') : t('ဝဂ္ဂစက် ၂၀ မျိုး တွက်မည်', 'Calculate 20 Varga Charts')}
           </button>
         </form>
@@ -1137,20 +1122,23 @@ export function renderVargasScreen(appHeader, english) {
   let bodyHtml = '';
   if (vState.tab === 'chart') {
     bodyHtml = `
-      <div class="ak-card" style="margin-bottom:10px">
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
-          <h3 style="margin:0;color:#4c1d95">${escHtml(english ? activeDef.nameEn : activeDef.nameMm)}</h3>
-          <select id="varga-chart-style" class="ak-input" style="width:auto;padding:4px 8px;font-size:12px">
+      <section class="vg-sheet">
+        <div class="vg-sheet-head">
+          <h3>${escHtml(english ? activeDef.nameEn : activeDef.nameMm)}</h3>
+          <select id="varga-chart-style" class="vg-select-inline">
             ${CHART_STYLES.map(s => `<option value="${s}" ${vState.style === s ? 'selected' : ''}>${s}</option>`).join('')}
           </select>
         </div>
         ${renderKPChart(vChart, vState.style, 'Classic', 1, english)}
-      </div>
+      </section>
 
-      <section class="ak-card" style="margin-bottom:10px">
-        <h3 style="margin:0 0 8px">${t('ဂြိုဟ်တည်နေရာ နှင့် အိမ်အနေအထား', 'Planet Positions & Dignity')}</h3>
+      <section class="vg-sheet">
+        <div class="vg-sheet-head">
+          <h3>${t('ဂြိုဟ်တည်နေရာ နှင့် အိမ်အနေအထား', 'Planet Positions & Dignity')}</h3>
+          <span class="vg-stamp">${escHtml(activeDef.id)}</span>
+        </div>
         <div class="table-scroll">
-          <table>
+          <table class="vg-table">
             <thead>
               <tr>
                 <th>${t('ဂြိုဟ်', 'Planet')}</th>
@@ -1174,7 +1162,7 @@ export function renderVargasScreen(appHeader, english) {
                 const dKey = getDignityKey(p.name, sIdx, natalSigns);
                 const dig = VIMSHOPAKA_DIGNITY_POINTS[dKey];
                 return `<tr>
-                  <th>${escHtml(planetLabel(p.name, english))}</th>
+                  <th>${escHtml(english ? planetLabel(p.name, true) : planetMmFull(p.name))}</th>
                   <td>${escHtml(english ? SIGN_EN[sIdx] : SIGN_MM[sIdx])}</td>
                   <td>${escHtml(english ? String(hNum) : toMyDigits(hNum))}</td>
                   <td>${escHtml(degreeLabel(p.longitude, english))}</td>
@@ -1216,16 +1204,19 @@ export function renderVargasScreen(appHeader, english) {
   } else if (vState.tab === 'strength') {
     const scores = calculateVimshopaka(r);
     bodyHtml = `
-      <section class="ak-card">
-        <h3 style="margin:0 0 4px;color:#4c1d95">${t('ဝဂ္ဂဇာတာအား — ဗင်သောပကအား (သောဠသဝဂ္ဂ ၁၆ စက်)', 'Vimshopaka Bala (Shodashvarga)')}</h3>
-        <p style="margin:0 0 10px;font-size:12.5px;color:#475569">${t('ဆရာဒဂုန်မူ (စာ ၃၈၃–၃၈၄): ၅၀% (၁၀.၀ မှတ်) နှင့်အထက်ရှိသော ဂြိုဟ်များသည် မူလ၊ ဒသာနှင့် ကောဇာတွင် အားရှိပြီး အကျိုးပေးသည်။', 'Planets with 50% (10.0/20) or higher deliver strong results in Dasha and transits.')}</p>
+      <section class="vg-sheet">
+        <div class="vg-sheet-head">
+          <h3>${t('ဝဂ္ဂဇာတာအား — ဗင်သောပကအား (သောဠသဝဂ္ဂ ၁၆ စက်)', 'Vimshopaka Bala (Shodashvarga)')}</h3>
+          <span class="vg-stamp">၂၀ မှတ်</span>
+        </div>
+        <p style="margin:0 0 12px;font-size:13px;line-height:1.65;color:#575148">${t('ဆရာဒဂုန်မူ (စာ ၃၈၃–၃၈၄): ၅၀% (၁၀.၀ မှတ်) နှင့်အထက်ရှိသော ဂြိုဟ်များသည် မူလ၊ ဒသာနှင့် ကောဇာတွင် အားရှိပြီး အကျိုးပေးသည်။', 'Planets with 50% (10.0/20) or higher deliver strong results in Dasha and transits.')}</p>
         <div class="table-scroll">
-          <table>
+          <table class="vg-table">
             <thead>
               <tr>
                 <th>${t('ဂြိုဟ်', 'Planet')}</th>
-                <th>${t('ရမှတ် (၂၀)', 'Score /20')}</th>
-                <th>%</th>
+                <th>${t('ရမှတ်', 'Score')}</th>
+                <th>${t('အားနှုန်း', 'Strength')}</th>
                 <th>${t('အဆင့်အတန်း', 'Grade')}</th>
                 <th>${t('အကျိုးပေး', 'Status')}</th>
               </tr>
@@ -1233,11 +1224,14 @@ export function renderVargasScreen(appHeader, english) {
             <tbody>
               ${scores.map(row => `
                 <tr>
-                  <th>${escHtml(planetLabel(row.name, english))}</th>
+                  <th>${escHtml(english ? planetLabel(row.name, true) : planetMmFull(row.name))}</th>
                   <td><strong>${escHtml(row.score.toFixed(2))}</strong></td>
-                  <td>${escHtml(row.pct.toFixed(1))}%</td>
+                  <td style="white-space:nowrap">
+                    <span class="vg-meter-track"><span class="vg-meter-fill ${row.strong ? 'strong' : 'weak'}" style="width:${Math.min(100, Math.max(4, row.pct)).toFixed(0)}%"></span></span>
+                    <span>${escHtml(row.pct.toFixed(1))}%</span>
+                  </td>
                   <td>${escHtml(english ? row.grade.nameEn : row.grade.nameMm)}</td>
-                  <td style="color:${row.strong ? '#15803d' : '#b45309'};font-weight:700">${row.strong ? t('အားရှိ', 'Strong') : t('အားနည်း', 'Weak')}</td>
+                  <td class="${row.strong ? 'vg-status-strong' : 'vg-status-weak'}">${row.strong ? t('အားရှိ', 'Strong') : t('အားနည်း', 'Weak')}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -1247,16 +1241,19 @@ export function renderVargasScreen(appHeader, english) {
     `;
   } else {
     bodyHtml = `
-      <section class="ak-card">
-        <h3 style="margin:0 0 8px;color:#4c1d95">${t('ဝဂ္ဂစက် ၂၀ မျိုး တွက်နည်းအကျဉ်း (ဆရာဒဂုန်မူ)', '20 Varga Calculation Rules')}</h3>
+      <section class="vg-sheet">
+        <div class="vg-sheet-head">
+          <h3>${t('ဝဂ္ဂစက် ၂၀ မျိုး တွက်နည်းအကျဉ်း (ဆရာဒဂုန်မူ)', '20 Varga Calculation Rules')}</h3>
+          <span class="vg-stamp">D1–D60</span>
+        </div>
         ${SAYA_DAGON_VARGAS.map((v, i) => `
-          <div style="padding:10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:8px">
-            <div style="display:flex;justify-content:space-between;font-weight:700;color:#1e1b4b;font-size:13.5px">
-              <span>${escHtml(toMyDigits(i + 1))}။ ${escHtml(v.nameMm)}</span>
-              <span style="color:#6366f1">${escHtml(v.symbol)}</span>
+          <div class="vg-rule-row">
+            <div class="vg-rule-head">
+              <strong>${escHtml(toMyDigits(i + 1))}။ ${escHtml(v.nameMm)}</strong>
+              <span>${escHtml(v.symbol)}</span>
             </div>
-            <p style="margin:4px 0;font-size:13px;color:#334155"><strong>တွက်နည်း:</strong> ${escHtml(v.ruleMm)}</p>
-            <p style="margin:4px 0 0;font-size:12.5px;color:#475569"><strong>ဟောလိုရာ:</strong> ${escHtml(v.topics.join('၊ '))}</p>
+            <p style="margin:4px 0;font-size:13.2px;line-height:1.65;color:#2E2924"><strong>တွက်နည်း —</strong> ${escHtml(v.ruleMm)}</p>
+            <p style="margin:3px 0 0;font-size:12.5px;line-height:1.6;color:#6B6358"><strong>ဟောလိုရာ —</strong> ${escHtml(v.topics.join('၊ '))}</p>
           </div>
         `).join('')}
       </section>
@@ -1265,31 +1262,32 @@ export function renderVargasScreen(appHeader, english) {
 
   return `
     ${appHeader(t('ဝဂ္ဂစက်များ (၂၀ မျိုး)', 'Varga Charts'), true)}
-    <main class="ak-sys-main">
-      <div class="ak-card" style="padding:10px 12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:8px">
+    <main class="vg-page">
+      <div class="vg-dossier">
         <div>
-          <strong style="display:block;font-size:14px">${escHtml(vState.name || t('ဇာတာရှင်', 'Native'))}</strong>
-          <small style="color:#64748b">${escHtml(`${pad(vState.day)}/${pad(vState.month)}/${vState.year} · ${pad(vState.hour)}:${pad(vState.min)} · ${vState.cityName}`)}</small>
+          <strong>${escHtml(vState.name || t('ဇာတာရှင်', 'Native'))}</strong>
+          <small>${escHtml(`${pad(vState.day)}/${pad(vState.month)}/${vState.year} · ${pad(vState.hour)}:${pad(vState.min)} · ${vState.cityName}`)}</small>
         </div>
-        <button type="button" id="varga-edit-input" class="ak-chip">${t('ပြင်တွက်မည်', 'Edit')}</button>
+        <button type="button" id="varga-edit-input" class="vg-link-btn">${t('ပြင်တွက်မည်', 'Edit')}</button>
       </div>
 
-      <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px">
+      <nav class="vg-tabs">
         ${[
           ['chart', t('ဇာတာခွင်', 'Chart')],
           ['readings', t('ဝဂ္ဂအဟော', 'Readings')],
           ['strength', t('ဝဂ္ဂအင်အား', 'Strength')],
           ['guide', t('တွက်နည်း', 'Rules')]
         ].map(([id, label]) => `
-          <button type="button" class="ak-chip ${vState.tab === id ? 'selected' : ''}" data-varga-tab="${id}">${escHtml(label)}</button>
+          <button type="button" class="vg-tab ${vState.tab === id ? 'selected' : ''}" data-varga-tab="${id}">${escHtml(label)}</button>
         `).join('')}
-      </div>
+      </nav>
 
       ${(vState.tab === 'chart' || vState.tab === 'readings') ? `
-        <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:8px;margin-bottom:10px">
+        <div class="vg-index-strip">
           ${SAYA_DAGON_VARGAS.map(v => `
-            <button type="button" class="ak-chip ${vState.varga === v.id ? 'selected' : ''}" data-varga-pick="${v.id}" style="white-space:nowrap">
-              ${escHtml(v.id)} · ${escHtml(v.shortMm)}
+            <button type="button" class="vg-index-btn ${vState.varga === v.id ? 'selected' : ''}" data-varga-pick="${v.id}">
+              <b>${escHtml(v.id)}</b>
+              <span>${escHtml(v.shortMm)}</span>
             </button>
           `).join('')}
         </div>
