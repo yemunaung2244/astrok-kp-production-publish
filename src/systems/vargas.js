@@ -250,7 +250,7 @@ function renderD2AutoReadings(r, english) {
 
     const items = [];
     items.push({
-      badge: isSunHora ? 'တနင်္ဂနွေဟောရတ် (သိဟ်)' : 'တနင်္လာဟောရတ် (ကရကဋ်)',
+      badge: isSunHora ? 'တနင်္ဂနွေဟောရတ် (သိဟ်)' : 'တနင်္လာဂြိုဟ်ဟောရတ် (ကရကဋ်)',
       text: isSunHora ? book.sunHora : book.moonHora
     });
     if (isFriend && book.friendHora) {
@@ -272,7 +272,7 @@ function renderD2AutoReadings(r, english) {
       <article class="ak-card" style="margin-bottom:10px">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
           <h4 style="margin:0;color:#4f46e5">${escHtml(planetLabel(pName, english))}</h4>
-          <span class="ak-badge">${escHtml(isSunHora ? 'သိဟ် · နေဟောရတ်' : 'ကရကဋ် · လဟောရတ်')}</span>
+          <span class="ak-badge">${escHtml(isSunHora ? 'သိဟ် · တနင်္ဂနွေဟောရတ်' : 'ကရကဋ် · တနင်္လာဂြိုဟ်ဟောရတ်')}</span>
         </div>
         ${items.map(it => `
           <div style="padding:8px 10px;border-radius:10px;background:#f8f7ff;border-left:3px solid #6366f1;margin-top:8px">
@@ -293,7 +293,7 @@ function renderD2AutoReadings(r, english) {
     return `
       <details class="ak-card" style="margin-bottom:8px;padding:10px 12px" ${houseNum <= 2 ? 'open' : ''}>
         <summary style="cursor:pointer;font-weight:700;color:#1e1b4b;font-size:13.5px">
-          ${escHtml(toMyDigits(houseNum))} တန့်ဘာဝသခင် (${escHtml(lord)}) · ${isSunHora ? 'တနင်္ဂနွေဟောရတ်' : 'တနင်္လာဟောရတ်'}
+          ${escHtml(toMyDigits(houseNum))} တန့်ဘာဝသခင် (${escHtml(lord === 'တနင်္လာ' ? 'တနင်္လာဂြိုဟ်' : lord)}) · ${isSunHora ? 'တနင်္ဂနွေဟောရတ်' : 'တနင်္လာဂြိုဟ်ဟောရတ်'}
         </summary>
         <p style="margin:8px 0 0;font-size:13.5px;line-height:1.65;color:#1e293b">${escHtml(isSunHora ? entry.sunHora : entry.moonHora)}</p>
       </details>
