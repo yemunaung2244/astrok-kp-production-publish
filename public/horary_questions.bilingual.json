@@ -4909,6 +4909,25 @@
     "kind": "modern"
   },
   {
+    "key": "modern_family_14",
+    "titleMm": "သူမ ကျွန်တော့်ကိုချစ်ခဲ့ဖူးလား?",
+    "titleEn": "Did she ever love me?",
+    "groupMm": "မိသားစုနှင့် ဆက်ဆံရေး",
+    "groupEn": "Family and relationships",
+    "cusp": 5,
+    "support": [
+      5,
+      7,
+      11
+    ],
+    "obstacle": [
+      6,
+      8,
+      12
+    ],
+    "kind": "modern"
+  },
+  {
     "key": "modern_technology_11",
     "titleMm": "Google Play Developer အကောင့်အသစ်သို့ လွှဲထားတဲ့ App ဘယ်တော့ ပြီးမြောက်မလဲ?",
     "titleEn": "When will my app transfer to the new Google Play developer account complete?",
