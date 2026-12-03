@@ -47,3 +47,9 @@ figure img{display:block;width:100%;height:auto;object-fit:contain}
 @keyframes wheel-spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 @keyframes wheel-spin-reverse{from{transform:rotate(360deg)}to{transform:rotate(0deg)}}
 @media(prefers-reduced-motion:reduce){.wheel-ring.outer,.wheel-ring.inner{animation:none}}
+
+.mode-group-title{margin:18px 0 0}
+.mode-group-title + .modes{margin-top:9px}
+.calendar-modes button{min-height:64px;border-color:#c7b6e9;background:#fdfaff}
+.reading-period{width:fit-content;max-width:100%;padding:6px 10px;border:1px solid #ddd0f5;border-radius:10px;background:#fff;color:#513799;font-weight:600}
+figcaption{margin-top:5px;line-height:1.45;font-size:.8rem;color:#513799}

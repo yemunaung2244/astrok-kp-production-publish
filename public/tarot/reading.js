@@ -7,9 +7,10 @@ const retry = byId('retry');
 const readSelected = byId('read-selected');
 const shuffleButton = byId('reset');
 const yatraSubmit = byId('yatra-submit');
-const limits = {one: 1, three: 3, twelve: 12, question: 1, yatra: 1};
+const limits = {one: 1, three: 3, twelve: 12, question: 1, yatra: 1, ...tarotCalendarModes};
 const positions = ['အတိတ်', 'လက်ရှိ', 'ရှေ့ဆက်စဉ်းစားရန်'];
 let mode = 'one';
+let calendarPeriod = null;
 let drawn = [];
 let requestId = 0;
 let shuffleTimer;
@@ -51,6 +52,7 @@ function updateSelection() {
 }
 
 function position(index) {
+  if (calendarPeriod) return calendarPeriod.segments[index].title;
   if (mode === 'three') return positions[index];
   if (mode === 'twelve') return `လ ${(index + 1).toLocaleString('my')}`;
   if (mode === 'question') return 'မေးခွန်းအတွက် ရွေးထားသောကတ်';
@@ -66,6 +68,11 @@ function cardPreview(id, index) {
   image.alt = title;
   figure.setAttribute('aria-label', position(index) + ' · ' + title);
   figure.append(image);
+  if (calendarPeriod) {
+    const caption = document.createElement('figcaption');
+    caption.textContent = position(index);
+    figure.append(caption);
+  }
   return figure;
 }
 
@@ -166,67 +173,7 @@ function shuffle() {
 }
 
 function offlineReading(activeMode, cards, questionText) {
-  if (activeMode === 'yatra' && typeof offlineYatraReading === 'function') {
-    return offlineYatraReading(questionText);
-  }
-  if (activeMode === 'question' && Array.isArray(cards) && cards.length === 1 && typeof offlineQuestionReading === 'function') {
-    return offlineQuestionReading(cards[0], questionText);
-  }
-  if (typeof oneCardReadings === 'undefined' || !Array.isArray(cards) || !cards.length) return '';
-  if (activeMode === 'one') return oneCardReadings[cards[0]] || '';
-  const splitParagraphs = id => (oneCardReadings[id] || '').split('\n\n').filter(Boolean);
-  const firstSentences = (text, count) => {
-    const parts = text.split('။').map(s => s.trim()).filter(Boolean);
-    return parts.slice(0, count).join('။ ') + (parts.length ? '။' : '');
-  };
-  if (activeMode === 'three' && cards.length === 3) {
-    const [c0, c1, c2] = cards;
-    const p0 = splitParagraphs(c0);
-    const p1 = splitParagraphs(c1);
-    const p2 = splitParagraphs(c2);
-    const stripDayPrefix = text => (text || '').replace(/^ဒီနေ့မှာ\s*/, '').replace(/^ဒီနေ့အတွက်\s*/, '');
-    const pastSection = [
-      `**၁။ အတိတ်ကာလ (${deck[c0][1]})**`,
-      `ဇာတာအရ အတိတ်ကာလမှာ ဇာတာရှင်ဟာ **${deck[c0][2]}** နဲ့ ဆိုင်တဲ့ အခြေအနေတွေကို ဖြတ်သန်းခဲ့ရသူတစ်ဦး ဖြစ်ပါတယ်။ ${p0[0] || ''}`,
-      p0[1] || '',
-      `အတိတ်က ရရှိခဲ့တဲ့ ${deck[c0][2]} နဲ့ ဆိုင်တဲ့ အတွေ့အကြုံနဲ့ သင်ခန်းစာတွေဟာ ယခုလက်ရှိဘဝအတွက် အရေးပါတဲ့ အရင်းအနှီးတွေ ဖြစ်ပါတယ်ခင်ဗျာ။`
-    ].filter(Boolean).join('\n\n');
-
-    const presentSection = [
-      `**၂။ ပစ္စုပ္ပန်ကာလ (${deck[c1][1]})**`,
-      `လက်ရှိဇာတာအရ **${deck[c1][2]}** ကို အဓိက ညွှန်ပြနေတဲ့ ကာလဖြစ်ပါတယ်။ ${p1[0] || ''}`,
-      p1[1] || '',
-      `${p1[2] ? 'လက်ရှိအချိန်မှာ ' + stripDayPrefix(p1[2]) + ' ' : ''}ဒီကာလကို သတိရှိရှိနဲ့ အကောင်းဆုံး အသုံးချနိုင်မယ့် ဇာတာဖြစ်ပါတယ်ခင်ဗျာ။`
-    ].filter(Boolean).join('\n\n');
-
-    const futureSection = [
-      `**၃။ အနာဂတ်ကာလ (${deck[c2][1]})**`,
-      `အနာဂတ်ဇာတာအရ **${deck[c2][2]}** နဲ့ ဆိုင်တဲ့ အခြေအနေတွေ ကြုံတွေ့လာနိုင်ပါတယ်။ ${p2[0] || ''}`,
-      p2[1] || '',
-      `${p2[2] ? 'အနာဂတ်မှာ ' + stripDayPrefix(p2[2]) + ' ' : ''}သတိ၊ ဉာဏ်ပညာနဲ့ သည်းခံမှုရှိမယ်ဆိုရင် အခက်အခဲတွေကို ကျော်လွှားပြီး ကောင်းကျိုးတွေ ရရှိနိုင်မှာ ဖြစ်ပါတယ်ခင်ဗျာ။`
-    ].filter(Boolean).join('\n\n');
-
-    const adviceSection = [
-      `**ဇာတာတစ်ခုလုံး၏ အနှစ်ချုပ်နှင့် အကြံပြုချက်**`,
-      `ဇာတာရှင်ဟာ အတိတ်မှာ **${deck[c0][2]}** ကို ဖြတ်သန်းခဲ့သူ၊ ပစ္စုပ္ပန်မှာ **${deck[c1][2]}** ကို ကြုံတွေ့နေရသူ၊ အနာဂတ်မှာ **${deck[c2][2]}** ဆီ ဦးတည်ပြီး ဉာဏ်ပညာနဲ့ သတိတရားကို အသုံးချရမည့်သူ ဖြစ်ပါတယ်။`,
-      `ကျွန်တော့်အနေနဲ့ အကြံပြုလိုတာက ${stripDayPrefix(p1[2])} ${stripDayPrefix(p2[2])} မလိုအပ်တဲ့ စိတ်ပူပန်မှုနဲ့ အငြင်းပွားမှုတွေကို ရှောင်ကြဉ်ပြီး လက်တွေ့ကျကျ ရှေ့ဆက်ပါ။`,
-      `အတိတ်က ${deck[c0][2]}၊ ပစ္စုပ္ပန်က ${deck[c1][2]} နဲ့ အနာဂတ်အတွက် ${deck[c2][2]} တို့ဟာ ဇာတာရှင်ရဲ့ ဘဝအောင်မြင်မှုအတွက် အဓိကသော့ချက်သုံးခု ဖြစ်ပါတယ်ခင်ဗျာ။`,
-      `ဟောကိန်းသည် ဖြစ်နိုင်ခြေများကို ကြိုတင်သုံးသပ်ဖော်ပြခြင်းဖြစ်ပြီး ဇာတာရှင်၏ လက်တွေ့ဆုံးဖြတ်ချက်နှင့် ကြိုးစားအားထုတ်မှုတို့ကသာ ဘဝအပြောင်းအလဲအတွက် အဓိကကျပါတယ်။`,
-      `ဇာတာရှင် စိတ်ချမ်းသာ၊ ကိုယ်ကျန်းမာပြီး လိုအင်ဆန္ဒများ ပြည့်ဝပါစေကြောင်း ဆုမွန်ကောင်းတောင်းပေးလိုက်ပါတယ်ခင်ဗျာ။`
-    ].join('\n\n');
-
-    return ['**အတိတ်၊ ပစ္စုပ္ပန်နှင့် အနာဂတ် ဘဝဟောကိန်း**', pastSection, presentSection, futureSection, adviceSection].join('\n\n');
-  }
-  if (activeMode === 'twelve' && cards.length === 12) {
-    const months = cards.map((id, idx) => {
-      const paras = splitParagraphs(id);
-      const concise = firstSentences(paras[0] || '', 2);
-      return `**လ ${(idx + 1).toLocaleString('my')} · ${deck[id][1]} (${deck[id][2]})**\n${concise}`;
-    });
-    const summary = `**၁၂ လတာ ခြုံငုံသုံးသပ်ချက်**\nဒီ ၁၂ လတာ ခရီးစဉ်မှာ ${deck[cards[0]][2]} နဲ့ စတင်ပြီး အလယ်ပိုင်းမှာ ${deck[cards[5]][2]} ကို ဖြတ်သန်းကာ နှစ်ကုန်ပိုင်းမှာ ${deck[cards[11]][2]} ဆီ ဦးတည်သွားမယ့် အခြေအနေကို မြင်ရပါတယ်ခင်ဗျာ။`;
-    return [...months, summary].join('\n\n');
-  }
-  return '';
+  return localTarotReading(activeMode, cards, questionText, calendarPeriod);
 }
 
 window.finishTarotReading = (id, message, ok) => {
@@ -243,14 +190,9 @@ window.finishTarotReading = (id, message, ok) => {
     }
   }
   if (isOk && mode === 'yatra') {
-    const cardMatch = body.match(/^\[\[CARD:(\d+)\]\]\s*/);
-    if (cardMatch) {
-      const cardId = Number(cardMatch[1]);
-      if (Number.isInteger(cardId) && cardId >= 0 && cardId < deck.length) {
-        byId('result-cards').replaceChildren(cardPreview(cardId, 0));
-      }
-      body = body.slice(cardMatch[0].length);
-    }
+    const yatra = tarotYatraResult(body, question.value.trim());
+    if (yatra.cardId !== null) byId('result-cards').replaceChildren(cardPreview(yatra.cardId, 0));
+    body = yatra.text;
   }
   if (!isOk) {
     answer.textContent = body;
@@ -273,6 +215,11 @@ function requestReading() {
   if (shuffling || drawn.length !== limits[mode] || ((mode === 'question' || mode === 'yatra') && !question.value.trim())) return;
   const id = ++requestId;
   retry.hidden = true;
+  if (calendarPeriod) {
+    const reading = offlineReading(mode, drawn, '');
+    window.finishTarotReading(id, reading || 'အဟော မရသေးပါ။', Boolean(reading));
+    return;
+  }
   const payloadObj = {
     mode, cards: drawn, question: (mode === 'question' || mode === 'yatra') ? question.value.trim() : ''
   };
@@ -317,6 +264,7 @@ for (const button of document.querySelectorAll('[data-mode]')) {
   button.onclick = () => {
     mode = button.dataset.mode;
     byId('mode-title').textContent = button.textContent;
+    refreshCalendarPeriod();
     byId('question-box').hidden = mode !== 'question' && mode !== 'yatra';
     if (yatraSubmit) yatraSubmit.hidden = mode !== 'yatra';
     shuffleButton.hidden = mode === 'yatra';
@@ -369,8 +317,20 @@ readSelected.onclick = openReading;
 window.resumeTarotReading = () => {
   if (!byId('result').hidden) requestReading();
 };
+function refreshCalendarPeriod() {
+  calendarPeriod = tarotCalendarPeriod(mode);
+  const label = calendarPeriod ? tarotDateRangeLabel(calendarPeriod) : '';
+  for (const id of ['selection-period', 'result-period']) {
+    const element = byId(id);
+    element.textContent = label;
+    element.hidden = !calendarPeriod;
+  }
+}
+
 function openReading() {
   if (shuffling || drawn.length !== limits[mode] || ((mode === 'question' || mode === 'yatra') && !question.value.trim())) return;
+  refreshCalendarPeriod();
+  byId('result-title').textContent = calendarPeriod ? byId('mode-title').textContent : 'တားရော့အဟော';
   const resultQuestion = byId('result-question');
   resultQuestion.textContent = (mode === 'question' || mode === 'yatra') ? question.value.trim() : '';
   resultQuestion.hidden = !resultQuestion.textContent;

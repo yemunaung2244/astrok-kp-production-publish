@@ -8,6 +8,14 @@
 <main>
 <header><small>AstroK Pro</small><h1>တားရော့</h1><p>Rider–Waite–Smith · ကတ် ၇၈ ချပ်</p></header>
 <section id="menu">
+<h2 class="mode-group-title">ကာလအလိုက် အဟော</h2>
+<div class="modes calendar-modes">
+<button type="button" data-mode="daily">နေ့စဉ်အဟော</button>
+<button type="button" data-mode="weekly">အပတ်စဉ်အဟော</button>
+<button type="button" data-mode="monthly">လစဉ်အဟော</button>
+<button type="button" data-mode="yearly">နှစ်စဉ်အဟော</button>
+</div>
+<h2 class="mode-group-title">ကတ်ရွေးဟောစနစ်များ</h2>
 <div class="modes">
 <button type="button" data-mode="one">တစ်ကတ်ဟောစနစ်</button>
 <button type="button" data-mode="three">၃ ကတ်ဟောစနစ်</button>
@@ -22,6 +30,7 @@
 <button id="reset" type="button">ပြန်မွှေမည်</button>
 </div>
 <h2 id="mode-title"></h2>
+<p id="selection-period" class="reading-period" hidden></p>
 <p id="status" role="status"></p>
 <section id="picked" aria-label="ရွေးထားသော ကတ်များ"></section>
 <div id="question-box" hidden>
@@ -37,7 +46,8 @@
 <button id="selection-back" type="button">ကတ်အသစ်ရွေးရန်</button>
 <button id="result-home" type="button">ဖတ်နည်းများ</button>
 </div>
-<h2>တားရော့အဟော</h2>
+<h2 id="result-title">တားရော့အဟော</h2>
+<p id="result-period" class="reading-period" hidden></p>
 <p id="result-question" hidden></p>
 <section id="result-cards" aria-label="အဟောတွင်ပါသော ကတ်များ"></section>
 <p id="ai-answer" role="status"></p>
@@ -47,5 +57,7 @@
 <script src="deck.js"></script>
 <script src="one_card_readings.js"></script>
 <script src="question_engine.js"></script>
+<script src="calendar_reading.js"></script>
+<script src="reading_content.js"></script>
 <script src="reading.js"></script>
 </html>
