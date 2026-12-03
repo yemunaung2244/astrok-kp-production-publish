@@ -1,6 +1,6 @@
 import { authClient, apiOrigin, publishableKey } from '../auth.js';
 import { loadJson, escHtml, toMyDigits } from './script-loader.js';
-import { createTelegramTopUpUrl, createTelegramTrialUrl, fetchMobileTrialStatus } from './telegram.js';
+import { createTelegramTopUpUrl, createTelegramBankVaultUrl, createTelegramTrialUrl, fetchMobileTrialStatus } from './telegram.js';
 
 const DEVICE_TRIAL_KEY = 'astrok_device_trial_claimed_v1';
 
@@ -43,10 +43,35 @@ function fmtPrice(price, english) {
   return english ? `MMK ${formatted}` : `${toMyDigits(formatted)} ကျပ်`;
 }
 
+export function isBankVaultActive(wallet, now = Date.now()) {
+  return wallet?.bankVault === true &&
+    (wallet.bankVaultLifetime === true || Date.parse(wallet.bankVaultExpiresAt) > now);
+}
+
+function renderBankVault(english, wallet) {
+  const t = (mm,en) => english ? en : mm;
+  const active = isBankVaultActive(wallet);
+  const expires = active && !wallet.bankVaultLifetime ? new Intl.DateTimeFormat(english ? 'en' : 'my', {
+    dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Yangon'
+  }).format(new Date(wallet.bankVaultExpiresAt)) : '';
+  return `<section class="ios-plan-card ${active ? 'active' : ''}">
+    <div class="ios-plan-card-head"><h3>${t('ဘဏ်တိုက်','Bank Vault')}</h3>
+      ${active ? '<span class="ios-current-badge">Premium</span>' : ''}
+    </div>
+    <p>${t('ဗေဒင်စနစ်အားလုံးအတွက် Premium အသုံးပြုခွင့်','Premium access across all astrology systems.')}</p>
+    ${active ? `<p>${wallet.bankVaultLifetime ? t('တစ်သက်တာ အသုံးပြုခွင့်','Lifetime access') : t('သက်တမ်းကုန်ချိန်','Expires') + ' · ' + escHtml(expires)}</p>` : ''}
+    ${wallet?.bankVaultLifetime && active ? '' : `<p>${t('၁ လ','1 month')} · ${fmtPrice(100000,english)}<br>
+      ${t('တစ်သက်တာ','Lifetime')} · ${fmtPrice(1500000,english)}</p>
+      <button type="button" class="ios-violet-action-btn" data-vault-checkout data-english="${english}">
+        ${active ? t('Telegram ဖြင့် သက်တမ်းတိုးရန်','Renew through Telegram') : t('Telegram ဖြင့် ဘဏ်တိုက်ဖွင့်ရန်','Activate Bank Vault through Telegram')}
+      </button><p data-vault-status role="status"></p>`}
+  </section>`;
+}
+
 function isPlanActive(wallet, systemId, level) {
   if (!wallet) return level === 'Free';
   const now = Date.now();
-  const hasVault = Boolean(wallet.bankVault && (wallet.bankVaultLifetime || (wallet.bankVaultExpiresAt && Date.parse(wallet.bankVaultExpiresAt) > now)));
+  const hasVault = isBankVaultActive(wallet, now);
   const entitlements = wallet.planEntitlements || [];
   const hasSystemPremium = hasVault || entitlements.some(e =>
     e.plan === 'premium' && (e.system === systemId || e.system === 'all') &&
@@ -70,7 +95,7 @@ export function renderMultiSystemPlans(english, wallet, { hideTopActions = false
   const systems = plansState.data?.systems || [];
   const activeSys = systems.find(s => s.id === plansState.selectedSystem) || systems[0];
 
-  const topActions = hideTopActions ? '' : `
+  const topActions = renderBankVault(english, wallet) + (hideTopActions ? '' : `
     <div class="ios-topup-actions">
       <button type="button" data-open-tg-topup class="ios-violet-action-btn" style="border:none;cursor:pointer;width:100%">
         <span>💳 ${t('ငွေဖြည့်ရန်', 'Top Up')}</span>
@@ -82,7 +107,7 @@ export function renderMultiSystemPlans(english, wallet, { hideTopActions = false
       </button>
       ${plansState.trialMsg ? `<p class="ios-notice-banner ${plansState.trialOk ? 'info' : 'error'}">${escHtml(plansState.trialMsg)}</p>` : ''}
     </div>
-  `;
+  `);
 
   if (plansState.loading) {
     return `${topActions}<div class="chart-pending">${t('Plan စာရင်း ဖတ်နေပါသည်…', 'Loading plans…')}</div>`;
@@ -185,7 +210,7 @@ export function renderKyatTopUpScreen(appHeader, english, wallet, base) {
   const t = (mm, en) => (english ? en : mm);
   const kyat = wallet?.kyatBalance ?? 0;
   const now = Date.now();
-  const hasVault = Boolean(wallet?.bankVault && (wallet?.bankVaultLifetime || (wallet?.bankVaultExpiresAt && Date.parse(wallet.bankVaultExpiresAt) > now)));
+  const hasVault = isBankVaultActive(wallet, now);
   const hasKP = Boolean(wallet?.kpSubscriptionLifetime || (wallet?.kpSubscriptionActive && wallet?.kpSubscriptionExpiresAt && Date.parse(wallet.kpSubscriptionExpiresAt) > now));
   const kpLabel = wallet?.kpSubscriptionLifetime
     ? t('Standard · KP တစ်သက်တာ', 'Standard · KP Lifetime')
@@ -350,6 +375,36 @@ export function bindMultiSystemPlans(rerender, onRefreshWallet) {
       rerender();
     });
   });
+  document.querySelector('[data-vault-checkout]')?.addEventListener('click', async event => {
+    const button = event.currentTarget;
+    const english = button.dataset.english === 'true';
+    const status = button.parentElement.querySelector('[data-vault-status]');
+    const tab = window.open('', '_blank');
+    button.disabled = true;
+    try {
+      const url = await createTelegramBankVaultUrl();
+      if (tab && !tab.closed) {
+        tab.opener = null;
+        tab.location.href = url;
+      } else window.location.assign(url);
+      status.textContent = english ? 'Send the receipt in Telegram. Refresh access after approval.' : 'ပြေစာကို Telegram မှာ ပို့ပါ။ အတည်ပြုပြီးရင် အသုံးပြုခွင့်ကို ပြန်စစ်ပါ။';
+      status.append(' ');
+      const refresh = document.createElement('button');
+      refresh.type = 'button';
+      refresh.className = 'ak-chip';
+      refresh.textContent = english ? 'Refresh access' : 'အသုံးပြုခွင့် ပြန်စစ်ရန်';
+      refresh.onclick = () => onRefreshWallet?.();
+      status.append(refresh);
+    } catch (error) {
+      tab?.close();
+      status.textContent = error.message === 'SIGN_IN_REQUIRED'
+        ? (english ? 'Sign in to your AstroK account first.' : 'AstroK အကောင့်ကို အရင်ဝင်ပါ။')
+        : (english ? 'Could not open Bank Vault checkout. Try again.' : 'ဘဏ်တိုက်ဝယ်ယူမှု ဖွင့်မရသေးပါ။ ပြန်စမ်းပါ။');
+    } finally {
+      button.disabled = false;
+    }
+  });
+
   document.querySelector('#tg-topup-close')?.addEventListener('click', () => { plansState.topUpOpen = false; rerender(); });
   document.querySelector('#tg-topup-backdrop')?.addEventListener('click', e => {
     if (e.target.id === 'tg-topup-backdrop') { plansState.topUpOpen = false; rerender(); }

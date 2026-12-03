@@ -73,6 +73,12 @@ async function kpFunction(name, args = {}) {
 export async function verifyKPKey(rawCode) {
   const code = String(rawCode || '').trim().toUpperCase();
   if (!code) throw new Error('INVALID_CODE');
+  if (/^VAULT-(?:1M|LIFE)-[A-Z0-9-]+$/.test(code)) {
+    const result = await kpRpc('redeem_any_key', { p_code: code });
+    if (!result?.bankVault) throw new Error('INVALID_OR_EXPIRED_KEY');
+    if (!await restoreKPAccess()) throw new Error('VERIFY_FAILED');
+    return true;
+  }
   const plan = kpPlanFromKey(code);
   if (code.startsWith('ASTROK-') && !plan) throw new Error('INVALID_PLAN_SELECTION');
   if (plan) {
