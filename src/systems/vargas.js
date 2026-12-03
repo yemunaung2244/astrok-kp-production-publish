@@ -95,6 +95,7 @@ const vState = {
   screen: 'input', // 'input' | 'result'
   tab: 'chart', // 'chart' | 'readings' | 'strength' | 'guide'
   varga: 'D2',
+  readingTone: 'polite', // 'polite' | 'friendly'
   style: CHART_STYLES[0],
   name: '',
   day: String(today.getDate()),
@@ -283,13 +284,22 @@ function houseNameMm(n) {
   return HOUSE_ORDINALS_MM[n] || '';
 }
 
-const ASTROLOGER_LEAD_INS = [
-  'သင့်ဇာတာကို ကြည့်လိုက်တဲ့အခါ ',
-  'သင့်အတွက် ဟောကြားပေးရမယ်ဆိုရင် ',
-  'သင့်ဇာတာအနေအထားအရ ပြောရမယ်ဆိုရင် ',
-  'ဒီအနေအထားကို ကြည့်ပြီး ဟောရမယ်ဆိုရင် ',
-  'သင့်ဘဝအတွက် သုံးသပ်ပြောပြရရင် ',
-  'သင့်ဇာတာမှာ မြင်နေရတာကတော့ '
+const POLITE_LEAD_INS = [
+  'မိတ်ဆွေရဲ့ ဇာတာကို လေးလေးစားစား ကြည့်ရှုသုံးသပ်ပေးရမယ်ဆိုရင် ',
+  'မိတ်ဆွေအတွက် ဟောကြားပေးရမယ်ဆိုရင် ',
+  'မိတ်ဆွေရဲ့ ဇာတာအနေအထားအရ သုံးသပ်ပြောပြရမယ်ဆိုရင် ',
+  'ဒီအနေအထားလေးကို ကြည့်ပြီး ဟောကြားပေးရရင် ',
+  'မိတ်ဆွေရဲ့ ဘဝခရီးအတွက် ကြည့်ရှုပေးရမယ်ဆိုရင် ',
+  'မိတ်ဆွေရဲ့ ဇာတာမှာ ထင်ရှားနေတာကတော့ '
+];
+
+const FRIENDLY_LEAD_INS = [
+  'ကဲ... သင့်ဇာတာလေးကို ကြည့်လိုက်ရအောင်နော် — ',
+  'သင့်အတွက် ပွင့်ပွင့်လင်းလင်းလေး ပြောပြရမယ်ဆိုရင် ',
+  'ဒီအကွက်လေးမှာ သင့်ဇာတာက ပြနေတာကတော့ ',
+  'သင့်ဇာတာလေးအရ ပြောရရင်တော့ ',
+  'သင့်ဘဝအတွက် ရင်းရင်းနှီးနှီးလေး အကြံပေးဟောပြောရရင် ',
+  'သင့်ဇာတာမှာ ထူးထူးခြားခြား မြင်နေရတာက '
 ];
 
 function cleanReadingTitle(title) {
@@ -300,7 +310,7 @@ function cleanReadingTitle(title) {
     .trim();
 }
 
-export function toAstrologerVoice(rawText, leadIdx = -1) {
+export function toAstrologerVoice(rawText, leadIdx = -1, tone = vState.readingTone) {
   if (!rawText) return '';
   let s = String(rawText).trim();
 
@@ -369,7 +379,7 @@ export function toAstrologerVoice(rawText, leadIdx = -1) {
     .replace(/ကိုယ့်ဖက်က(?![ိီုူေဲောံ့း်])/g, 'သင့်ဘက်က')
     .replace(/(?<![က-အာ-ှ])ကိုယ်က(?![ိီုူေဲောံ့း်])/g, 'သင့်အနေနဲ့');
 
-  // Soften abrupt textbook sentence endings into polite, natural spoken Burmese astrologer cadence
+  // Soften abrupt textbook sentence endings into natural spoken Burmese astrologer cadence
   s = s
     .replace(/(?<!ပါ)ကြလိမ့်မယ်။/g, 'ကြပါလိမ့်မယ်။')
     .replace(/(?<!ပါ)လိမ့်မယ်။/g, 'ပါလိမ့်မယ်။')
@@ -408,9 +418,70 @@ export function toAstrologerVoice(rawText, leadIdx = -1) {
     .replace(/\s{2,}/g, ' ')
     .trim();
 
-  if (leadIdx >= 0 && !s.startsWith('သင့်') && !s.startsWith('သင်ဟာ') && !s.startsWith('သင်က')) {
-    const prefix = ASTROLOGER_LEAD_INS[leadIdx % ASTROLOGER_LEAD_INS.length];
-    s = prefix + s;
+  if (tone === 'polite') {
+    // Gently soften harsh textbook expressions and elevate to respectful consultation register
+    const politeRules = [
+      ['ရက်စက်ကြမ်းတမ်း', 'စိတ်ပြတ်သားတင်းမာ'],
+      ['ရက်စက်', 'စိတ်ပြတ်သား'],
+      ['မိုက်ရိုင်း', 'အပြောအဆိုတင်းမာ'],
+      ['ရိုင်းစိုင်းယုတ်မာ', 'စိတ်သဘောထားတင်းမာ'],
+      ['ရိုင်းစိုင်း', 'အပြောအဆိုကြမ်းတမ်း'],
+      ['ဆဲဆို', 'စကားမာမာပြောဆို'],
+      ['မုန်းတီး', 'သဘောမကျ'],
+      ['သင့်ကိုယ်သင်', 'မိတ်ဆွေကိုယ်တိုင်'],
+      ['သင်ကိုယ်တိုင်', 'မိတ်ဆွေကိုယ်တိုင်'],
+      ['သင့်အနေနဲ့', 'မိတ်ဆွေအနေနဲ့'],
+      ['သင့်ရဲ့', 'မိတ်ဆွေရဲ့'],
+      ['သင့်မှာ', 'မိတ်ဆွေမှာ'],
+      ['သင့်ကို', 'မိတ်ဆွေကို'],
+      ['သင့်အတွက်', 'မိတ်ဆွေအတွက်'],
+      ['သင့်အပေါ်', 'မိတ်ဆွေအပေါ်'],
+      ['သင့်ဘက်က', 'မိတ်ဆွေဘက်က'],
+      ['သင့်ဇာတာ', 'မိတ်ဆွေရဲ့ ဇာတာ'],
+      ['သင့်ဘဝ', 'မိတ်ဆွေရဲ့ ဘဝ'],
+      ['သင့်စိတ်', 'မိတ်ဆွေရဲ့ စိတ်'],
+      ['သင့်မျက်နှာ', 'မိတ်ဆွေရဲ့ မျက်နှာ'],
+      ['သင့်အပြောအဆို', 'မိတ်ဆွေရဲ့ အပြောအဆို'],
+      ['သင့်အတွေးအခေါ်', 'မိတ်ဆွေရဲ့ အတွေးအခေါ်'],
+      ['သင့်အလုပ်', 'မိတ်ဆွေရဲ့ အလုပ်'],
+      ['သင့်အရည်အချင်း', 'မိတ်ဆွေရဲ့ အရည်အချင်း'],
+      ['သင့်ပတ်ဝန်းကျင်', 'မိတ်ဆွေရဲ့ ပတ်ဝန်းကျင်'],
+      ['သင့်စကား', 'မိတ်ဆွေရဲ့ စကား'],
+      ['သင့်ဉာဏ်ရည်', 'မိတ်ဆွေရဲ့ ဉာဏ်ရည်'],
+      ['သင့်ခံစားချက်', 'မိတ်ဆွေရဲ့ ခံစားချက်'],
+      ['သင့်ပင်ကိုယ်', 'မိတ်ဆွေရဲ့ ပင်ကိုယ်'],
+      ['သင့်လဂ်', 'မိတ်ဆွေရဲ့ လဂ်'],
+      ['သင့်စန်း', 'မိတ်ဆွေရဲ့ စန်း'],
+      ['သင့်မွေးနံ', 'မိတ်ဆွေရဲ့ မွေးနံ'],
+      ['သင့်အိမ်ထောင်', 'မိတ်ဆွေရဲ့ အိမ်ထောင်'],
+      ['သင်ဟာ', 'မိတ်ဆွေဟာ'],
+      ['သင်ကလွဲပြီး', 'မိတ်ဆွေကလွဲပြီး'],
+      ['သင်က ', 'မိတ်ဆွေက '],
+      ['သင်နဲ့', 'မိတ်ဆွေနဲ့']
+    ];
+    for (const [from, to] of politeRules) {
+      if (s.includes(from)) s = s.split(from).join(to);
+    }
+    if (leadIdx >= 0 && !s.startsWith('မိတ်ဆွေ')) {
+      s = POLITE_LEAD_INS[leadIdx % POLITE_LEAD_INS.length] + s;
+    }
+    s = s
+      .replace(/ပါလိမ့်မယ်။$/, 'ပါလိမ့်မယ်ခင်ဗျာ။')
+      .replace(/ပါမယ်။$/, 'ပါမယ်ခင်ဗျာ။')
+      .replace(/ပါတယ်။$/, 'ပါတယ်ခင်ဗျာ။')
+      .replace(/ပါဘူး။$/, 'ပါဘူးခင်ဗျာ။')
+      .replace(/(?<!ခင်ဗျာ)ပါ။$/, 'ပါခင်ဗျာ။');
+  } else {
+    // Warm, friendly conversational astrologer voice
+    if (leadIdx >= 0 && !s.startsWith('သင့်') && !s.startsWith('သင်ဟာ') && !s.startsWith('သင်က')) {
+      s = FRIENDLY_LEAD_INS[leadIdx % FRIENDLY_LEAD_INS.length] + s;
+    }
+    s = s
+      .replace(/ပါလိမ့်မယ်။$/, 'ပါလိမ့်မယ်နော်။')
+      .replace(/ပါမယ်။$/, 'ပါမယ်နော်။')
+      .replace(/ပါတယ်။$/, 'ပါတယ်နော်။')
+      .replace(/ပါဘူး။$/, 'ပါဘူးနော်။')
+      .replace(/(?<!နော်)ပါ။$/, 'ပါနော်။');
   }
   return s;
 }
@@ -1351,10 +1422,32 @@ function renderVargaSummaryBox(def) {
   `;
 }
 
+function renderReadingToneBar(english) {
+  const isPolite = vState.readingTone === 'polite';
+  return `
+    <div class="vg-tone-bar" role="group" aria-label="${english ? 'Reading tone' : 'ဟောပြောလေသံ ရွေးချယ်ရန်'}">
+      <span class="vg-tone-label">${english ? 'Tone' : 'ဟောပြောလေသံ'}</span>
+      <div class="vg-tone-switch">
+        <button type="button" class="vg-tone-btn ${isPolite ? 'selected' : ''}" data-varga-tone="polite">
+          ${english ? 'Polite & Refined' : 'ယဉ်ကျေးသိမ်မွေ့'}
+        </button>
+        <button type="button" class="vg-tone-btn ${!isPolite ? 'selected' : ''}" data-varga-tone="friendly">
+          ${english ? 'Warm & Friendly' : 'ရင်းရင်းနှီးနှီး'}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
 function renderReadingsIntroBox(def) {
   const cleanName = cleanReadingTitle(def.nameMm);
-  const clientTitle = vState.name ? `${vState.name} ရဲ့ ${cleanName} အဟော` : `သင့်ဇာတာ ${cleanName} အဟော`;
-  const introSpeech = `သင့်ဇာတာရဲ့ ${cleanName} ကို ကြည့်ရှုဟောကြားပေးရမယ်ဆိုရင် ဒီစက်ကနေ ${def.topics.join('၊ ')} စတဲ့ အပိုင်းတွေကို အဓိကထား ကြည့်ရှုသုံးသပ်ရပါတယ်။`;
+  const isPolite = vState.readingTone === 'polite';
+  const clientTitle = vState.name
+    ? `${vState.name} ရဲ့ ${cleanName} အဟော`
+    : (isPolite ? `မိတ်ဆွေရဲ့ ${cleanName} အဟော` : `သင့်ဇာတာ ${cleanName} အဟော`);
+  const introSpeech = isPolite
+    ? `မိတ်ဆွေရဲ့ ${cleanName} ကို လေးလေးစားစား ကြည့်ရှုသုံးသပ်ပေးရမယ်ဆိုရင် ဒီစက်ကနေ ${def.topics.join('၊ ')} စတဲ့ အပိုင်းတွေကို အဓိကထား ကြည့်ရှုဟောကြားပေးရပါတယ်ခင်ဗျာ။`
+    : `ကဲ... သင့်ဇာတာရဲ့ ${cleanName} လေးကို ကြည့်လိုက်ရအောင်နော်။ ဒီစက်ကနေ ${def.topics.join('၊ ')} စတဲ့ အပိုင်းတွေကို အဓိကထား ပြောပြပေးသွားပါမယ်နော်။`;
   return `
     <section class="vg-monograph">
       <div class="vg-monograph-head">
@@ -1525,6 +1618,7 @@ export function renderVargasScreen(appHeader, english) {
     else if (activeDef.id === 'D60') readingBody = renderD60AutoReadings(r, english);
     else readingBody = renderGeneralVargaReadings(r, activeDef, english);
     bodyHtml = `
+      ${renderReadingToneBar(english)}
       ${activeDef.id === 'D1' ? '' : renderReadingsIntroBox(activeDef)}
       ${readingBody}
     `;
@@ -1737,6 +1831,13 @@ export function bindVargasScreen(rerender) {
   document.querySelectorAll('[data-varga-pick]').forEach(btn => {
     btn.addEventListener('click', () => {
       vState.varga = btn.dataset.vargaPick;
+      rerender();
+    });
+  });
+
+  document.querySelectorAll('[data-varga-tone]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      vState.readingTone = btn.dataset.vargaTone;
       rerender();
     });
   });
