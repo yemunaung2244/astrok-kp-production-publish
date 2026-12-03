@@ -1,396 +1,476 @@
-import { loadClassicScript, escHtml, toMyDigits } from './script-loader.js';
+import { loadClassicScript, escHtml as e } from './script-loader.js';
 import { renderSystemPlansOnly, bindMultiSystemPlans } from './plans-wallet.js';
+import { authClient } from '../auth.js';
+import { parseDigits, westernJulian, myanmarDate, fromMyanmar, monthOptions, phases, thingyan, formatWestern, describeMyanmar } from './msann-calendar.js';
+import { renderMSannResult, renderAnga, frame, readings, houseReading, transitReading, exportMSannChart } from './msann-result.js';
 
-const MSANN_SAVED_KEY = 'astrok.web.msann.saved.v1';
-const today = new Date();
-
-const WEEKDAYS = [
-  [0, 'တနင်္ဂနွေ', 'Sunday'],
-  [1, 'တနင်္လာ', 'Monday'],
-  [2, 'အင်္ဂါ', 'Tuesday'],
-  [3, 'ဗုဒ္ဓဟူး', 'Wednesday'],
-  [4, 'ကြာသပတေး', 'Thursday'],
-  [5, 'သောကြာ', 'Friday'],
-  [6, 'စနေ', 'Saturday']
+const days = ['တနင်္ဂနွေ','တနင်္လာ','အင်္ဂါ','ဗုဒ္ဓဟူး','ကြာသပတေး','သောကြာ','စနေ'];
+const englishDays = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const questions = [
+  ['မေးခွန်းအမျိုးအစားရွေးပါ','Select question type'], ['အရှုံး/အနိုင်','Win or loss'], ['အကြီး/အငယ်','Older or younger'],
+  ['ယောကျ်ား/မိန်းမ','Man or woman'], ['ပစ္စည်းပျောက်','Lost item'], ['ခရီးသွား လာ/မလာ','Arrival'],
+  ['သတင်းစကား မှန်/မမှန်','Whether news is true'], ['လူနာသေ/မသေ','Patient outcome']
 ];
-
-const KALA_QUESTIONS = [
-  [0, 'လာဘ်လာဘ / ငွေကြေး', 'Wealth & Gains'],
-  [1, 'အလုပ်အကိုင် / ရာထူး', 'Career & Status'],
-  [2, 'အိမ်ထောင်ရေး / မေတ္တာရေး', 'Love & Marriage'],
-  [3, 'ကျန်းမာရေး', 'Health'],
-  [4, 'ခရီးသွားလာရေး', 'Travel'],
-  [5, 'ပညာရေး / စာမေးပွဲ', 'Education & Exams'],
-  [6, 'အမှုအခင်း / ပြိုင်ဆိုင်မှု', 'Disputes & Competition']
-];
-
-const MM_MONTHS = ['တန်ခူး', 'ကဆုန်', 'နယုန်', 'ဝါဆို', 'ဝါခေါင်', 'တော်သလင်း', 'သီတင်းကျွတ်', 'တန်ဆောင်မုန်း', 'နတ်တော်', 'ပြာသို', 'တပို့တွဲ', 'တပေါင်း'];
-
-function loadSavedMSann() {
-  try {
-    const raw = JSON.parse(localStorage.getItem(MSANN_SAVED_KEY) || '[]');
-    return Array.isArray(raw) ? raw : [];
-  } catch { return []; }
-}
-function persistSavedMSann(list) {
-  try { localStorage.setItem(MSANN_SAVED_KEY, JSON.stringify(list.slice(0, 40))); } catch {}
-}
-
-const msannState = {
-  subtab: 'sann', // 'sann' | 'anga' | 'kala' | 'calendar' | 'saved'
-  name: '',
-  day: String(today.getDate()),
-  month: String(today.getMonth() + 1),
-  year: '1995',
-  weekday: String(new Date(1995, today.getMonth(), today.getDate()).getDay()),
-  refDay: String(today.getDate()),
-  refMonth: String(today.getMonth() + 1),
-  refYear: String(today.getFullYear()),
-  hour: String(today.getHours()),
-  minute: String(today.getMinutes()),
-  kalaQuestion: 0,
-  calYear: String(today.getFullYear()),
-  calMonth: String(today.getMonth() + 1),
-  saved: loadSavedMSann(),
-  loading: false,
-  error: '',
-  sannOut: null,
-  angaOut: null,
-  kalaOut: null
+const studyNames = ['တိုင်ထိပ်','ပြ ဌာန','တန်းစီး','တန်းကပ်','နိစ်လေး','နိစ်ကြီး','တိုင်ခြေ'];
+const key = 'astrok.web.msann.saved.v1';
+const parseJson = (storageKey, fallback) => {
+  try { return JSON.parse(localStorage.getItem(storageKey)) ?? fallback; } catch { return fallback; }
 };
+const store = (storageKey, value) => {
+  try { localStorage.setItem(storageKey, JSON.stringify(value)); } catch { /* Direct use remains available. */ }
+};
+const today = new Date();
+const dateParts = date => [date.getFullYear(), date.getMonth() + 1, date.getDate(), date.getDay()];
+const [year, month, day] = dateParts(today);
+const defaultMyYear = myanmarDate(westernJulian(year, month, day)).year;
+const dateInput = values => values.map((n, i) => String(n).padStart(i === 0 ? 4 : 2, '0')).join('-');
+const s = {
+  tab: 'sann', name: '', birth: ['', '', ''], reference: [day, month, year], birthPicker: false, error: '', result: null,
+  question: '', questionType: 0, previous: false, kala: null, anga: null, modal: null, busy: false,
+  calDate: dateInput([year, month, day]), calYear: defaultMyYear, monthsYear: defaultMyYear, phase: 0, calMonth: monthOptions(defaultMyYear)[0]?.[0], moonDay: '', festivalYear: defaultMyYear,
+  westernOutput: '', myanmarOutput: '', festivalOutput: '', owner: null, records: [], syncStatus: ''
+};
+let languageEnglish = false;
+let visibleOwner = null;
+const tr = (mm, en) => languageEnglish ? en : mm;
+const msannIcon = (name, extension = 'svg') => {
+  const base = import.meta.env?.BASE_URL || './';
+  return `<span class="msann-icon" aria-hidden="true" style="--msann-icon:url('${e(base)}msann/${name}.${extension}')"></span>`;
+};
+const option = (value, label, selected) => `<option value="${e(value)}" ${String(value) === String(selected) ? 'selected' : ''}>${e(label)}</option>`;
+const button = (action, label) => `<button type="button" class="ak-chip" data-ms-action="${action}">${e(label)}</button>`;
+const input = (name, value, label, attrs = '') => `<label class="ak-field"><span>${e(label)}</span><input name="${name}" value="${e(value ?? '')}" ${attrs}></label>`;
 
-async function ensureMSannEngine() {
-  if (typeof window.msannSann === 'function') return;
-  await loadClassicScript('engines/MSannAndroidRules.js');
-  if (typeof window.msannSann !== 'function') {
-    throw new Error('M-Sann engine failed to initialize');
+export function parseMSannDate(fields) {
+  const normalized = fields.map(parseDigits);
+  if (!normalized.every(value => /^\d+$/.test(value))) return null;
+  const [d, m, y] = normalized.map(Number);
+  const date = new Date(y, m - 1, d, 12);
+  return y >= 100 && y <= 9999 && date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d
+    ? [y, m, d, date.getDay()] : null;
+}
+
+export function msannAge(birth, reference) {
+  const borrow = Number(reference[2] < birth[2]);
+  const months = reference[1] - birth[1] - borrow;
+  return [reference[0] - birth[0] - Number(months < 0), (months + 12) % 12, reference[2] - birth[2] + borrow * 30];
+}
+
+function dateRow(name, values, labels) {
+  return `<div class="msann-date-row">${values.map((value, i) =>
+    `<input name="${name+i}" inputmode="numeric" aria-label="${e(labels[i])}" placeholder="${e(labels[i])}" value="${e(value)}">`
+  ).join('')}</div>`;
+}
+
+function sannForm() {
+  const labels = [tr('ရက်','Day'),tr('လ','Month'),tr('နှစ်','Year')];
+  const birthday = parseMSannDate(s.birth);
+  return `<form class="ak-form-card msann-form" data-ms-form="sann">
+    <h2>${tr('ဂဏသုဒ္ဓိဝိမလဆန်းပညာ','Gana Suddhi Vimala Sann')}</h2>
+    <p class="msann-muted">${tr('မွေးနေ့၊ လ၊ နှစ်နှင့် လက်ရှိနေ့စွဲကို ထည့်ပြီး တွက်ချက်ပါ','Enter the birth date and calculation date.')}</p>
+    <div class="msann-name-field">${input('name', s.name, tr('အမည် -','Name -'), 'required placeholder="Enter Name"')}</div>
+    <div class="msann-date-labels" aria-hidden="true">${labels.map(label=>`<span>${label}</span>`).join('')}</div>
+    ${dateRow('reference', s.reference, labels)}
+    ${dateRow('birth', s.birth, [tr('မွေးရက်','Birth day'),tr('မွေးလ','Birth month'),tr('မွေးနှစ်','Birth year')])}
+    <p id="msann-birth-weekday">${birthday ? e((languageEnglish ? englishDays : days)[birthday[3]]) : ''}</p>
+    <label class="msann-check"><input type="checkbox" name="birthPicker" ${s.birthPicker ? 'checked' : ''}> ${tr('ပြက္ခဒိန်ဖြင့် မွေးသက္ကရာဇ်ထည့်မည်','Enter birth date using the calendar')}</label>
+    ${s.birthPicker ? input('birthDate', birthday ? dateInput(birthday.slice(0,3)) : '', tr('ပြက္ခဒိန်','Calendar'), 'type="date"') : ''}
+    <div class="msann-actions msann-entry-actions"><button type="submit" class="calculate-button" ${s.busy ? 'disabled' : ''}>${tr('တွက်ရန်','Calculate')}</button>
+      <button type="button" class="msann-folder" data-ms-action="saved" aria-label="${tr('သိမ်းထားသောဇာတာများ','Saved charts')}"><span aria-hidden="true"></span></button></div>
+    ${button('save','Save')}
+  </form>`;
+}
+
+function kalaForm() {
+  const result = s.kala;
+  return `<form class="ak-form-card msann-form" data-ms-form="kala">
+    <div class="msann-kala-question"><label for="msann-question">${tr('မေးခွန်း -','Question -')}</label><input id="msann-question" name="question" value="${e(s.question)}"></div>
+    <label class="ak-field"><span>${tr('မေးခွန်းအမျိုးအစား','Question type')}</span>
+      <select name="questionType">${questions.map(([mm,en],i) => option(i,tr(mm,en),s.questionType)).join('')}</select>
+    </label>
+    <div class="msann-actions"><button class="calculate-button" ${s.busy ? 'disabled' : ''}>${tr('တွက်မည်','Calculate')}</button>${button('clear-kala',tr('ပြန်စမည်','Reset'))}</div>
+    <label class="msann-check"><input type="checkbox" name="previous" ${s.previous ? 'checked' : ''}> ${tr('ညအချိန်မှာတွက်ပါက','Use previous day for night calculation')}</label>
+  </form>${result ? `<section class="ak-card">
+    ${frame(result.chart, tr('မဟာကာလဇယား','Maha Kala chart'))}
+    <dl class="msann-kala-details"><dt>${tr('နေ့ -','Day -')}</dt><dd>${e((languageEnglish ? englishDays : days)[result.at.getDay()])}</dd>
+      <dt>${tr('အချိန် -','Time -')}</dt><dd>${e(result.at.toLocaleTimeString(languageEnglish ? 'en' : 'my', {hour:'numeric',minute:'2-digit'}))}</dd></dl>
+  </section>` : ''}
+  <section class="ak-card"><p class="ak-reading-text">${e(result?.textview2 || result?.reading || tr('အင်္ဂဝိဇ္ဇာ ၁ နာရီခွဲစနစ်ဖြင့် တွက်ချက်ထားပါသည်။','Uses the 90-minute Anga Vissa method.'))}</p></section>`;
+}
+
+const out = value => value ? `<p class="ak-reading-text msann-copy" role="status">${e(value)}</p>` : '';
+function calendarForms() {
+  const monthList = monthOptions(Number(s.monthsYear));
+  const submit = label => `<button class="calculate-button">${label}</button>`;
+  return `<div class="msann-calendar-heading"><h2>${tr('ပြက္ခဒိန်','Calendar')}</h2>
+    <p class="msann-muted">${tr('ရက်စွဲပြောင်းခြင်းနှင့် မြန်မာသင်္ကြန်တွက်ချက်မှု','Date conversion and Myanmar Thingyan')}</p></div>
+  <form class="ak-form-card msann-form" data-ms-form="western">
+    <h3>English → Myanmar</h3><p class="msann-muted">${tr('အင်္ဂလိပ်ရက်စွဲမှ မြန်မာရက်စွဲသို့ ပြောင်းရန်','Convert a Western date to a Myanmar date')}</p>
+    ${input('calDate',s.calDate,tr('ရက်စွဲ','Date'),'type="date" required')}
+    ${submit(tr('ရက်စွဲပြောင်းမည်','Convert date'))}${out(s.westernOutput)}
+  </form>
+  <form class="ak-form-card msann-form" data-ms-form="myanmar">
+    <h3>Myanmar → English</h3><p class="msann-muted">${tr('မြန်မာရက်စွဲမှ အင်္ဂလိပ်ရက်စွဲသို့ ပြောင်းရန်','Convert a Myanmar date to a Western date')}</p>
+    ${input('calYear',s.calYear,tr('မြန်မာခုနှစ်','Myanmar year'),'inputmode="numeric"')}
+    ${button('months',tr('လများယူရန်','Load months'))}
+    <label class="ak-field"><span>${tr('လ','Month')}</span><select name="calMonth">${monthList.map(([id,name])=>option(id,name,s.calMonth)).join('')}</select></label>
+    <label class="ak-field"><span>${tr('လဆန်း / လဆုတ်','Moon phase')}</span><select name="phase">${phases.map((name,i)=>option(i,name,s.phase)).join('')}</select></label>
+    ${Number(s.phase) % 2 === 0 ? input('moonDay',s.moonDay,tr('ရက် (၁–၁၅)','Day (1–15)'),'inputmode="numeric"') : ''}
+    ${submit(tr('ရက်စွဲပြောင်းမည်','Convert date'))}${out(s.myanmarOutput)}
+  </form>
+  <form class="ak-form-card msann-form" data-ms-form="thingyan">
+    <h3>${tr('မြန်မာသင်္ကြန်','Myanmar Thingyan')}</h3>
+    ${input('festivalYear',s.festivalYear,tr('မြန်မာခုနှစ်','Myanmar year'),'inputmode="numeric"')}
+    ${submit(tr('သင်္ကြန်ရက် တွက်မည်','Calculate Thingyan'))}${out(s.festivalOutput)}
+  </form>`;
+}
+
+function savedCharts() {
+  const records = s.owner ? s.records.filter(record => !record.deleted) : (parseJson(key+'.owner',null) ? [] : parseJson(key, [])).map((record, index) => ({
+    payload: {name:record.name,mday:record.day,mmonth:record.month,myear:record.year,day:record.reference?.[0] ?? s.reference[0],month:record.reference?.[1] ?? s.reference[1],year:record.reference?.[2] ?? s.reference[2]}, record_id: String(index)
+  }));
+  return `<section class="ak-card">
+    <div class="msann-saved-header"><strong>${tr('သိမ်းဆည်းထားသောဇာတာများ။','Saved charts')}</strong>${button('back',tr('ပိတ်ရန်','Close'))}</div>
+    <div class="msann-actions">${s.owner ? button('sync',tr('ဇာတာများ ချိတ်ဆက်ရန်','Sync charts')) : ''}</div>
+    ${out(s.syncStatus)}
+    ${records.length ? records.map(({payload,record_id})=>`<div class="msann-saved-row">
+        <button type="button" class="ak-chip" data-ms-saved="${e(record_id)}">${e(payload.name)} · ${e([payload.mday,payload.mmonth,payload.myear].join('/'))}</button>
+        <button type="button" class="ak-chip" data-ms-delete="${e(record_id)}" aria-label="${tr('ဖျက်ရန်','Delete')}">×</button>
+      </div>`).join('') : `<p>${tr('သိမ်းထားသောဇာတာ မရှိသေးပါ။','No saved charts.')}</p>`}
+  </section>`;
+}
+
+export function renderMSannScreen(english, wallet, accountId = null) {
+  languageEnglish = english;
+  if (accountId !== visibleOwner) {
+    visibleOwner = accountId;
+    s.owner = accountId;
+    s.records = accountId ? parseJson(accountKey(accountId), []) : [];
+    s.syncStatus = '';
+    s.modal = null;
+    s.result = null;
+    s.kala = null;
+    if (s.tab === 'saved' || s.tab === 'result') s.tab = 'sann';
   }
+  const tabs = [['sann',tr('ဆန်းတွက်ရိုး','Sann')],['anga',tr('အင်္ဂဝိဇ္ဇာ','Anga')],['calendar',tr('ပြက္ခဒိန်','Calendar')],['kala',tr('မဟာကာလကြီး','Maha Kala')],['plans','Plans']];
+  const active = s.tab === 'result' || s.tab === 'saved' ? 'sann' : s.tab;
+  const moduleButton = ([id,label]) => `<button type="button" class="${id === active ? 'selected' : ''}" aria-pressed="${id===active}" data-ms-tab="${id}">
+    <span class="msann-icon-well">${msannIcon(id, id === 'sann' || id === 'anga' ? 'png' : 'svg')}</span>
+    <span class="msann-tab-label">${e(label)}</span><span class="msann-tab-indicator" aria-hidden="true"></span>
+  </button>`;
+  return `<header class="msann-toolbar"><button type="button" data-back aria-label="${tr('နောက်သို့','Back')}">‹</button><h1>M-Sann</h1></header>
+  <main class="ak-sys-main msann-page">
+    <div class="msann-module" data-ms-module="${s.tab}">
+    ${s.error ? `<p class="form-error" role="alert">${e(s.error)}</p>` : ''}
+    ${s.tab === 'sann' ? sannForm() : ''}
+    ${s.tab === 'result' && s.result ? renderMSannResult(s.result,tr,days) : ''}
+    ${s.tab === 'saved' ? savedCharts() : ''}
+    ${s.tab === 'anga' ? `<section class="ak-card">${s.anga ? renderAnga(s.anga,tr) : ''}${button('refresh-anga',tr('လက်ရှိအခါ ပြန်တွက်မည်','Refresh current period'))}
+      <details><summary>${tr('အင်္ဂဝိဇ္ဇာပညာရပ်ဆိုင်ရာများ','Anga Vissa studies')}</summary><div class="msann-actions">${studyNames.map((title,i)=>button('study-'+i,title)).join('')}</div></details></section>` : ''}
+    ${s.tab === 'kala' ? kalaForm() : ''}
+    ${s.tab === 'calendar' ? calendarForms() : ''}
+    ${s.tab === 'plans' ? renderSystemPlansOnly('myanmar',english,wallet) : ''}
+    </div>
+    ${s.tab !== 'result' ? `<nav class="msann-tabs" aria-label="M-Sann">
+      <div>${tabs.slice(0,3).map(moduleButton).join('')}</div><div>${tabs.slice(3).map(moduleButton).join('')}</div>
+    </nav>` : ''}
+    <dialog id="msann-dialog"><form method="dialog"><button class="ak-chip" aria-label="${tr('ပိတ်ရန်','Close')}">×</button></form>
+      ${s.modal ? `<h3>${e(s.modal.title)}</h3>${s.modal.html ? frame(s.modal.html,s.modal.title,true) : out(s.modal.text)}
+      ${s.modal.partner ? `<form data-ms-form="partner"><label>${tr('မွေးနေ့ရွေးပါ','Select birth weekday')} <select name="partner">${(english?englishDays:days).map((label,i)=>option(i,label,0)).join('')}</select></label> <button class="ak-chip">OK</button></form>` : ''}` : ''}
+    </dialog>
+  </main>`;
 }
 
-function calcAge(birthY, birthM, birthD, refY, refM, refD) {
-  let age = refY - birthY;
-  if (refM < birthM || (refM === birthM && refD < birthD)) age--;
-  return Math.max(1, age + 1);
+async function engine() {
+  if (!window.msannSann) await loadClassicScript('engines/MSannAndroidRules.js');
+}
+const accountKey = owner => `astrok.web.msann.account.${owner}`;
+let syncQueue = Promise.resolve();
+
+function syncSaved() {
+  syncQueue = syncQueue.catch(()=>{}).then(async () => {
+    const { data: { session } } = await authClient.auth.getSession();
+    const owner = session?.user?.id ?? null;
+    if (owner !== visibleOwner) return;
+    s.owner = owner;
+    if (!owner) {
+      s.records = [];
+      return;
+    }
+    const cached = parseJson(accountKey(owner),[]);
+    if (parseJson(key + '.owner', null) === null) {
+      const legacy = parseJson(key, []);
+      for (const row of legacy) {
+        const [refDay,refMonth,refYear] = row.reference ?? [day,month,year];
+        const payload = {name:row.name,mday:String(row.day),mmonth:String(row.month),myear:String(row.year),
+          day:String(refDay),month:String(refMonth),year:String(refYear)};
+        if (!cached.some(record=>Object.keys(payload).every(field=>record.payload[field]===payload[field]))) {
+          cached.push({record_id:crypto.randomUUID(),payload,deleted:false,pending:true});
+        }
+      }
+      store(accountKey(owner),cached);
+      store(key+'.owner',owner);
+    }
+    s.records = cached;
+    const sent = cached.filter(record=>record.pending);
+    const {data,error} = await authClient.rpc('sync_msann_records',{
+      p_expected_user:owner,
+      p_changes:sent.map(({record_id,payload,deleted})=>({record_id,payload,deleted}))
+    });
+    const {data:{session:current}} = await authClient.auth.getSession();
+    if (current?.user?.id !== owner || visibleOwner !== owner) return;
+    if (error || !Array.isArray(data)) {
+      s.syncStatus = tr('အကောင့်နှင့် မချိတ်နိုင်သေးပါ။ စက်ထဲမှ ဇာတာများကို ပြထားပါတယ်။','Sync unavailable. Showing charts saved on this device.');
+      return;
+    }
+    const acknowledged = new Map(sent.map(record=>[record.record_id,record.deleted]));
+    const merged = new Map(data.map(record=>[record.record_id,record]));
+    for (const record of parseJson(accountKey(owner), [])) {
+      if (record.pending && acknowledged.get(record.record_id) !== record.deleted) merged.set(record.record_id,record);
+    }
+    s.records = [...merged.values()];
+    store(accountKey(owner),s.records);
+    s.syncStatus = '';
+  });
+  return syncQueue;
 }
 
-function myanmarYearFor(gYear, gMonth, gDay) {
-  const afterThingyan = gMonth > 4 || (gMonth === 4 && gDay >= 17);
-  return afterThingyan ? gYear - 638 : gYear - 639;
-}
-
-function thingyanDates(gYear) {
-  // Traditional Myanmar Thingyan dates (April 13–17)
-  const myYear = gYear - 638;
-  return {
-    myYear,
-    akyo: `ဧပြီ ၁၃၊ ${toMyDigits(gYear)} (အကြိုနေ့)`,
-    akya: `ဧပြီ ၁၄၊ ${toMyDigits(gYear)} (အကျနေ့)`,
-    akyat: `ဧပြီ ၁၅၊ ${toMyDigits(gYear)} (အကြတ်နေ့)`,
-    atat: `ဧပြီ ၁၆၊ ${toMyDigits(gYear)} (အတက်နေ့)`,
-    newYear: `ဧပြီ ၁၇၊ ${toMyDigits(gYear)} (မြန်မာနှစ်ဆန်း ၁ ရက် · ${toMyDigits(myYear)} ခုနှစ်)`
+async function saveCurrentChart() {
+  const birth = parseMSannDate(s.birth);
+  const reference = parseMSannDate(s.reference);
+  if (!birth || !reference || !s.name.trim()) return;
+  const {data:{session}} = await authClient.auth.getSession();
+  const owner = session?.user?.id ?? null;
+  if (!owner) {
+    const saved = parseJson(key, []);
+    if (!saved.some(row=>row.name===s.name.trim() && +row.year===birth[0] && +row.month===birth[1] && +row.day===birth[2])) {
+      store(key,[{name:s.name.trim(),day:birth[2],month:birth[1],year:birth[0],reference:s.reference.slice()},...saved]);
+    }
+    return;
+  }
+  const payload = {
+    name:s.name.trim(), mday:String(birth[2]),mmonth:String(birth[1]),myear:String(birth[0]),
+    day:String(reference[2]),month:String(reference[1]),year:String(reference[0])
   };
-}
-
-function renderSannResult(out, english) {
-  const t = (mm, en) => (english ? en : mm);
-  const houses = [
-    ['အဓိပတိ', out.adipiti || out.aa || ''],
-    ['ရာဇ', out.raza || out.bb || ''],
-    ['သိုက်', out.thike || out.cc || ''],
-    ['ထွန်း', out.ahtun || out.dd || ''],
-    ['ဘင်္ဂ', out.bin || out.ee || ''],
-    ['မရဏ', out.marana || out.ff || ''],
-    ['ပုတိ', out.puti || out.gg || '']
-  ];
-  const readingBlocks = [
-    [t('မဟာဘုတ် အကြွင်းအဟော', 'Mahabote Remainder Reading'), out.remainderReading],
-    [t('မူလဇာတာအဟော', 'Natal Reading'), out.natalReading],
-    [t('ဂဏသုဒ္ဓိဝိမလဆန်း အဟော', 'Gana Suddhi Vimala Sann'), out.vimalaReading],
-    [t('သုံးတန်ပေါ်နိစ် ဟောကိန်း', 'Three-Tier Forecast'), out.threeTierReading],
-    [t('လောကဓံ ၈ ပါး သက္ခတ်', 'Eight Worldly Conditions (Lokadham)'), out.lokadham],
-    [t('အဌလဂ်ခွင် အဟော', 'Ahta Lagna'), out.ahta]
-  ].filter(([, val]) => val && String(val).trim());
-
-  return `
-    <section class="ak-card">
-      <h3>${t('မဟာဘုတ် ၇ ဌာန', 'Mahabote 7 Houses')}</h3>
-      <div class="msann-house-grid">
-        ${houses.map(([label, val]) => `
-          <div class="msann-house-cell">
-            <small>${escHtml(label)}</small>
-            <strong>${escHtml(val || '—')}</strong>
-          </div>
-        `).join('')}
-      </div>
-      ${out.a5 ? `<p class="ak-highlight-line"><strong>${t('သက်ရောက်', 'Current Thet Yauk')}:</strong> ${escHtml(out.a5)}</p>` : ''}
-    </section>
-    ${readingBlocks.map(([heading, content]) => `
-      <details class="ak-card ak-accordion" open>
-        <summary><strong>${escHtml(heading)}</strong></summary>
-        <div class="ak-reading-text">${escHtml(String(content)).replace(/\n/g, '<br>')}</div>
-      </details>
-    `).join('')}
-  `;
-}
-
-function renderAngaResult(out, english) {
-  const t = (mm, en) => (english ? en : mm);
-  const cols = [
-    [t('တိုင် ၁', 'Col 1'), [out.a, out.b, out.c, out.d, out.e, out.f, out.g]],
-    [t('တိုင် ၂', 'Col 2'), [out.aa, out.bb, out.cc, out.dd, out.ee, out.ff, out.gg]],
-    [t('တိုင် ၃', 'Col 3'), [out.aaa, out.bbb, out.ccc, out.ddd, out.eee, out.fff, out.ggg]],
-    [t('တိုင် ၄', 'Col 4'), [out.aa1, out.aa2, out.aa3, out.aa4, out.aa5, out.aa6, out.aa7]],
-    [t('တိုင် ၅', 'Col 5'), [out.s1 || out.b1, out.s2 || out.b2, out.s3 || out.b3, out.s4 || out.b4, out.s5 || out.b5, out.s6 || out.b6, out.s7 || out.b7]]
-  ];
-  return `
-    <section class="ak-card">
-      <h3>${t('အင်္ဂဝိဇ္ဇာ ၅ တိုင်စနစ်', '5-Column Anga Vissa Chart')}</h3>
-      ${out.textview90 ? `<p class="ak-highlight-line">${escHtml(out.textview90)}</p>` : ''}
-      <div class="table-scroll">
-        <table class="ak-data-table">
-          <thead><tr>${cols.map(([label]) => `<th>${escHtml(label)}</th>`).join('')}</tr></thead>
-          <tbody>
-            ${Array.from({ length: 7 }, (_, row) => `
-              <tr>${cols.map(([, vals]) => `<td>${escHtml(vals[row] ?? '—')}</td>`).join('')}</tr>
-            `).join('')}
-          </tbody>
-        </table>
-      </div>
-    </section>
-  `;
-}
-
-function renderKalaResult(out, english) {
-  const t = (mm, en) => (english ? en : mm);
-  return `
-    <section class="ak-card">
-      <h3>${t('မဟာကာလကြီး ဇယားနှင့် အဟော', 'Maha Kala Chart & Reading')}</h3>
-      ${out.chart ? `<div class="msann-kala-chart table-scroll">${out.chart}</div>` : ''}
-      ${out.reading ? `<div class="ak-reading-text" style="margin-top:12px">${escHtml(out.reading).replace(/\n/g, '<br>')}</div>` : ''}
-    </section>
-  `;
-}
-
-function renderCalendarTab(english) {
-  const t = (mm, en) => (english ? en : mm);
-  const y = Number(msannState.calYear) || today.getFullYear();
-  const m = Number(msannState.calMonth) || (today.getMonth() + 1);
-  const daysInMonth = new Date(y, m, 0).getDate();
-  const firstWd = new Date(y, m - 1, 1).getDay();
-  const th = thingyanDates(y);
-  const myY = myanmarYearFor(y, m, 15);
-  const approxMmMonth = MM_MONTHS[(m + 8) % 12];
-  const cells = [];
-  for (let i = 0; i < firstWd; i++) cells.push('<div class="num-cell empty"></div>');
-  for (let d = 1; d <= daysInMonth; d++) {
-    const isToday = y === today.getFullYear() && m === (today.getMonth() + 1) && d === today.getDate();
-    cells.push(`<div class="num-cell ${isToday ? 'filled' : ''}" style="font-size:14px;background:${isToday ? 'var(--ak-primary)' : 'var(--ak-page)'};color:${isToday ? '#fff' : 'var(--ak-ink)'}">${english ? d : toMyDigits(d)}</div>`);
+  const rows = parseJson(accountKey(owner),[]);
+  if (!rows.some(row=>!row.deleted && Object.keys(payload).every(field=>row.payload[field]===payload[field]))) {
+    store(accountKey(owner),[...rows,{record_id:crypto.randomUUID(),payload,deleted:false,pending:true}]);
+    await syncSaved();
   }
-  return `
-    <section class="ak-card">
-      <div class="ak-form-row two">
-        <label class="ak-field"><span>${t('ခုနှစ်', 'Year')}</span><input id="msann-cal-year" type="number" min="1900" max="2100" value="${y}"></label>
-        <label class="ak-field"><span>${t('လ', 'Month')}</span>
-          <select id="msann-cal-month">
-            ${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}" ${m === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}
-          </select>
-        </label>
-      </div>
-      <p class="ak-highlight-line" style="margin-bottom:12px"><strong>${t('မြန်မာသက္ကရာဇ်', 'Myanmar Year')}:</strong> ${toMyDigits(myY)} ခုနှစ် · ${escHtml(approxMmMonth)}လပိုင်း</p>
-      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;font-size:11.5px;font-weight:700;color:var(--ak-primary);margin-bottom:6px">
-        ${['နွေ','လာ','ဂါ','ဟူး','တေး','ကြာ','နေ'].map(w => `<span>${w}</span>`).join('')}
-      </div>
-      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">${cells.join('')}</div>
-    </section>
-    <section class="ak-card">
-      <h3>${t(`${toMyDigits(y)} ခုနှစ် သင်္ကြန်ပြက္ခဒိန်`, `${y} Thingyan Calendar`)}</h3>
-      <div class="ak-reading-text">
-        <p>• ${escHtml(th.akyo)}</p>
-        <p>• ${escHtml(th.akya)}</p>
-        <p>• ${escHtml(th.akyat)}</p>
-        <p>• ${escHtml(th.atat)}</p>
-        <p><strong>• ${escHtml(th.newYear)}</strong></p>
-      </div>
-    </section>
-  `;
 }
 
-function renderSavedTab(english) {
-  const t = (mm, en) => (english ? en : mm);
-  if (!msannState.saved.length) {
-    return `<section class="ak-card"><p style="margin:0;color:var(--ak-secondary-ink)">${t('သိမ်းထားသော M-Sann ဇာတာ မရှိသေးပါ။', 'No saved M-Sann charts yet.')}</p></section>`;
+function renderDialog() {
+  const dialog = document.querySelector('#msann-dialog');
+  if (s.modal && dialog && !dialog.open) dialog.showModal();
+}
+
+async function refreshAnga() {
+  await engine();
+  const time = new Date();
+  s.anga = window.msannAnga(time.getDay(),time.getHours(),time.getMinutes());
+}
+
+function updateFormField(field) {
+  const match = /^(birth|reference)([0-2])$/.exec(field.name);
+  if (match) s[match[1]][+match[2]] = field.value;
+  else if (Object.hasOwn(s,field.name)) s[field.name] = field.type === 'checkbox' ? field.checked : field.value;
+  if (field.name === 'birthDate' && field.value) s.birth = field.value.split('-').reverse();
+}
+
+const paidFeatures = {
+  sann: ['msann_sann_calculate',300],
+  kala: ['msann_mahakala_calculate',100]
+};
+const pendingCharges = new Map();
+
+async function authorizeCalculation(form, request) {
+  const [feature,amount] = paidFeatures[form];
+  const {data:{session}} = await authClient.auth.getSession();
+  if (!session?.user?.id || session.user.id !== visibleOwner) throw new Error(tr('တွက်ချက်ရန် အကောင့်ဝင်ပါ။','Sign in to calculate.'));
+  const fingerprint = JSON.stringify([session.user.id,feature,request]);
+  let actionId = pendingCharges.get(fingerprint);
+  if (!actionId) {
+    if (!window.confirm(tr(
+      `အစီအစဉ်ဖြင့် အကျုံးမဝင်ပါက ${amount} ကျပ် ကုန်ကျပါမယ်။ တွက်မလား။`,
+      `This costs ${amount} MMK if your plan does not cover it. Calculate?`
+    ))) return false;
+    actionId = crypto.randomUUID();
+    pendingCharges.set(fingerprint,actionId);
   }
-  return msannState.saved.map((item, idx) => `
-    <article class="ak-card" style="display:flex;align-items:center;justify-content:space-between;gap:10px">
-      <button type="button" data-open-msann-saved="${idx}" style="flex:1;text-align:left;background:transparent;border:none;cursor:pointer;padding:0">
-        <strong style="display:block;color:var(--ak-ink);font-size:15px">${escHtml(item.name || t('အမည်မရှိ', 'Untitled'))}</strong>
-        <small style="color:var(--ak-secondary-ink)">${escHtml(item.day)}/${escHtml(item.month)}/${escHtml(item.year)} · ${escHtml(WEEKDAYS[Number(item.weekday)]?.[english ? 2 : 1] || '')}</small>
-      </button>
-      <button type="button" class="ak-chip" data-del-msann-saved="${idx}" aria-label="Delete">×</button>
-    </article>
-  `).join('');
+  const {error} = await authClient.rpc('consume_points',{p_feature:feature,p_amount:amount,p_action_id:actionId});
+  if (error) {
+    if (error.code && error.code !== 'FETCH_ERROR') pendingCharges.delete(fingerprint);
+    throw new Error(String(error.message).includes('INSUFFICIENT_KYAT')
+      ? tr('ကျပ်လက်ကျန်မလုံလောက်ပါ။','Insufficient balance.')
+      : tr('အကောင့်လက်ကျန်ကို မစစ်ဆေးနိုင်သေးပါ။','Could not verify the account balance.'));
+  }
+  pendingCharges.delete(fingerprint);
+  return visibleOwner === session.user.id;
 }
 
-export function renderMSannScreen(appHeader, english, wallet) {
-  const t = (mm, en) => (english ? en : mm);
-  const subtabs = [
-    ['sann', t('ဆန်းတွက်ရိုး', 'Sann')],
-    ['anga', t('အင်္ဂဝိဇ္ဇာ', 'Anga')],
-    ['calendar', t('ပြက္ခဒိန်', 'Calendar')],
-    ['kala', t('မဟာကာလကြီး', 'Maha Kala')],
-    ['saved', `${t('သိမ်းထားသောဇာတာ', 'Saved')} (${msannState.saved.length})`],
-    ['plans', 'Plans']
-  ];
-
-  const showForm = ['sann', 'anga', 'kala'].includes(msannState.subtab);
-  return `
-    ${appHeader(t('M-Sann (မြန်မာ့ရိုးရာ)', 'M-Sann (Myanmar Traditional)'), true)}
-    <main class="ak-sys-main">
-      <nav class="ak-subtabs">
-        ${subtabs.map(([id, label]) => `<button type="button" data-msann-tab="${id}" class="${msannState.subtab === id ? 'selected' : ''}">${escHtml(label)}</button>`).join('')}
-      </nav>
-
-      ${showForm ? `
-        <form id="msann-form" class="ak-form-card">
-          ${msannState.subtab === 'sann' ? `
-            <div class="ak-form-row">
-              <label class="ak-field full"><span>${t('ဇာတာရှင်အမည် (သိမ်းဆည်းရန်)', 'Name')}</span><input name="name" value="${escHtml(msannState.name)}" placeholder="${t('အမည်ထည့်ပါ', 'Enter name')}"></label>
-            </div>
-            <div class="ak-form-row three">
-              <label class="ak-field"><span>${t('မွေးရက်', 'Birth Day')}</span><input name="day" type="number" min="1" max="31" value="${escHtml(msannState.day)}" required></label>
-              <label class="ak-field"><span>${t('မွေးလ', 'Birth Month')}</span><input name="month" type="number" min="1" max="12" value="${escHtml(msannState.month)}" required></label>
-              <label class="ak-field"><span>${t('မွေးနှစ်', 'Birth Year')}</span><input name="year" type="number" min="1900" max="2100" value="${escHtml(msannState.year)}" required></label>
-            </div>
-            <div class="ak-form-row two">
-              <label class="ak-field">
-                <span>${t('မွေးနေ့ (နေ့နံ)', 'Birth Weekday')}</span>
-                <select name="weekday">
-                  ${WEEKDAYS.map(([idx, mm, en]) => `<option value="${idx}" ${Number(msannState.weekday) === idx ? 'selected' : ''}>${escHtml(english ? en : mm)}</option>`).join('')}
-                </select>
-              </label>
-              <label class="ak-field">
-                <span>${t('တွက်မည့်နှစ်', 'Reference Year')}</span>
-                <input name="refYear" type="number" min="1950" max="2100" value="${escHtml(msannState.refYear)}" required>
-              </label>
-            </div>
-          ` : `
-            <div class="ak-form-row three">
-              <label class="ak-field">
-                <span>${t('နေ့နံ', 'Weekday')}</span>
-                <select name="weekday">
-                  ${WEEKDAYS.map(([idx, mm, en]) => `<option value="${idx}" ${Number(msannState.weekday) === idx ? 'selected' : ''}>${escHtml(english ? en : mm)}</option>`).join('')}
-                </select>
-              </label>
-              <label class="ak-field"><span>${t('နာရီ (0–23)', 'Hour')}</span><input name="hour" type="number" min="0" max="23" value="${escHtml(msannState.hour)}" required></label>
-              <label class="ak-field"><span>${t('မိနစ် (0–59)', 'Minute')}</span><input name="minute" type="number" min="0" max="59" value="${escHtml(msannState.minute)}" required></label>
-            </div>
-            ${msannState.subtab === 'kala' ? `
-              <div class="ak-form-row">
-                <label class="ak-field full">
-                  <span>${t('မေးခွန်းအမျိုးအစား', 'Question Topic')}</span>
-                  <select name="kalaQuestion">
-                    ${KALA_QUESTIONS.map(([idx, mm, en]) => `<option value="${idx}" ${Number(msannState.kalaQuestion) === idx ? 'selected' : ''}>${escHtml(english ? en : mm)}</option>`).join('')}
-                  </select>
-                </label>
-              </div>
-            ` : ''}
-          `}
-          ${msannState.error ? `<p class="form-error">${escHtml(msannState.error)}</p>` : ''}
-          <button type="submit" class="calculate-button" ${msannState.loading ? 'disabled' : ''}>
-            ${msannState.loading ? t('တွက်ချက်နေပါသည်…', 'Calculating…') : t('တွက်ချက်မည်', 'Calculate')}
-          </button>
-        </form>
-      ` : ''}
-
-      <div class="ak-section-stack">
-        ${msannState.subtab === 'sann' && msannState.sannOut ? renderSannResult(msannState.sannOut, english) : ''}
-        ${msannState.subtab === 'anga' && msannState.angaOut ? renderAngaResult(msannState.angaOut, english) : ''}
-        ${msannState.subtab === 'kala' && msannState.kalaOut ? renderKalaResult(msannState.kalaOut, english) : ''}
-        ${msannState.subtab === 'calendar' ? renderCalendarTab(english) : ''}
-        ${msannState.subtab === 'saved' ? renderSavedTab(english) : ''}
-        ${msannState.subtab === 'plans' ? renderSystemPlansOnly('myanmar', english, wallet) : ''}
-      </div>
-    </main>
-  `;
+async function calculate(form, { charge = true, refreshWallet } = {}) {
+  const now = new Date();
+  const birth = parseMSannDate(s.birth);
+  const reference = parseMSannDate(s.reference);
+  if (form === 'sann' && (!s.name.trim() || !birth || !reference || msannAge(birth,reference)[0]<0)) {
+    throw new Error(tr('အမည်၊ မွေးသက္ကရာဇ်နဲ့ တွက်မယ့်ရက်ကို ပြန်စစ်ပါ။','Check the name, birth date, and calculation date.'));
+  }
+  if (form === 'kala' && !s.question.trim() && !Number(s.questionType)) throw new Error(tr('မေးခွန်းရေးပါ သို့မဟုတ် အမျိုးအစားရွေးပါ။','Enter a question or select its type.'));
+  const request = form === 'sann'
+    ? { name:s.name.trim(),birth,reference,age:msannAge(birth,reference), at:now }
+    : { previous:s.previous, questionType:Number(s.questionType) };
+  await engine();
+  if (s.tab !== form && !(form === 'sann' && s.tab === 'saved')) return;
+  const values = form === 'sann'
+    ? window.msannSann(birth,reference,request.age[0]+1,now.getHours(),now.getMinutes(),now.getDay())
+    : window.msannKala(now.getDay(),now.getHours(),now.getMinutes(),request.previous,request.questionType);
+  const purchase = form === 'sann' ? [request.name,birth,reference] : [s.question,request.previous,request.questionType];
+  if (charge && !await authorizeCalculation(form,purchase)) return;
+  if (form === 'sann') {
+    s.result = {...request,values};
+    if (s.tab === form || s.tab === 'saved') s.tab = 'result';
+    if (charge && s.tab === 'result') void saveCurrentChart().catch(()=>{});
+  } else {
+    s.kala = {...values,at:now};
+  }
+  if (charge && refreshWallet) void Promise.resolve(refreshWallet()).catch(()=>{});
 }
 
 export function bindMSannScreen(rerender, onRefreshWallet) {
-  if (msannState.subtab === 'plans') {
-    bindMultiSystemPlans(rerender, onRefreshWallet);
-  }
-  document.querySelectorAll('[data-msann-tab]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      msannState.subtab = btn.dataset.msannTab;
-      msannState.error = '';
-      rerender();
-    });
+  if (s.tab === 'plans') bindMultiSystemPlans(rerender,onRefreshWallet);
+  const refresh = () => { rerender(); renderDialog(); };
+  document.querySelector('#msann-dialog')?.addEventListener('close',()=>{ s.modal = null; });
+  const safely = async action => {
+    try { await action(); }
+    catch (error) { s.error = error.message || tr('တွက်ချက်၍ မရပါ။','Unable to calculate.'); }
+    refresh();
+  };
+  document.querySelectorAll('[data-ms-tab]').forEach(control=>control.onclick=()=>{
+    s.tab = control.dataset.msTab;
+    s.error = '';
+    s.modal = null;
+    refresh();
+    if (s.tab === 'anga' && !s.anga) void safely(refreshAnga);
   });
-
-  document.querySelector('#msann-cal-year')?.addEventListener('change', e => { msannState.calYear = e.target.value; rerender(); });
-  document.querySelector('#msann-cal-month')?.addEventListener('change', e => { msannState.calMonth = e.target.value; rerender(); });
-
-  document.querySelectorAll('[data-open-msann-saved]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      const item = msannState.saved[Number(btn.dataset.openMsannSaved)];
-      if (!item) return;
-      msannState.name = item.name || '';
-      msannState.day = item.day;
-      msannState.month = item.month;
-      msannState.year = item.year;
-      msannState.weekday = item.weekday;
-      msannState.subtab = 'sann';
-      rerender();
-    });
-  });
-
-  document.querySelectorAll('[data-del-msann-saved]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      msannState.saved.splice(Number(btn.dataset.delMsannSaved), 1);
-      persistSavedMSann(msannState.saved);
-      rerender();
-    });
-  });
-
-  document.querySelector('#msann-form')?.addEventListener('submit', async e => {
-    e.preventDefault();
-    const fd = new FormData(e.currentTarget);
-    if (fd.has('name')) msannState.name = String(fd.get('name')).trim();
-    if (fd.has('day')) msannState.day = String(fd.get('day'));
-    if (fd.has('month')) msannState.month = String(fd.get('month'));
-    if (fd.has('year')) msannState.year = String(fd.get('year'));
-    if (fd.has('weekday')) msannState.weekday = String(fd.get('weekday'));
-    if (fd.has('refYear')) msannState.refYear = String(fd.get('refYear'));
-    if (fd.has('hour')) msannState.hour = String(fd.get('hour'));
-    if (fd.has('minute')) msannState.minute = String(fd.get('minute'));
-    if (fd.has('kalaQuestion')) msannState.kalaQuestion = Number(fd.get('kalaQuestion'));
-
-    msannState.loading = true;
-    msannState.error = '';
-    rerender();
-
-    try {
-      await ensureMSannEngine();
-      if (msannState.subtab === 'sann') {
-        const y = Number(msannState.year), m = Number(msannState.month), d = Number(msannState.day);
-        const wd = Number(msannState.weekday);
-        const ry = Number(msannState.refYear), rm = Number(msannState.refMonth), rd = Number(msannState.refDay);
-        const age = calcAge(y, m, d, ry, rm, rd);
-        msannState.sannOut = window.msannSann([y, m, d, wd], [ry, rm, rd], age, Number(msannState.hour) || 12, Number(msannState.minute) || 0, wd);
-        const entry = { name: msannState.name || `${d}/${m}/${y}`, day: msannState.day, month: msannState.month, year: msannState.year, weekday: msannState.weekday };
-        if (!msannState.saved.some(x => x.day === entry.day && x.month === entry.month && x.year === entry.year && x.name === entry.name)) {
-          msannState.saved.unshift(entry);
-          persistSavedMSann(msannState.saved);
-        }
-      } else if (msannState.subtab === 'anga') {
-        msannState.angaOut = window.msannAnga(Number(msannState.weekday), Number(msannState.hour), Number(msannState.minute));
-      } else {
-        msannState.kalaOut = window.msannKala(Number(msannState.weekday), Number(msannState.hour), Number(msannState.minute), 0, Number(msannState.kalaQuestion));
+  document.querySelectorAll('[data-ms-form] input,[data-ms-form] select').forEach(field=>{
+    field.addEventListener('input',()=>{
+      updateFormField(field);
+      if (/^birth[0-2]$/.test(field.name)) {
+        const birthday=parseMSannDate(s.birth);
+        const label=document.querySelector('#msann-birth-weekday');
+        if (label) label.textContent=birthday ? (languageEnglish?englishDays:days)[birthday[3]] : '';
       }
-    } catch (err) {
-      msannState.error = err?.message || 'Calculation failed';
-    } finally {
-      msannState.loading = false;
-      rerender();
+    });
+    field.addEventListener('change',()=>{
+      updateFormField(field);
+      if (['birthPicker','birthDate','phase'].includes(field.name)) refresh();
+    });
+  });
+  document.querySelectorAll('[data-ms-view]').forEach(field=>field.onchange=()=>{
+    s.result[field.dataset.msView] = field.checked;
+    refresh();
+  });
+  document.querySelectorAll('[data-ms-form]').forEach(form=>form.onsubmit=event=>{
+    event.preventDefault();
+    const data = new FormData(form);
+    const type = form.dataset.msForm;
+    s.error = '';
+    if (type === 'sann' || type === 'kala') {
+      if (s.busy) return;
+      s.busy = true;
+      refresh();
+      void safely(async()=>{try { await calculate(type,{refreshWallet:onRefreshWallet}); } finally { s.busy = false; }});
+    } else if (type === 'western') {
+      const [y,m,d] = String(data.get('calDate')).split('-').map(Number);
+      s.westernOutput = describeMyanmar(myanmarDate(westernJulian(y,m,d))).join('\n');
+      refresh();
+    } else if (type === 'myanmar') {
+      const y = Number(parseDigits(s.calYear));
+      const date = y === s.monthsYear ? fromMyanmar(y,Number(s.calMonth),Number(s.phase),Number(parseDigits(s.moonDay))) : null;
+      s.myanmarOutput = date ? formatWestern(date) : tr('ခုနှစ်၊ လနှင့် ရက်စွဲကို ပြန်စစ်ပါ။','Check the year, month and day. Load the months again if the year changed.');
+      refresh();
+    } else if (type === 'thingyan') {
+      s.festivalOutput = thingyan(Number(parseDigits(s.festivalYear))).map(([label,date])=>`${label} — ${date}`).join('\n')
+        || tr('မြန်မာခုနှစ်ကို မှန်ကန်စွာ ထည့်ပါ။','Enter a valid Myanmar year.');
+      refresh();
+    } else if (type === 'partner') {
+      s.modal = {...s.modal,partner:false,text:window.msannPartner(s.result.values.aa,Number(data.get('partner'))).reading};
+      refresh();
     }
   });
+  document.querySelectorAll('[data-ms-action]').forEach(button=>button.onclick=()=>{
+    const action = button.dataset.msAction;
+    s.error = '';
+    if (action === 'back') {s.tab='sann';refresh();}
+    if (action === 'saved') {
+      s.tab='saved';
+      refresh();
+      void safely(async()=>{await syncSaved();});
+    }
+    if (action === 'sync') void safely(syncSaved);
+    if (action === 'save') void safely(async()=>{
+      if (!s.name.trim() || !parseMSannDate(s.birth) || !parseMSannDate(s.reference))
+        throw new Error(tr('အမည်နဲ့ ရက်စွဲတွေကို ပြည့်စုံအောင် ထည့်ပါ။','Enter the name and both dates.'));
+      await saveCurrentChart();
+      s.tab='saved';
+    });
+    if (action === 'refresh-anga') void safely(refreshAnga);
+    if (action === 'clear-kala') {s.kala=null;s.question='';s.questionType=0;s.previous=false;refresh();}
+    if (action === 'months') {
+      const value = Number(parseDigits(s.calYear));
+      const options = monthOptions(value);
+      if (options.length) {s.monthsYear=value;s.calMonth=options[0][0];s.myanmarOutput='';}
+      else s.myanmarOutput=tr('မြန်မာခုနှစ်ကို မှန်ကန်စွာ ထည့်ပါ။','Enter a valid Myanmar year.');
+      refresh();
+    }
+    if (action === 'export') void safely(()=>exportMSannChart(s.result,tr,days));
+    if (action.startsWith('study-')) void safely(async()=>{
+      await engine();
+      const index=Number(action.slice(6));
+      s.modal={title:studyNames[index],html:window.msannAngaArticle(index).html};
+    });
+    if (action.startsWith('house-')) {s.modal=houseReading(Number(action.slice(6)));refresh();}
+    if (action.startsWith('column-s')) {
+      s.modal=transitReading(Number(action.slice(-1))-1);
+      refresh();
+    }
+    if (action.startsWith('column-at')) void safely(async()=>{
+      await engine();
+      const index=Number(action.slice(-1))-1;
+      s.modal={title:studyNames[index],html:window.msannAngaArticle(index).html};
+    });
+    if (action.startsWith('reading-')) {
+      const id=action.slice(8);
+      const [mm,en,fields]=readings[id];
+      const values=s.result.values;
+      s.modal={title:tr(mm,en),text:id==='lokadham'?'':fields.map(key=>values[key]).filter(Boolean).join('\n\n'),
+        html:id==='lokadham'?values.lokadham:'',partner:id==='partner'};
+      refresh();
+    }
+  });
+  document.querySelectorAll('[data-ms-saved]').forEach(button=>button.onclick=()=>void safely(async()=>{
+    const id=button.dataset.msSaved;
+    const legacy=parseJson(key,[])[Number(id)];
+    const payload=s.owner?s.records.find(row=>row.record_id===id)?.payload:legacy && {
+      name:legacy.name,mday:legacy.day,mmonth:legacy.month,myear:legacy.year,
+      day:legacy.reference?.[0],month:legacy.reference?.[1],year:legacy.reference?.[2]
+    };
+    if (!payload) return;
+    s.name=payload.name;
+    s.birth=[payload.mday,payload.mmonth,payload.myear];
+    if (payload.day && payload.month && payload.year) s.reference=[payload.day,payload.month,payload.year];
+    await calculate('sann',{charge:false});
+  }));
+  document.querySelectorAll('[data-ms-delete]').forEach(button=>button.onclick=()=>void safely(async()=>{
+    const id=button.dataset.msDelete;
+    if (!window.confirm(tr(
+      s.owner ? 'ဒီဇာတာကို အကောင့်နဲ့ ချိတ်ထားတဲ့ စက်အားလုံးမှ ဖျက်မလား။' : 'သိမ်းထားတဲ့ ဒီဇာတာကို ဖျက်မလား။',
+      s.owner ? 'Delete this chart from all devices connected to your account?' : 'Delete this saved chart?'
+    ))) return;
+    if (s.owner) {
+      const rows=parseJson(accountKey(s.owner),[]).map(row=>row.record_id===id?{...row,deleted:true,pending:true}:row);
+      store(accountKey(s.owner),rows);
+      await syncSaved();
+    } else store(key,parseJson(key,[]).filter((_,index)=>String(index)!==id));
+  }));
 }

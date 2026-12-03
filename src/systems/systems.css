@@ -2134,3 +2134,78 @@
   background: #8E2A1B;
   color: #FDFBF7;
 }
+
+/* Android M-Sann theme and its two-row bottom navigation. */
+.msann-toolbar{height:56px;display:flex;align-items:center;gap:16px;background:#fff;color:#141a2e;padding:0 12px;box-shadow:0 1px 2px #141a2e12}
+.msann-toolbar h1{font-size:20px;margin:0}
+.msann-toolbar button{border:0;background:none;color:inherit;font-size:34px;line-height:1;width:36px;height:44px;cursor:pointer}
+.ak-sys-main.msann-page{--msann-purple:#4f33c7;--msann-panel:#f0ebff;--msann-border:#e0e3ed;--ak-ink:#141a2e;--ak-page:#f7faff;--ak-primary:#4f33c7;
+  display:flex;flex-direction:column;height:calc(100dvh - 56px);min-height:320px;max-width:none;margin:0;padding:0;background:var(--ak-page);color:var(--ak-ink)}
+.msann-module{overflow:auto;flex:1;min-height:0;padding:12px;overscroll-behavior:contain}
+.msann-module>*{max-width:760px;margin-left:auto;margin-right:auto}
+.msann-tabs{flex:none;width:calc(100% - 36px);max-width:740px;margin:0 auto 5px;padding:0 8px;border-radius:32px;
+  border:1px solid #fff;background:#fdfeff;box-shadow:0 4px 16px #141a2e25}
+.msann-tabs>div{display:flex;justify-content:center;height:71px}
+.msann-tabs button{flex:1;min-width:0;padding:0 4px;border:0;background:none;color:#5c637a;cursor:pointer;display:grid;
+  justify-items:center;align-content:center;grid-template-rows:34px 17px 3px}
+.msann-tabs button.selected{color:var(--msann-purple)}
+.msann-icon-well{display:grid;place-items:center;width:42px;height:34px;border-radius:50%}
+.msann-tabs .selected .msann-icon-well{background:linear-gradient(135deg,#eee8ff,#faf8ff)}
+.msann-icon{width:24px;height:24px;background:currentColor;mask:var(--msann-icon) center/contain no-repeat}
+.msann-tab-label{font-size:10px;font-weight:700;line-height:17px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.msann-tab-indicator{width:31px;height:3px;border-radius:3px}
+.msann-tabs .selected .msann-tab-indicator{background:currentColor}
+.msann-page .calculate-button{background:var(--msann-purple);color:#fff;box-shadow:none;border:1px solid var(--msann-purple);border-radius:12px}
+.msann-page .msann-form,.msann-page .ak-card{margin-bottom:12px;padding:14px;border-radius:16px;border:1px solid var(--msann-border);background:#fff;box-shadow:none}
+.msann-page h2{font-size:1.15rem;margin:0 0 6px}
+.msann-muted{color:#5c637a;font-size:.85rem;margin:0 0 12px;line-height:1.65}
+.msann-name-field{padding:8px;border:1px solid var(--msann-border);border-radius:12px;background:var(--msann-panel)}
+.msann-name-field .ak-field{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;margin:0}
+.msann-date-labels,.msann-date-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
+.msann-date-labels{font-size:.82rem;font-weight:600;margin:9px 0 3px}
+.msann-page .msann-date-row{margin:0 0 7px;border:1px solid var(--msann-border)}
+.msann-page input:not([type=checkbox]),.msann-page select{width:100%;min-width:0;min-height:44px;padding:8px;background:#fff;border:1px solid #c8ceda;border-radius:12px;color:#141a2e;font:inherit}
+.msann-page .msann-date-row input{text-align:center}
+.msann-page #msann-birth-weekday:empty{display:none}
+.msann-entry-actions .calculate-button{min-height:49px}
+.msann-folder{width:53px;height:49px;background:#4f33c7;color:#fff;border:0;border-radius:12px;display:grid;place-items:center;cursor:pointer}
+.msann-folder span{display:block;width:23px;height:15px;background:#fff;border-radius:2px;position:relative}
+.msann-folder span::before{content:"";position:absolute;left:0;top:-4px;width:10px;height:6px;border-radius:2px;background:#fff}
+.msann-saved-header{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f0ebff;padding:10px;border-radius:12px}
+.msann-calendar-heading{margin-bottom:12px}
+.msann-anga-head{padding:8px;background:#f0ebff;margin-bottom:6px}
+.msann-anga-head h3{margin:0!important;min-height:76px;display:grid;place-items:center;background:#fff;border-radius:16px}
+.msann-page [data-ms-module=anga] .ak-card{padding:8px}
+.msann-columns.msann-anga-table{min-width:100%;table-layout:fixed}
+.msann-anga-table td,.msann-anga-table th{width:20%;min-width:0}
+.msann-page .msann-kala-question{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
+.msann-kala-details{display:grid;grid-template-columns:auto 1fr;gap:6px 12px}
+.msann-kala-details dd{margin:0;color:var(--msann-purple);font-weight:700}
+.msann-page .ios-plan-card{border-radius:16px;box-shadow:none;border-color:var(--msann-border)}
+.msann-page h3{font-size:1rem;margin:8px 0}
+.msann-date-row{background:var(--msann-panel);padding:8px;border-radius:12px}
+.msann-page .msann-date-row>*{min-width:0}
+.msann-actions,.msann-result-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.msann-actions .calculate-button{width:auto;min-width:125px;flex:1;margin:0}
+.msann-check{display:flex;align-items:center;gap:8px;min-height:38px}
+.msann-copy{white-space:pre-wrap;overflow-wrap:anywhere}
+.msann-result-tools{padding:8px;background:#b9e4cd;border:1px solid #262235;border-radius:8px}
+.msann-identity{background:#f9e29a;padding:7px;border-radius:6px}
+.msann-identity p,.msann-strength p{margin:3px;padding:6px 9px;background:#fff}
+.msann-name,.msann-saved-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px;border-bottom:1px solid #cfc7df;overflow-wrap:anywhere}
+.msann-scroll{overflow:auto;margin:10px 0}
+.msann-columns{border-collapse:collapse;min-width:100%;text-align:center}
+.msann-columns td,.msann-columns th{min-width:47px;border:1px solid #211b28;padding:6px}
+.msann-columns th{background:var(--msann-panel);font-size:.8rem}
+.msann-squares{display:flex;gap:10px;overflow:auto;padding:10px 0}
+.msann-squares figure{flex:none;margin:0;text-align:center}
+.msann-squares table{border-collapse:collapse;margin:0 auto}
+.msann-squares td{width:40px;height:37px;border:1px solid #16121f;text-align:center;color:#171125}
+.msann-squares td.msann-highlight button,.msann-squares td.msann-highlight{color:#9b1231;font-weight:bold}
+.msann-squares button{width:100%;height:35px;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
+.msann-squares figcaption{font-size:.84rem;margin:5px}
+.msann-frame{display:block;width:100%;height:265px;border:0;background:#fff;border-radius:6px}
+.msann-frame.tall{height:min(610px,68vh)}
+.msann-page dialog{max-width:min(680px,92vw);width:100%;max-height:85vh;color:var(--ak-ink);border:1px solid #cdc2dd;border-radius:14px;padding:16px;background:var(--ak-page,#fff)}
+.msann-page dialog::backdrop{background:#1c133b66}
+.msann-columns button{width:100%;min-height:32px;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
