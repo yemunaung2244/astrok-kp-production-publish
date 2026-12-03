@@ -62,66 +62,123 @@ function dateRow(name, values, labels) {
   ).join('')}</div>`;
 }
 
+const defaultKalaChartHtml = `<!DOCTYPE html>
+<html lang="my"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  html,body{margin:0;padding:8px 4px;font-size:12px;line-height:1.15;color:#17252B;background:#fff;display:grid;place-items:center;min-height:100%;box-sizing:border-box;}
+  table{width:282px;table-layout:fixed;border-collapse:collapse;margin:0 auto;}
+  th,td{border:2px solid #000;position:relative;width:94px;height:54px;padding:0;text-align:center;vertical-align:middle;overflow:hidden;font-size:12px;font-weight:700;}
+  tr:last-child th{height:28px;font-size:11px;}
+  .diagonal{position:absolute;inset:0;width:100%;height:100%;}
+  .diagonal1:before{content:'';position:absolute;top:0;left:0;border-top:2px solid #000;transform:rotate(29.8deg);transform-origin:0 0;width:115%;}
+  .diagonal2:before{content:'';position:absolute;bottom:0;left:0;border-bottom:2px solid #000;transform:rotate(-29.8deg);transform-origin:0 0;width:115%;}
+  .diagonal span{position:absolute;display:block;width:68px;font-size:9.5px;line-height:1;text-align:center;white-space:nowrap;}
+  .diagonal1 span.top{top:4px;right:0;}
+  .diagonal1 span.bottom{bottom:4px;left:0;}
+  .diagonal2 span.top{top:4px;left:0;}
+  .diagonal2 span.bottom{bottom:4px;right:0;}
+</style></head><body>
+<table>
+  <tr>
+    <th><div class="diagonal diagonal1"><span class="top">ဗဟိ</span><span class="bottom">အဗ္ဘန္တရ</span></div></th>
+    <th>ဒွါရ</th>
+    <th><div class="diagonal diagonal2"><span class="top">အဗ္ဘန္တရ</span><span class="bottom">ဗဟိ</span></div></th>
+  </tr>
+  <tr><th>ဒွါရ</th><th></th><th>ဒွါရ</th></tr>
+  <tr>
+    <th><div class="diagonal diagonal2"><span class="top">ဗဟိ</span><span class="bottom">အဗ္ဘန္တရ</span></div></th>
+    <th>ဒွါရ</th>
+    <th><div class="diagonal diagonal1"><span class="top">အဗ္ဘန္တရ</span><span class="bottom">ဗဟိ</span></div></th>
+  </tr>
+  <tr><th colspan="3">လဂ် (၃) ပါး</th></tr>
+</table></body></html>`;
+
 function sannForm() {
   const labels = [tr('ရက်','Day'),tr('လ','Month'),tr('နှစ်','Year')];
   const birthday = parseMSannDate(s.birth);
-  return `<form class="ak-form-card msann-form" data-ms-form="sann">
-    <h2>${tr('ဂဏသုဒ္ဓိဝိမလဆန်းပညာ','Gana Suddhi Vimala Sann')}</h2>
-    <p class="msann-muted">${tr('မွေးနေ့၊ လ၊ နှစ်နှင့် လက်ရှိနေ့စွဲကို ထည့်ပြီး တွက်ချက်ပါ','Enter the birth date and calculation date.')}</p>
+  return `<form class="ak-form-card msann-form msann-sann-card" data-ms-form="sann">
+    <h2 class="msann-sann-title">${tr('ဂဏသုဒ္ဓိဝိမလဆန်းပညာ','Gana Suddhi Vimala Sann')}</h2>
+    <p class="msann-muted msann-sann-sub">${tr('မွေးနေ့၊ လ၊ နှစ်နှင့် လက်ရှိနေ့စွဲကိုထည့်ပြီးတွက်ချက်ပါ','Enter the birth date and calculation date.')}</p>
     <div class="msann-name-field">${input('name', s.name, tr('အမည် -','Name -'), 'required placeholder="Enter Name"')}</div>
     <div class="msann-date-labels" aria-hidden="true">${labels.map(label=>`<span>${label}</span>`).join('')}</div>
-    ${dateRow('reference', s.reference, labels)}
+    ${dateRow('reference', s.reference, [tr('နေ့','Day'),tr('လ','Month'),tr('နှစ်','Year')])}
     ${dateRow('birth', s.birth, [tr('မွေးရက်','Birth day'),tr('မွေးလ','Birth month'),tr('မွေးနှစ်','Birth year')])}
-    <p id="msann-birth-weekday">${birthday ? e((languageEnglish ? englishDays : days)[birthday[3]]) : ''}</p>
-    <label class="msann-check"><input type="checkbox" name="birthPicker" ${s.birthPicker ? 'checked' : ''}> ${tr('ပြက္ခဒိန်ဖြင့် မွေးသက္ကရာဇ်ထည့်မည်','Enter birth date using the calendar')}</label>
+    <p id="msann-birth-weekday" class="msann-weekday-pill">${birthday ? e((languageEnglish ? englishDays : days)[birthday[3]]) : ''}</p>
+    <label class="msann-check msann-bold-check"><input type="checkbox" name="birthPicker" ${s.birthPicker ? 'checked' : ''}> ${tr('ပြက္ခဒိန်ဖြင့် မွေးသက္ကရာဇ်ထည့်မည်။','Enter birth date using the calendar')}</label>
     ${s.birthPicker ? input('birthDate', birthday ? dateInput(birthday.slice(0,3)) : '', tr('ပြက္ခဒိန်','Calendar'), 'type="date"') : ''}
     <div class="msann-actions msann-entry-actions"><button type="submit" class="calculate-button" ${s.busy ? 'disabled' : ''}>${tr('တွက်ရန်','Calculate')}</button>
       <button type="button" class="msann-folder" data-ms-action="saved" aria-label="${tr('သိမ်းထားသောဇာတာများ','Saved charts')}"><span aria-hidden="true"></span></button></div>
-    ${button('save','Save')}
+    <div class="msann-save-row"><button type="button" class="msann-outline-save" data-ms-action="save">${tr('ဇာတာသိမ်းရန်','Save')}</button></div>
   </form>`;
 }
 
 function kalaForm() {
   const result = s.kala;
-  return `<form class="ak-form-card msann-form" data-ms-form="kala">
-    <div class="msann-kala-question"><label for="msann-question">${tr('မေးခွန်း -','Question -')}</label><input id="msann-question" name="question" value="${e(s.question)}"></div>
-    <label class="ak-field"><span>${tr('မေးခွန်းအမျိုးအစား','Question type')}</span>
-      <select name="questionType">${questions.map(([mm,en],i) => option(i,tr(mm,en),s.questionType)).join('')}</select>
+  const now = result?.at || new Date();
+  const hh = String(now.getHours() % 12 || 12).padStart(2, '0');
+  const mm = String(now.getMinutes()).padStart(2, '0');
+  const dayLabel = (languageEnglish ? englishDays : days)[now.getDay()];
+  const timeLabel = languageEnglish ? `${hh}:${mm}` : `${hh} နာရီ၊ ${mm} မိနစ်`;
+  return `<form class="ak-form-card msann-form msann-kala-card" data-ms-form="kala">
+    <div class="msann-kala-question-box">
+      <label for="msann-question">${tr('မေးခွန်း - ','Question - ')}</label>
+      <input id="msann-question" name="question" value="${e(s.question)}">
+    </div>
+    <div class="msann-kala-spinner-wrap">
+      <select name="questionType" aria-label="${tr('မေးခွန်းအမျိုးအစား','Question type')}">${questions.map(([mm,en],i) => option(i,tr(mm,en),s.questionType)).join('')}</select>
+    </div>
+    <div class="msann-kala-btn-row">
+      <button type="submit" class="msann-kala-primary-btn" ${s.busy ? 'disabled' : ''}>${tr('တွက်မည်','Calculate')}</button>
+      <button type="button" class="msann-kala-tonal-btn" data-ms-action="clear-kala">${tr('ပြန်စမည်','Reset')}</button>
+    </div>
+    <label class="msann-kala-switch">
+      <span>${tr('ညအချိန်မှာတွက်ပါက-','Use previous day for night calculation')}</span>
+      <input type="checkbox" name="previous" ${s.previous ? 'checked' : ''}>
+      <span class="msann-kala-switch-track" aria-hidden="true"></span>
     </label>
-    <div class="msann-actions"><button class="calculate-button" ${s.busy ? 'disabled' : ''}>${tr('တွက်မည်','Calculate')}</button>${button('clear-kala',tr('ပြန်စမည်','Reset'))}</div>
-    <label class="msann-check"><input type="checkbox" name="previous" ${s.previous ? 'checked' : ''}> ${tr('ညအချိန်မှာတွက်ပါက','Use previous day for night calculation')}</label>
-  </form>${result ? `<section class="ak-card">
-    ${frame(result.chart, tr('မဟာကာလဇယား','Maha Kala chart'))}
-    <dl class="msann-kala-details"><dt>${tr('နေ့ -','Day -')}</dt><dd>${e((languageEnglish ? englishDays : days)[result.at.getDay()])}</dd>
-      <dt>${tr('အချိန် -','Time -')}</dt><dd>${e(result.at.toLocaleTimeString(languageEnglish ? 'en' : 'my', {hour:'numeric',minute:'2-digit'}))}</dd></dl>
-  </section>` : ''}
-  <section class="ak-card"><p class="ak-reading-text">${e(result?.textview2 || result?.reading || tr('အင်္ဂဝိဇ္ဇာ ၁ နာရီခွဲစနစ်ဖြင့် တွက်ချက်ထားပါသည်။','Uses the 90-minute Anga Vissa method.'))}</p></section>`;
+    <div class="msann-kala-chart-box">
+      ${frame(result?.chart || defaultKalaChartHtml, tr('မဟာကာလဇယား','Maha Kala chart'))}
+    </div>
+    <div class="msann-kala-meta">
+      <div class="msann-kala-meta-row"><span>${tr('နေ့ -','Day -')}</span><strong>${e(dayLabel)}</strong></div>
+      <div class="msann-kala-meta-row"><span>${tr('အချိန် -','Time -')}</span><strong>${e(timeLabel)}</strong></div>
+    </div>
+  </form>
+  <section class="ak-card msann-kala-reading-card">
+    <p class="msann-kala-reading-text">${e(result?.textview2 || result?.reading || tr('အင်္ဂဝိဇ္ဇာ ၁ နာရီခွဲစနစ်ဖြင့်တွက်ချက်ထားပါသည်။','Uses the 90-minute Anga Vissa method.'))}</p>
+  </section>`;
 }
 
-const out = value => value ? `<p class="ak-reading-text msann-copy" role="status">${e(value)}</p>` : '';
+const out = (value, centered = false) => value ? `<p class="ak-reading-text msann-copy msann-cal-result${centered ? ' centered' : ''}" role="status">${e(value)}</p>` : '';
 function calendarForms() {
   const monthList = monthOptions(Number(s.monthsYear));
-  const submit = label => `<button class="calculate-button">${label}</button>`;
+  const submit = label => `<button class="calculate-button msann-cal-submit">${label}</button>`;
+  const requiresDay = Number(s.phase) % 2 === 0;
   return `<div class="msann-calendar-heading"><h2>${tr('ပြက္ခဒိန်','Calendar')}</h2>
     <p class="msann-muted">${tr('ရက်စွဲပြောင်းခြင်းနှင့် မြန်မာသင်္ကြန်တွက်ချက်မှု','Date conversion and Myanmar Thingyan')}</p></div>
-  <form class="ak-form-card msann-form" data-ms-form="western">
+  <form class="ak-form-card msann-form msann-cal-card" data-ms-form="western">
     <h3>English → Myanmar</h3><p class="msann-muted">${tr('အင်္ဂလိပ်ရက်စွဲမှ မြန်မာရက်စွဲသို့ ပြောင်းရန်','Convert a Western date to a Myanmar date')}</p>
-    ${input('calDate',s.calDate,tr('ရက်စွဲ','Date'),'type="date" required')}
-    ${submit(tr('ရက်စွဲပြောင်းမည်','Convert date'))}${out(s.westernOutput)}
+    ${input('calDate',s.calDate,tr('ရက်စွဲရွေးရန်','Select Date'),'type="date" required')}
+    ${submit(tr('မြန်မာရက်စွဲ ပြောင်းမည်','Convert to Myanmar Date'))}${out(s.westernOutput)}
   </form>
-  <form class="ak-form-card msann-form" data-ms-form="myanmar">
+  <form class="ak-form-card msann-form msann-cal-card" data-ms-form="myanmar">
     <h3>Myanmar → English</h3><p class="msann-muted">${tr('မြန်မာရက်စွဲမှ အင်္ဂလိပ်ရက်စွဲသို့ ပြောင်းရန်','Convert a Myanmar date to a Western date')}</p>
-    ${input('calYear',s.calYear,tr('မြန်မာခုနှစ်','Myanmar year'),'inputmode="numeric"')}
-    ${button('months',tr('လများယူရန်','Load months'))}
-    <label class="ak-field"><span>${tr('လ','Month')}</span><select name="calMonth">${monthList.map(([id,name])=>option(id,name,s.calMonth)).join('')}</select></label>
-    <label class="ak-field"><span>${tr('လဆန်း / လဆုတ်','Moon phase')}</span><select name="phase">${phases.map((name,i)=>option(i,name,s.phase)).join('')}</select></label>
-    ${Number(s.phase) % 2 === 0 ? input('moonDay',s.moonDay,tr('ရက် (၁–၁၅)','Day (1–15)'),'inputmode="numeric"') : ''}
-    ${submit(tr('ရက်စွဲပြောင်းမည်','Convert date'))}${out(s.myanmarOutput)}
+    <div class="msann-cal-year-row">
+      <input name="calYear" value="${e(s.calYear ?? '')}" placeholder="${tr('မြန်မာခုနှစ်','Myanmar year')}" aria-label="${tr('မြန်မာခုနှစ်','Myanmar year')}" inputmode="numeric">
+      <button type="button" class="msann-cal-sec-btn" data-ms-action="months">${tr('လများယူရန်','Load months')}</button>
+    </div>
+    <select name="calMonth" class="msann-cal-select" aria-label="${tr('လ','Month')}">${monthList.map(([id,name])=>option(id,name,s.calMonth)).join('')}</select>
+    <div class="msann-cal-phase-row">
+      <select name="phase" aria-label="${tr('လဆန်း / လဆုတ်','Moon phase')}">${phases.map((name,i)=>option(i,name,s.phase)).join('')}</select>
+      <input name="moonDay" value="${e(requiresDay ? (s.moonDay ?? '') : '')}" placeholder="${tr('ရက်','Day')}" aria-label="${tr('ရက် (၁–၁၅)','Day (1–15)')}" inputmode="numeric" ${requiresDay ? '' : 'disabled'}>
+    </div>
+    ${submit(tr('အင်္ဂလိပ်ရက်စွဲ ပြောင်းမည်','Convert to English Date'))}${out(s.myanmarOutput, true)}
   </form>
-  <form class="ak-form-card msann-form" data-ms-form="thingyan">
+  <form class="ak-form-card msann-form msann-cal-card" data-ms-form="thingyan">
     <h3>${tr('မြန်မာသင်္ကြန်','Myanmar Thingyan')}</h3>
-    ${input('festivalYear',s.festivalYear,tr('မြန်မာခုနှစ်','Myanmar year'),'inputmode="numeric"')}
-    ${submit(tr('သင်္ကြန်ရက် တွက်မည်','Calculate Thingyan'))}${out(s.festivalOutput)}
+    <p class="msann-muted">${tr('မြန်မာခုနှစ်အလိုက် သင်္ကြန်ရက်နှင့်အချိန် တွက်ရန်','Calculate Thingyan dates and times by Myanmar year')}</p>
+    <input name="festivalYear" value="${e(s.festivalYear ?? '')}" placeholder="${tr('မြန်မာခုနှစ်','Myanmar year')}" aria-label="${tr('မြန်မာခုနှစ်','Myanmar year')}" inputmode="numeric">
+    ${submit(tr('သင်္ကြန်တွက်မည်','Calculate Thingyan'))}${out(s.festivalOutput)}
   </form>`;
 }
 
@@ -129,14 +186,22 @@ function savedCharts() {
   const records = s.owner ? s.records.filter(record => !record.deleted) : (parseJson(key+'.owner',null) ? [] : parseJson(key, [])).map((record, index) => ({
     payload: {name:record.name,mday:record.day,mmonth:record.month,myear:record.year,day:record.reference?.[0] ?? s.reference[0],month:record.reference?.[1] ?? s.reference[1],year:record.reference?.[2] ?? s.reference[2]}, record_id: String(index)
   }));
-  return `<section class="ak-card">
-    <div class="msann-saved-header"><strong>${tr('သိမ်းဆည်းထားသောဇာတာများ။','Saved charts')}</strong>${button('back',tr('ပိတ်ရန်','Close'))}</div>
-    <div class="msann-actions">${s.owner ? button('sync',tr('ဇာတာများ ချိတ်ဆက်ရန်','Sync charts')) : ''}</div>
-    ${out(s.syncStatus)}
-    ${records.length ? records.map(({payload,record_id})=>`<div class="msann-saved-row">
-        <button type="button" class="ak-chip" data-ms-saved="${e(record_id)}">${e(payload.name)} · ${e([payload.mday,payload.mmonth,payload.myear].join('/'))}</button>
-        <button type="button" class="ak-chip" data-ms-delete="${e(record_id)}" aria-label="${tr('ဖျက်ရန်','Delete')}">×</button>
-      </div>`).join('') : `<p>${tr('သိမ်းထားသောဇာတာ မရှိသေးပါ။','No saved charts.')}</p>`}
+  return `<section class="msann-saved-screen">
+    <div class="msann-saved-banner">
+      <strong>${tr('သိမ်းဆည်းထားသောဇာတာများ။','Saved charts')}</strong>
+      ${s.owner ? `<button type="button" class="msann-saved-sync-btn" data-ms-action="sync">${tr('ချိတ်ဆက်ရန်','Sync')}</button>` : ''}
+    </div>
+    ${s.syncStatus ? `<p class="msann-sync-note" role="status">${e(s.syncStatus)}</p>` : ''}
+    <div class="ak-card msann-saved-list-card">
+      ${records.length ? records.map(({payload,record_id})=>`<div class="msann-saved-row">
+          <button type="button" class="msann-saved-item-btn" data-ms-saved="${e(record_id)}">
+            <strong>${e(payload.name)}</strong>
+            <small>${e([payload.mday,payload.mmonth,payload.myear].join('/'))}</small>
+          </button>
+          <button type="button" class="msann-saved-del-btn" data-ms-delete="${e(record_id)}" aria-label="${tr('ဖျက်ရန်','Delete')}">×</button>
+        </div>`).join('') : `<p class="msann-muted" style="text-align:center;margin:16px 0">${tr('သိမ်းထားသောဇာတာ မရှိသေးပါ။','No saved charts.')}</p>`}
+    </div>
+    <button type="button" class="calculate-button msann-return-btn" data-ms-action="back">${tr('မူလနေရာပြန်သွားမည်။','Back to Entry')}</button>
   </section>`;
 }
 
@@ -165,8 +230,8 @@ export function renderMSannScreen(english, wallet, accountId = null) {
     ${s.tab === 'sann' ? sannForm() : ''}
     ${s.tab === 'result' && s.result ? renderMSannResult(s.result,tr,days) : ''}
     ${s.tab === 'saved' ? savedCharts() : ''}
-    ${s.tab === 'anga' ? `<section class="ak-card">${s.anga ? renderAnga(s.anga,tr) : ''}${button('refresh-anga',tr('လက်ရှိအခါ ပြန်တွက်မည်','Refresh current period'))}
-      <details><summary>${tr('အင်္ဂဝိဇ္ဇာပညာရပ်ဆိုင်ရာများ','Anga Vissa studies')}</summary><div class="msann-actions">${studyNames.map((title,i)=>button('study-'+i,title)).join('')}</div></details></section>` : ''}
+    ${s.tab === 'anga' ? `<section class="msann-anga-screen">${s.anga ? renderAnga(s.anga,tr) : ''}<div class="msann-anga-tools">${button('refresh-anga',tr('လက်ရှိအခါ ပြန်တွက်မည်','Refresh current period'))}</div>
+      <details class="ak-card msann-anga-studies"><summary>${tr('အင်္ဂဝိဇ္ဇာပညာရပ်ဆိုင်ရာများ','Anga Vissa studies')}</summary><div class="msann-actions">${studyNames.map((title,i)=>button('study-'+i,title)).join('')}</div></details></section>` : ''}
     ${s.tab === 'kala' ? kalaForm() : ''}
     ${s.tab === 'calendar' ? calendarForms() : ''}
     ${s.tab === 'plans' ? renderSystemPlansOnly('myanmar',english,wallet) : ''}

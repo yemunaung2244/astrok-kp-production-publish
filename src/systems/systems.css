@@ -2135,77 +2135,373 @@
   color: #FDFBF7;
 }
 
-/* Android M-Sann theme and its two-row bottom navigation. */
-.msann-toolbar{height:56px;display:flex;align-items:center;gap:16px;background:#fff;color:#141a2e;padding:0 12px;box-shadow:0 1px 2px #141a2e12}
-.msann-toolbar h1{font-size:20px;margin:0}
-.msann-toolbar button{border:0;background:none;color:inherit;font-size:34px;line-height:1;width:36px;height:44px;cursor:pointer}
-.ak-sys-main.msann-page{--msann-purple:#4f33c7;--msann-panel:#f0ebff;--msann-border:#e0e3ed;--ak-ink:#141a2e;--ak-page:#f7faff;--ak-primary:#4f33c7;
-  display:flex;flex-direction:column;height:calc(100dvh - 56px);min-height:320px;max-width:none;margin:0;padding:0;background:var(--ak-page);color:var(--ak-ink)}
+/* ==========================================================================
+   Android M-Sann 1-to-1 Theme & Layout (main.xml, sannn_fragment.xml,
+   aaa.xml, angga_fragment.xml, kalaa_fragment.xml, calendar_fragment.xml)
+   ========================================================================== */
+.msann-toolbar{height:56px;display:flex;align-items:center;gap:16px;background:#fff;color:#141a2e;padding:0 12px;box-shadow:0 1px 3px rgba(20,26,46,.08);position:relative;z-index:10}
+.msann-toolbar h1{font-size:20px;font-weight:700;margin:0}
+.msann-toolbar button{border:0;background:none;color:inherit;font-size:32px;line-height:1;width:38px;height:44px;cursor:pointer;display:grid;place-items:center}
+
+.ak-sys-main.msann-page{
+  --msann-purple:#4f33c7;--msann-purple-dark:#3c23a6;--msann-panel:#f0ebff;--msann-border:#e0e3ed;
+  --ak-ink:#141a2e;--ak-page:#f7faff;--ak-primary:#4f33c7;
+  display:flex;flex-direction:column;height:calc(100dvh - 56px);min-height:320px;max-width:none;margin:0;padding:0;
+  background:var(--ak-page);color:var(--ak-ink)
+}
 .msann-module{overflow:auto;flex:1;min-height:0;padding:12px;overscroll-behavior:contain}
-.msann-module>*{max-width:760px;margin-left:auto;margin-right:auto}
-.msann-tabs{flex:none;width:calc(100% - 36px);max-width:740px;margin:0 auto 5px;padding:0 8px;border-radius:32px;
-  border:1px solid #fff;background:#fdfeff;box-shadow:0 4px 16px #141a2e25}
-.msann-tabs>div{display:flex;justify-content:center;height:71px}
-.msann-tabs button{flex:1;min-width:0;padding:0 4px;border:0;background:none;color:#5c637a;cursor:pointer;display:grid;
-  justify-items:center;align-content:center;grid-template-rows:34px 17px 3px}
+.msann-module[data-ms-module="result"]{padding:6px 8px 24px;background:#ffffff}
+.msann-module>*{max-width:640px;margin-left:auto;margin-right:auto}
+
+/* Floating 2-row rounded-pill Bottom Bar (main.xml) */
+.msann-tabs{
+  flex:none;width:calc(100% - 36px);max-width:560px;margin:0 auto 6px;padding:0 8px;border-radius:32px;
+  border:1px solid #f2ffffff;background:rgba(253,254,255,.94);backdrop-filter:blur(12px);
+  box-shadow:0 6px 20px rgba(20,26,46,.14)
+}
+.msann-tabs>div{display:flex;justify-content:center;height:70px}
+.msann-tabs button{
+  flex:1;min-width:0;padding:0 4px;border:0;background:none;color:#5c637a;cursor:pointer;
+  display:grid;justify-items:center;align-content:center;grid-template-rows:34px 17px 3px
+}
 .msann-tabs button.selected{color:var(--msann-purple)}
 .msann-icon-well{display:grid;place-items:center;width:42px;height:34px;border-radius:50%}
 .msann-tabs .selected .msann-icon-well{background:linear-gradient(135deg,#eee8ff,#faf8ff)}
-.msann-icon{width:24px;height:24px;background:currentColor;mask:var(--msann-icon) center/contain no-repeat}
+.msann-icon{width:24px;height:24px;background:currentColor;mask:var(--msann-icon) center/contain no-repeat;-webkit-mask:var(--msann-icon) center/contain no-repeat}
 .msann-tab-label{font-size:10px;font-weight:700;line-height:17px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .msann-tab-indicator{width:31px;height:3px;border-radius:3px}
 .msann-tabs .selected .msann-tab-indicator{background:currentColor}
-.msann-page .calculate-button{background:var(--msann-purple);color:#fff;box-shadow:none;border:1px solid var(--msann-purple);border-radius:12px}
-.msann-page .msann-form,.msann-page .ak-card{margin-bottom:12px;padding:14px;border-radius:16px;border:1px solid var(--msann-border);background:#fff;box-shadow:none}
+
+/* Shared Android M-Sann Controls */
+.msann-page .calculate-button{
+  background:var(--msann-purple);color:#fff;box-shadow:0 2px 6px rgba(79,51,199,.22);
+  border:1px solid var(--msann-purple);border-radius:12px;font-weight:700;cursor:pointer;
+  min-height:48px;padding:10px 16px;font-size:14.5px
+}
+.msann-page .calculate-button:hover:not(:disabled){background:var(--msann-purple-dark)}
+.msann-page .calculate-button:disabled{opacity:.6;cursor:default}
+.msann-page .msann-form,.msann-page .ak-card{
+  margin-bottom:12px;padding:14px;border-radius:16px;border:1px solid var(--msann-border);
+  background:#fff;box-shadow:0 2px 6px rgba(20,26,46,.05)
+}
 .msann-page h2{font-size:1.15rem;margin:0 0 6px}
-.msann-muted{color:#5c637a;font-size:.85rem;margin:0 0 12px;line-height:1.65}
-.msann-name-field{padding:8px;border:1px solid var(--msann-border);border-radius:12px;background:var(--msann-panel)}
-.msann-name-field .ak-field{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;margin:0}
+.msann-page h3{font-size:1rem;margin:0 0 6px}
+.msann-muted{color:#5c637a;font-size:.82rem;margin:0 0 10px;line-height:1.55}
+.msann-page input:not([type=checkbox]),.msann-page select{
+  width:100%;min-width:0;min-height:44px;padding:8px 11px;background:#fff;
+  border:1px solid #c8ceda;border-radius:12px;color:#141a2e;font:inherit;box-sizing:border-box
+}
+.msann-page input:disabled{background:#f1f3f8;color:#9aa1b2}
+.msann-check{display:flex;align-items:center;gap:8px;min-height:36px;font-size:13.5px;cursor:pointer}
+.msann-bold-check{font-weight:700;color:var(--ak-ink);margin-top:4px}
+.msann-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
+.msann-actions .calculate-button{width:auto;min-width:125px;flex:1;margin:0}
+.msann-copy{white-space:pre-wrap;overflow-wrap:anywhere}
+.msann-page .ios-plan-card{border-radius:16px;box-shadow:none;border-color:var(--msann-border)}
+
+/* 1. Sann Entry Screen (sannn_fragment.xml) */
+.msann-sann-title{text-align:center;font-size:19px!important;font-weight:800;color:var(--ak-ink);margin:2px 0 4px!important}
+.msann-sann-sub{text-align:center;font-size:11.5px;margin-bottom:14px!important}
+.msann-name-field{padding:10px;border:1px solid var(--msann-border);border-radius:12px;background:var(--msann-panel)}
+.msann-name-field .ak-field{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px;margin:0}
+.msann-name-field .ak-field span{font-size:17px;font-weight:800;color:var(--ak-ink);white-space:nowrap}
+.msann-name-field input{font-weight:700;font-size:15px}
 .msann-date-labels,.msann-date-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center}
-.msann-date-labels{font-size:.82rem;font-weight:600;margin:9px 0 3px}
-.msann-page .msann-date-row{margin:0 0 7px;border:1px solid var(--msann-border)}
-.msann-page input:not([type=checkbox]),.msann-page select{width:100%;min-width:0;min-height:44px;padding:8px;background:#fff;border:1px solid #c8ceda;border-radius:12px;color:#141a2e;font:inherit}
-.msann-page .msann-date-row input{text-align:center}
-.msann-page #msann-birth-weekday:empty{display:none}
-.msann-entry-actions .calculate-button{min-height:49px}
-.msann-folder{width:53px;height:49px;background:#4f33c7;color:#fff;border:0;border-radius:12px;display:grid;place-items:center;cursor:pointer}
+.msann-date-labels{font-size:13.5px;font-weight:700;margin:10px 0 4px;color:var(--ak-ink)}
+.msann-date-row{background:var(--msann-panel);padding:9px 12px;border-radius:12px;margin:0 0 10px;border:1px solid var(--msann-border)}
+.msann-date-row>*{min-width:0}
+.msann-page .msann-date-row input{text-align:center;font-size:13.5px}
+.msann-weekday-pill{margin:0 0 6px;font-size:13px;font-weight:700;color:var(--msann-purple);text-align:center}
+.msann-weekday-pill:empty{display:none}
+.msann-entry-actions{margin:10px 0 6px}
+.msann-entry-actions .calculate-button{min-height:50px;font-size:14px}
+.msann-folder{
+  width:58px;height:50px;background:var(--msann-purple);color:#fff;border:0;border-radius:12px;
+  display:grid;place-items:center;cursor:pointer;flex:none;box-shadow:0 2px 6px rgba(79,51,199,.22)
+}
+.msann-folder:hover{background:var(--msann-purple-dark)}
 .msann-folder span{display:block;width:23px;height:15px;background:#fff;border-radius:2px;position:relative}
 .msann-folder span::before{content:"";position:absolute;left:0;top:-4px;width:10px;height:6px;border-radius:2px;background:#fff}
-.msann-saved-header{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f0ebff;padding:10px;border-radius:12px}
-.msann-calendar-heading{margin-bottom:12px}
-.msann-anga-head{padding:8px;background:#f0ebff;margin-bottom:6px}
-.msann-anga-head h3{margin:0!important;min-height:76px;display:grid;place-items:center;background:#fff;border-radius:16px}
-.msann-page [data-ms-module=anga] .ak-card{padding:8px}
-.msann-columns.msann-anga-table{min-width:100%;table-layout:fixed}
-.msann-anga-table td,.msann-anga-table th{width:20%;min-width:0}
-.msann-page .msann-kala-question{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px}
-.msann-kala-details{display:grid;grid-template-columns:auto 1fr;gap:6px 12px}
-.msann-kala-details dd{margin:0;color:var(--msann-purple);font-weight:700}
-.msann-page .ios-plan-card{border-radius:16px;box-shadow:none;border-color:var(--msann-border)}
-.msann-page h3{font-size:1rem;margin:8px 0}
-.msann-date-row{background:var(--msann-panel);padding:8px;border-radius:12px}
-.msann-page .msann-date-row>*{min-width:0}
-.msann-actions,.msann-result-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}
-.msann-actions .calculate-button{width:auto;min-width:125px;flex:1;margin:0}
-.msann-check{display:flex;align-items:center;gap:8px;min-height:38px}
-.msann-copy{white-space:pre-wrap;overflow-wrap:anywhere}
-.msann-result-tools{padding:8px;background:#b9e4cd;border:1px solid #262235;border-radius:8px}
-.msann-identity{background:#f9e29a;padding:7px;border-radius:6px}
-.msann-identity p,.msann-strength p{margin:3px;padding:6px 9px;background:#fff}
-.msann-name,.msann-saved-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px;border-bottom:1px solid #cfc7df;overflow-wrap:anywhere}
-.msann-scroll{overflow:auto;margin:10px 0}
-.msann-columns{border-collapse:collapse;min-width:100%;text-align:center}
-.msann-columns td,.msann-columns th{min-width:47px;border:1px solid #211b28;padding:6px}
-.msann-columns th{background:var(--msann-panel);font-size:.8rem}
-.msann-squares{display:flex;gap:10px;overflow:auto;padding:10px 0}
-.msann-squares figure{flex:none;margin:0;text-align:center}
-.msann-squares table{border-collapse:collapse;margin:0 auto}
-.msann-squares td{width:40px;height:37px;border:1px solid #16121f;text-align:center;color:#171125}
-.msann-squares td.msann-highlight button,.msann-squares td.msann-highlight{color:#9b1231;font-weight:bold}
-.msann-squares button{width:100%;height:35px;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
-.msann-squares figcaption{font-size:.84rem;margin:5px}
+.msann-save-row{display:flex;justify-content:flex-end;margin-top:4px}
+.msann-outline-save{
+  border:1px solid #c8ceda;background:#fff;color:var(--ak-ink);border-radius:8px;
+  padding:5px 12px;font-size:12px;font-weight:600;cursor:pointer
+}
+.msann-outline-save:hover{border-color:var(--msann-purple);color:var(--msann-purple)}
+
+/* Saved Charts Screen (sannn_fragment.xml linear35-37) */
+.msann-saved-screen{display:flex;flex-direction:column;gap:10px}
+.msann-saved-banner{
+  background:var(--msann-purple);color:#fff;padding:12px 14px;border-radius:12px;
+  display:flex;align-items:center;justify-content:center;position:relative
+}
+.msann-saved-banner strong{font-size:16.5px;font-weight:700}
+.msann-saved-sync-btn{
+  position:absolute;right:10px;border:1px solid rgba(255,255,255,.55);background:rgba(255,255,255,.16);
+  color:#fff;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer
+}
+.msann-sync-note{margin:0;padding:6px 10px;font-size:13px;color:#31596a;background:#eef5f8;border-radius:8px}
+.msann-saved-list-card{padding:8px 10px!important;min-height:180px}
+.msann-saved-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 4px;border-bottom:1px solid #e6e2f2}
+.msann-saved-row:last-child{border-bottom:0}
+.msann-saved-item-btn{
+  flex:1;border:0;background:transparent;text-align:left;padding:6px 8px;border-radius:10px;
+  cursor:pointer;display:flex;flex-direction:column;gap:2px;color:var(--ak-ink)
+}
+.msann-saved-item-btn:hover{background:var(--msann-panel)}
+.msann-saved-item-btn strong{font-size:15px}
+.msann-saved-item-btn small{font-size:12.5px;color:#5c637a}
+.msann-saved-del-btn{
+  width:34px;height:34px;border-radius:50%;border:1px solid #e0d8ef;background:#fff;
+  color:#b91c1c;font-size:18px;font-weight:700;cursor:pointer;flex:none
+}
+.msann-return-btn{width:100%;min-height:50px;font-size:15px}
+
+/* 2. Sann Result Screen — Android aaa.xml 1-to-1 */
+.msann-result-android{display:flex;flex-direction:column;gap:6px;background:#fff;color:#000}
+.msann-lime-bar{
+  background:#cddc39;min-height:54px;padding:6px 10px;border-radius:8px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;position:relative
+}
+.msann-save-img-btn{
+  background:#fff;color:#000;border:1px solid rgba(0,0,0,.16);border-radius:8px;
+  padding:8px 12px;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;
+  box-shadow:0 1px 2px rgba(0,0,0,.1)
+}
+.msann-hide-switch{
+  background:#4a148c;color:#ffb300;border-radius:10px;padding:6px 10px;
+  display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;cursor:pointer;user-select:none
+}
+.msann-hide-switch input{position:absolute;opacity:0;width:0;height:0}
+.msann-switch-track{
+  width:34px;height:18px;border-radius:999px;background:rgba(255,255,255,.32);position:relative;transition:background .18s
+}
+.msann-switch-track::after{
+  content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .18s
+}
+.msann-hide-switch input:checked+.msann-switch-track{background:#ffb300}
+.msann-hide-switch input:checked+.msann-switch-track::after{transform:translateX(16px)}
+.msann-readings-menu{position:relative}
+.msann-menu-circle{
+  list-style:none;width:42px;height:42px;border-radius:50%;background:#fff;
+  border:3px solid #008dcd;color:#008dcd;display:grid;place-items:center;
+  font-size:19px;font-weight:800;cursor:pointer;box-sizing:border-box
+}
+.msann-menu-circle::-webkit-details-marker{display:none}
+.msann-readings-dropdown{
+  position:absolute;right:0;top:calc(100% + 6px);z-index:30;min-width:235px;
+  background:#fff;border:1px solid #d4d8e4;border-radius:12px;padding:6px;
+  box-shadow:0 10px 26px rgba(20,26,46,.22);display:flex;flex-direction:column;gap:4px
+}
+.msann-readings-dropdown button{
+  width:100%;border:0;background:transparent;color:#141a2e;text-align:left;
+  padding:10px 12px;border-radius:8px;font-size:13.5px;font-weight:700;cursor:pointer
+}
+.msann-readings-dropdown button:hover{background:#f0ebff;color:#4f33c7}
+
+/* Amber Identity Info Rows */
+.msann-amber-info{background:#ffb300;padding:4px;border-radius:4px;display:flex;flex-direction:column;gap:3px}
+.msann-amber-info[hidden]{display:none}
+.msann-info-row{display:grid;grid-template-columns:38% 62%;gap:3px}
+.msann-info-lbl,.msann-info-val{
+  background:#fff;padding:7px 9px;font-size:13px;font-weight:700;display:flex;align-items:center;min-height:32px;box-sizing:border-box
+}
+.msann-info-lbl{color:#000}
+.msann-info-val.blue{color:#1976d2}
+.msann-info-val.red{color:#d32f2f}
+.msann-info-val.italic{font-style:italic}
+
+/* Name & Age Header Bar */
+.msann-name-bar{
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  background:#fff;padding:8px 10px;border-bottom:2px solid #9e9e9e;font-size:14.5px;font-weight:700;color:#000
+}
+.msann-name-cell,.msann-age-cell{display:inline-flex;align-items:center;gap:6px}
+.msann-crimson{color:#b71c1c;font-weight:800}
+
+/* Maha Bote Horizontal Strip on #9E9E9E Grey Frame */
+.msann-mb-frame{background:#9e9e9e;padding:5px;border-radius:4px}
+.msann-squares{display:flex;gap:12px;overflow-x:auto;padding:10px 8px;background:#fff;-webkit-overflow-scrolling:touch}
+.msann-mb-card{flex:none;margin:0;text-align:center}
+.msann-mb-card table{border-collapse:collapse;margin:0 auto}
+.msann-mb-card td{
+  width:46px;height:44px;border:1.5px solid #000;text-align:center;color:#000;
+  font-size:16px;font-weight:700;padding:0;background:#fff
+}
+.msann-mb-card td.msann-mb-blank{border:0;background:transparent}
+.msann-mb-card td.msann-highlight,.msann-mb-card td.msann-highlight button{color:#d32f2f;font-weight:800}
+.msann-mb-card button{width:100%;height:42px;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
+.msann-mb-card figcaption{font-size:13px;font-weight:700;color:#000;margin-top:6px}
+.msann-name-col-card td{width:54px;height:34px;font-size:14px}
+
+/* Traditional 7-Column Sann & Savatthi Tables (aaa.xml linear87/120) */
+.msann-sann-block{border:1.5px solid #9e9e9e;background:#fff;border-radius:4px;overflow:hidden}
+.msann-sann-grid.cols-7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:#fff}
+.msann-col{display:flex;flex-direction:column;align-items:stretch;padding:4px 0}
+.msann-col.has-vdiv{border-right:2px solid #000}
+.msann-col-cell{
+  min-height:33px;display:grid;place-items:center;text-align:center;
+  font-size:13px;font-weight:700;color:#000;padding:2px 2px
+}
+.msann-col-btn{
+  width:100%;min-height:30px;border:0;background:transparent;color:#000;font:inherit;font-weight:700;cursor:pointer;border-radius:4px
+}
+.msann-col-btn:hover{background:#f0ebff;color:#4f33c7}
+.msann-hbar{height:2.5px;background:#000;margin:0 4px}
+.msann-sann-footer.cols-7{
+  display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
+  background:#9e9e9e;color:#000;font-size:12px;font-weight:800;text-align:center;padding:7px 0
+}
+.msann-savatthi-bars{
+  display:grid;grid-template-columns:3fr 4fr;gap:4px;background:#9e9e9e;padding:0 4px 4px
+}
+.msann-bar-red,.msann-bar-green{
+  color:#fff;font-size:13.5px;font-weight:800;text-align:center;padding:8px 6px;border-radius:4px
+}
+.msann-bar-red{background:#d32f2f}
+.msann-bar-green{background:#689f38}
+
+/* Planetary Strengths Card (aaa.xml linear175/176) */
+.msann-strength-card{
+  background:#fff;border:1px solid #e0e3ed;border-radius:20px;padding:12px 14px;
+  box-shadow:0 3px 10px rgba(20,26,46,.08);margin-top:4px
+}
+.msann-strength-title-pill{
+  text-align:center;font-size:15px;font-weight:800;color:#000;
+  padding:8px 12px;border-radius:14px;background:#f7f5ff;border:1px solid #e4ddf7;margin-bottom:10px
+}
+.msann-strength-list{display:flex;flex-direction:column;gap:5px}
+.msann-strength-row{
+  display:grid;grid-template-columns:86px 16px minmax(0,1fr);align-items:baseline;
+  padding:5px 8px;border-bottom:1px solid #f0eef6;font-size:13.5px
+}
+.msann-strength-row:last-child{border-bottom:0}
+.msann-str-day{font-weight:700;color:#141a2e}
+.msann-str-eq{font-weight:700;color:#5c637a;text-align:center}
+.msann-str-val{font-weight:700;color:#141a2e}
+.msann-sankyin-box{
+  margin-top:10px;padding:10px 12px;background:#fafafa;border-radius:12px;border:1px solid #ececec;
+  font-size:13.5px;font-weight:700;line-height:1.7;color:#000
+}
+.msann-sankyin-box p{margin:0 0 4px}
+.msann-sankyin-box p:last-child{margin-bottom:0}
+.msann-red-val{color:#d50000;font-weight:800}
+
+/* Annual Dasha Block (aaa.xml linear211) */
+.msann-dasha-block{border:1.5px solid #ffb300;border-radius:8px;overflow:hidden;background:#fff;margin-top:4px}
+.msann-dasha-header{
+  background:#ffb300;color:#9c27b0;text-align:center;padding:9px 12px;
+  font-size:15.5px;font-weight:800;font-style:italic
+}
+.msann-dasha-rows{display:flex;flex-direction:column}
+.msann-dasha-row{
+  display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:8px 10px;
+  border-bottom:1px solid #f0e6cc;font-size:13px
+}
+.msann-dasha-row:last-child{border-bottom:0}
+.msann-dasha-planet{color:#2e3192;font-weight:800;min-width:68px}
+.msann-dasha-blue{color:#1565c0;font-weight:700}
+.msann-dasha-date{color:#d32f2f;font-weight:800;font-style:italic}
+
+/* Bottom Control Card (aaa.xml cardview2) */
+.msann-bottom-controls-card{
+  background:#fff;border:1px solid #e0e3ed;border-radius:20px;padding:12px 16px;
+  box-shadow:0 3px 10px rgba(20,26,46,.08);display:flex;flex-direction:column;gap:6px;margin-top:4px
+}
+
+/* 3. Anga Vissa Screen (angga_fragment.xml) */
+.msann-anga-screen{display:flex;flex-direction:column;gap:0}
+.msann-anga-head{padding:10px;background:var(--msann-panel);border-radius:12px 12px 0 0}
+.msann-anga-title-card{
+  background:#fff;border-radius:16px;min-height:76px;display:grid;place-items:center;
+  box-shadow:0 2px 6px rgba(20,26,46,.07)
+}
+.msann-anga-title-card h3{margin:0!important;font-size:19px;font-weight:700;color:var(--ak-ink)}
+.msann-anga-period{
+  display:flex;align-items:center;gap:8px;padding:10px 12px;background:#fff;font-size:15px
+}
+.msann-anga-period strong{color:var(--ak-ink)}
+.msann-anga-period span{color:var(--msann-purple);font-weight:700}
+.msann-anga-outline-div{height:3px;background:#d8dce8}
+.msann-anga-black-div{height:3px;background:#000}
+.msann-anga-strip{
+  display:flex;justify-content:space-evenly;align-items:flex-start;
+  background:#fff;padding:10px 6px;overflow-x:auto
+}
+.msann-anga-col{display:flex;flex-direction:column;align-items:center;min-width:54px;padding:0 4px}
+.msann-anga-cell{padding:6px 4px;font-size:13px;font-weight:800;color:#000;text-align:center}
+.msann-anga-hbar{width:100%;height:3px;background:#000;margin:2px 0}
+.msann-anga-col-label{padding:8px 2px 4px;font-size:12px;font-weight:800;color:#000;text-align:center;white-space:nowrap}
+.msann-anga-verse{
+  background:#fff;padding:14px 12px;font-size:13.5px;line-height:1.65;color:#000;
+  white-space:pre-line;border-radius:0 0 12px 12px;border:1px solid var(--msann-border);border-top:0
+}
+.msann-anga-tools{display:flex;justify-content:center;margin:10px 0 8px}
+.msann-anga-studies summary{cursor:pointer;font-weight:700;font-size:14px;color:var(--ak-ink)}
+
+/* 4. Maha Kala Screen (kalaa_fragment.xml) */
+.msann-kala-card{display:flex;flex-direction:column;gap:10px}
+.msann-kala-question-box{
+  display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px;
+  border:2px solid #000;border-radius:4px;padding:4px 8px;background:#fff
+}
+.msann-kala-question-box label{font-size:16px;font-weight:800;color:var(--ak-ink);white-space:nowrap}
+.msann-kala-question-box input{border:0!important;padding:6px 4px!important;min-height:36px!important;font-weight:700}
+.msann-kala-spinner-wrap{background:var(--msann-panel);padding:8px;border-radius:10px}
+.msann-kala-btn-row{display:flex;justify-content:center;gap:20px;padding:4px 0}
+.msann-kala-primary-btn,.msann-kala-tonal-btn{
+  border-radius:8px;padding:10px 22px;font-size:13px;font-weight:800;cursor:pointer;border:0
+}
+.msann-kala-primary-btn{background:var(--msann-purple);color:#fff}
+.msann-kala-tonal-btn{background:var(--msann-panel);color:var(--msann-purple)}
+.msann-kala-switch{
+  display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:700;font-style:italic;
+  color:var(--ak-ink);cursor:pointer;user-select:none;padding:4px 2px
+}
+.msann-kala-switch input{position:absolute;opacity:0;width:0;height:0}
+.msann-kala-switch-track{
+  width:38px;height:20px;border-radius:999px;background:#cfd5e3;position:relative;transition:background .18s
+}
+.msann-kala-switch-track::after{
+  content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;
+  box-shadow:0 1px 3px rgba(0,0,0,.22);transition:transform .18s
+}
+.msann-kala-switch input:checked+.msann-kala-switch-track{background:var(--msann-purple)}
+.msann-kala-switch input:checked+.msann-kala-switch-track::after{transform:translateX(18px)}
+.msann-kala-chart-box{border:2px solid #000;background:#fff;height:240px;overflow:hidden;border-radius:2px}
+.msann-kala-chart-box .msann-frame{height:100%;border-radius:0}
+.msann-kala-meta{display:flex;flex-direction:column;gap:4px;padding:2px 4px}
+.msann-kala-meta-row{display:flex;align-items:center;gap:8px;font-size:15px}
+.msann-kala-meta-row span{font-weight:700;color:var(--ak-ink)}
+.msann-kala-meta-row strong{font-size:16.5px;font-weight:800;font-style:italic;color:var(--msann-purple)}
+.msann-kala-reading-card{min-height:84px;display:grid;place-items:center}
+.msann-kala-reading-text{
+  margin:0;text-align:center;font-size:15px;font-weight:700;font-style:italic;
+  color:var(--ak-ink);line-height:1.65;white-space:pre-wrap
+}
+
+/* 5. Calendar Screen (calendar_fragment.xml) */
+.msann-calendar-heading{margin-bottom:10px}
+.msann-cal-card{display:flex;flex-direction:column;gap:8px}
+.msann-cal-year-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.msann-cal-sec-btn{
+  border:1px solid #d5ccf5;background:var(--msann-panel);color:var(--msann-purple);
+  border-radius:12px;min-height:44px;padding:0 14px;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap
+}
+.msann-cal-phase-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.msann-cal-submit{width:100%}
+.msann-cal-result{
+  background:var(--msann-panel);border:1px solid var(--msann-border);border-radius:12px;
+  padding:12px;margin:4px 0 0;font-size:14px;line-height:1.65
+}
+.msann-cal-result.centered{text-align:center;font-weight:700;font-size:15.5px}
+
+/* Shared iframes & Dialogs */
 .msann-frame{display:block;width:100%;height:265px;border:0;background:#fff;border-radius:6px}
 .msann-frame.tall{height:min(610px,68vh)}
-.msann-page dialog{max-width:min(680px,92vw);width:100%;max-height:85vh;color:var(--ak-ink);border:1px solid #cdc2dd;border-radius:14px;padding:16px;background:var(--ak-page,#fff)}
+.msann-page dialog{
+  max-width:min(680px,92vw);width:100%;max-height:85vh;color:var(--ak-ink);
+  border:1px solid #cdc2dd;border-radius:16px;padding:16px;background:var(--ak-page,#fff)
+}
 .msann-page dialog::backdrop{background:#1c133b66}
-.msann-columns button{width:100%;min-height:32px;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
+

@@ -78,25 +78,102 @@ export function frame(html, title, tall = false) {
   return html ? `<iframe class="msann-frame ${tall ? 'tall' : ''}" sandbox="" title="${e(title)}" srcdoc="${e(html)}"></iframe>` : '';
 }
 
-function columns(specs, values, interactive = false, anga = false) {
-  const content = key => {
-    const value = e(values[key] ?? '—');
-    if (!interactive || !key || !/^(?:at|s)[1-7]$/.test(key)) return value;
-    return `<button type="button" data-ms-action="column-${key}">${value}</button>`;
-  };
-  return `<div class="msann-scroll"><table class="msann-columns ${anga ? 'msann-anga-table' : ''}"><tbody>
-    ${Array.from({length:7},(_, row)=>`<tr>${specs.map(([, cols])=>`<td>${content(cols[row])}</td>`).join('')}</tr>`).join('')}
-  </tbody><tfoot><tr>${specs.map(([label])=>`<th scope="col">${e(label)}</th>`).join('')}</tr></tfoot></table></div>`;
+function sannColumnCells(colSpec, values, interactive) {
+  const { label, keys: colKeys, barsAfter = [], dividerAfter = false } = colSpec;
+  const rows = colKeys.map((key, rowIdx) => {
+    const raw = values[key] ?? '—';
+    const val = e(raw);
+    const cellHtml = interactive && key && /^(?:at|s)[1-7]$/.test(key)
+      ? `<button type="button" class="msann-col-btn" data-ms-action="column-${key}">${val}</button>`
+      : `<span class="msann-col-val">${val}</span>`;
+    const bar = barsAfter.includes(rowIdx) ? '<div class="msann-hbar" aria-hidden="true"></div>' : '';
+    return `<div class="msann-col-cell">${cellHtml}</div>${bar}`;
+  }).join('');
+  return `<div class="msann-col${dividerAfter ? ' has-vdiv' : ''}" data-label="${e(label)}">${rows}</div>`;
 }
+
+function renderPrimarySannTable(values) {
+  const specs = [
+    { label: 'နာ', keys: ['a','b','columnC','d','e','f','g'], barsAfter: [2, 3] },
+    { label: 'အတ္တ', keys: keys('at'), barsAfter: [2] },
+    { label: 'ပရ', keys: keys('py'), barsAfter: [2] },
+    { label: '', keys: keys('sh'), barsAfter: [] },
+    { label: 'ကော', keys: keys('s'), barsAfter: [2, 3], dividerAfter: true },
+    { label: 'မွေးနံ', keys: keys('m'), barsAfter: [2, 3], dividerAfter: true },
+    { label: 'အခါ', keys: keys('c'), barsAfter: [2, 3] }
+  ];
+  return `<div class="msann-sann-block">
+    <div class="msann-sann-grid cols-7">${specs.map(spec => sannColumnCells(spec, values, true)).join('')}</div>
+    <div class="msann-sann-footer cols-7">${specs.map(spec => `<span>${e(spec.label)}</span>`).join('')}</div>
+  </div>`;
+}
+
+function renderSavatthiSannTable(values, tr) {
+  const specs = [
+    { label: 'အတ္တ', keys: keys('ab'), barsAfter: [2] },
+    { label: 'ပရ', keys: keys('ac'), barsAfter: [2] },
+    { label: 'နာ', keys: keys('n'), barsAfter: [2, 3], dividerAfter: true },
+    { label: 'အတ္တ', keys: keys('at', true), barsAfter: [2] },
+    { label: 'ပရ', keys: keys('py', true), barsAfter: [2] },
+    { label: 'ကော', keys: keys('a'), barsAfter: [2, 3], dividerAfter: true },
+    { label: 'မွေးနံ', keys: keys('mm'), barsAfter: [2, 3] }
+  ];
+  return `<div class="msann-sann-block">
+    <div class="msann-sann-grid cols-7">${specs.map(spec => sannColumnCells(spec, values, false)).join('')}</div>
+    <div class="msann-sann-footer cols-7">${specs.map(spec => `<span>${e(spec.label)}</span>`).join('')}</div>
+    <div class="msann-savatthi-bars">
+      <div class="msann-bar-red">${tr('အဇ္ဈတ္တတိုင်','Ajjhatta Column')}</div>
+      <div class="msann-bar-green">${tr('ပဝတ္တိတိုင်','Pavatti Column')}</div>
+    </div>
+  </div>`;
+}
+
+function renderAngaStrip(specs, values) {
+  return `<div class="msann-anga-strip">${specs.map(([label, colKeys]) => {
+    const cells = colKeys.map((key, idx) => {
+      const val = e(values[key] ?? '၀');
+      const bar = idx === 2 || idx === 3 ? '<div class="msann-anga-hbar" aria-hidden="true"></div>' : '';
+      return `<div class="msann-anga-cell">${val}</div>${bar}`;
+    }).join('');
+    return `<div class="msann-anga-col">${cells}<div class="msann-anga-col-label">${e(label)}</div></div>`;
+  }).join('')}</div>`;
+}
+
+const buddhaWeekdayVerse = `မြတ်စွာဘုရားနံတော်စဥ်🙏🏻
+
+မ (ကြာသပတေးအခါ) = ပဋိသန္ဓေတည်တော်မူသောအခါ။
+
+သိ (သောကြာအခါ) = ဖွားတော်မူသောအခါ။
+
+ကြ (တနင်္လာအခါ) = တောထွက်တော်မူသောအခါ။
+
+လျှင် (ဗုဒ္ဓဟူးအခါ) = ဘုရားဖြစ်တော်မူသောအခါ။
+
+တွေး (စနေအခါ) = တရားဦးဟောတော်မူရာအခါ။
+
+ဆ (အင်္ဂါအခါ) = ပရိနိဗ္ဗာန်ပြုသောအခါ။
+
+ဦး (တနင်္ဂနွေအခါ) = တေဇောဓာတ်လောင်ကျွမ်းတော်မူသောအခါ။`;
 
 export function renderAnga(values, tr) {
   const order = [7,6,5,1,2,3,4];
-  const specs = [['မူလ',['g','f','e','a','b','cc','d']],['သက်သေ',['gg','ff','ee','aa','bb','ccc','dd']],
-    ['ဟိတ်',['ggg','fff','eee','aaa','bbb','cccc','ddd']], ...[['နိမိတ်','aa'],['လက္ခဏာ','s'],['အခါတိုင်','a'],['ဓာတ်တိုင်','b']]
-      .map(([label,prefix])=>[label,order.map(i=>prefix+i)])];
-  return `<header class="msann-anga-head"><h3>${tr('အင်္ဂဝိဇ္ဇာတွက်ရိုးစနစ်','Anga Vissa Calculation')}</h3></header>
-    <p class="ak-highlight-line">${tr('အခါ -','Current period -')} ${e(values.textview90)}</p>
-    ${columns(specs.slice(0,5),values,false,true)}${columns(specs.slice(5),values,false,true)}`;
+  const specs = [
+    ['မူလ',['g','f','e','a','b','cc','d']],
+    ['သက်သေ',['gg','ff','ee','aa','bb','ccc','dd']],
+    ['ဟိတ်',['ggg','fff','eee','aaa','bbb','cccc','ddd']],
+    ...[['နိမိတ်','aa'],['လက္ခဏာ','s'],['အခါတိုင်','a'],['ဓာတ်တိုင်','b']]
+      .map(([label,prefix])=>[label,order.map(i=>prefix+i)])
+  ];
+  return `<header class="msann-anga-head">
+      <div class="msann-anga-title-card"><h3>${tr('အင်္ဂဝိဇ္ဇာတွက်ရိုးစနစ်','Anga Vissa Calculation')}</h3></div>
+    </header>
+    <div class="msann-anga-period"><strong>${tr('အခါ -','Current period -')}</strong><span>${e(values.textview90)}</span></div>
+    <div class="msann-anga-outline-div" aria-hidden="true"></div>
+    ${renderAngaStrip(specs.slice(0,5), values)}
+    <div class="msann-anga-black-div" aria-hidden="true"></div>
+    ${renderAngaStrip(specs.slice(5), values)}
+    <div class="msann-anga-black-div" aria-hidden="true"></div>
+    <div class="msann-anga-verse">${e(buddhaWeekdayVerse)}</div>`;
 }
 
 const chartSpecs = [
@@ -106,10 +183,11 @@ const chartSpecs = [
 ];
 function chartPositions(keys) { return [['',keys[0],''],keys.slice(1,4),keys.slice(4,7)]; }
 function square(title, items, values, highlight, interactive) {
-  return `<figure><table aria-label="${e(title)}"><tbody>${chartPositions(items).map(row=>`<tr>${row.map(key=>{
+  return `<figure class="msann-mb-card"><table aria-label="${e(title)}"><tbody>${chartPositions(items).map(row=>`<tr>${row.map(key=>{
     const value = values[key] ?? '';
     const index = items.indexOf(key);
-    return `<td class="${key && value === highlight ? 'msann-highlight' : ''}">${interactive && index >= 0
+    const isEmptyCorner = !key;
+    return `<td class="${isEmptyCorner ? 'msann-mb-blank' : ''}${key && value === highlight ? ' msann-highlight' : ''}">${interactive && index >= 0
       ? `<button type="button" data-ms-action="house-${index}" aria-label="${houses[index][0]}">${e(value)}</button>` : e(value)}</td>`;
   }).join('')}</tr>`).join('')}</tbody></table><figcaption>${e(title)}</figcaption></figure>`;
 }
@@ -139,34 +217,95 @@ export const houseReading = index => ({
 export function renderMSannResult(result, tr, days) {
   const { name, birth, reference, age, values } = result;
   const highlight = '၁၂၃၄၅၆၀'[birth[3]];
-  return `<section class="ak-card msann-result">
-    <div class="msann-result-tools">
-      <button type="button" class="ak-chip" data-ms-action="back">${tr('ပြန်သွားရန်','Back')}</button>
-      <button type="button" class="ak-chip" data-ms-action="export">${tr('ပုံအဖြစ်သိမ်းရန်','Save as image')}</button>
-      <label class="msann-check"><input type="checkbox" data-ms-view="hide" ${result.hide?'checked':''}> ${tr('အချက်အလက်ဖျောက်ရန်','Hide data')}</label>
-      <details><summary>${tr('အဟော မီနူး','Readings menu')}</summary><div class="msann-actions">
-      ${Object.entries(readings).map(([id,[mm,en]])=>`<button type="button" class="ak-chip" data-ms-action="reading-${id}">${tr(mm,en)}</button>`).join('')}</div></details>
+  const fmtDot = d => formatWestern(d, '.');
+  return `<section class="msann-result-android">
+    <div class="msann-lime-bar">
+      <button type="button" class="msann-save-img-btn" data-ms-action="export">${tr('Save As Image','Save As Image')}</button>
+      <label class="msann-hide-switch">
+        <span>(Hide Data)</span>
+        <input type="checkbox" data-ms-view="hide" ${result.hide?'checked':''}>
+        <span class="msann-switch-track" aria-hidden="true"></span>
+      </label>
+      <details class="msann-readings-menu">
+        <summary class="msann-menu-circle" aria-label="${tr('အဟော မီနူး','Readings menu')}">
+          <span aria-hidden="true">☰</span>
+        </summary>
+        <div class="msann-readings-dropdown">
+          ${Object.entries(readings).map(([id,[mm,en]])=>`<button type="button" data-ms-action="reading-${id}">${tr(mm,en)}</button>`).join('')}
+        </div>
+      </details>
     </div>
-    <div class="msann-identity" ${result.hide?'hidden':''}>
-      <p>${tr('တွက်သည့်ရက်','Calculation date')} · ${e(formatWestern(reference))} (${e(days[reference[3]])})</p>
-      <p>${tr('မွေးသက္ကရာဇ်','Birth date')} · ${e(formatWestern(birth))} (${e(days[birth[3]])})</p>
-      <p>${tr('အသက်မှန်','Age')} · ${e(age[0])} ${tr('နှစ်','years')} ${e(age[1])} ${tr('လ','months')} ${e(age[2])} ${tr('ရက်','days')}</p>
-      <p>${tr('သက်ရောက်','Annual lord')} · ${e(values.a5)}</p>
+
+    <div class="msann-amber-info" ${result.hide?'hidden':''}>
+      <div class="msann-info-row">
+        <span class="msann-info-lbl">${tr('တွက်သည့်ခုနှစ် -','Calculation Date -')}</span>
+        <span class="msann-info-val blue">${e(fmtDot(reference))} (${e(days[reference[3]])})</span>
+      </div>
+      <div class="msann-info-row">
+        <span class="msann-info-lbl">${tr('မွေးသက္ကရာဇ် -','Birth Date -')}</span>
+        <span class="msann-info-val blue">${e(fmtDot(birth))} (${e(days[birth[3]])})</span>
+      </div>
+      <div class="msann-info-row">
+        <span class="msann-info-lbl">${tr('အသက်မှန် -','Exact Age -')}</span>
+        <span class="msann-info-val blue italic">${e(age[0])} ${tr('နှစ်','yrs')} ${e(age[1])} ${tr('လ','mos')} ${e(age[2])} ${tr('ရက်','days')}</span>
+      </div>
+      <div class="msann-info-row">
+        <span class="msann-info-lbl">${tr('သက်ရောက် -','Annual Lord -')}</span>
+        <span class="msann-info-val red italic">${e(values.a5)}</span>
+      </div>
     </div>
-    <div class="msann-name"><strong>${e(name)}</strong><span>${tr('အသက်','Age')} · ${e(values.textview193)}</span></div>
-    <div class="msann-squares">${chartSpecs.map(([mm,en,spec],i)=>square(tr(mm,en),spec,values,i===2?values.aa:highlight,i===0)).join('')}
-      <figure><table aria-label="နာမက္ခရတိုင်"><tbody><tr><td colspan="2">${e(values.an1)}</td></tr>
-      ${[2,4,6].map(i=>`<tr><td>${e(values['an'+i])}</td><td>${e(values['an'+(i+1)])}</td></tr>`).join('')}</tbody></table><figcaption>${tr('နာမက္ခရတိုင်','Name column')}</figcaption></figure>
+
+    <div class="msann-name-bar">
+      <div class="msann-name-cell"><span>${tr('အမည် -','Name -')}</span><strong class="msann-crimson">${e(name)}</strong></div>
+      <div class="msann-age-cell"><span>${tr('အသက် -','Age -')}</span><strong class="msann-crimson">${e(values.textview193)}</strong><span>${tr('နှစ်','yrs')}</span></div>
     </div>
-    ${columns(result.alternate?alternateColumns:normalColumns,values,!result.alternate)}
-    <h3>${tr('ဂြိုဟ်တို့၏ အားရှိ/အားမဲ့များ','Planetary Strengths')}</h3>
-    <div class="msann-strength">${days.map((name,index)=>`<p>${e(name)} · ${e(values['pr'+(index+1)] ?? '—')}</p>`).join('')}
-      <p>ဂြိုဟ်ဆန်းကျင် · ${e(values.textview95)}</p><p>ဂြိုဟ်ပက္ခ · ${e(values.textview97)}</p></div>
-    <div class="msann-actions">
-      <label class="msann-check"><input type="checkbox" data-ms-view="alternate" ${result.alternate?'checked':''}> ${tr('အဇ္ဈတ္တတိုင်','Alternate columns')}</label>
-      <label class="msann-check"><input type="checkbox" data-ms-view="dasha" ${result.dasha?'checked':''}> ${tr('ဒသာ','Dasha')}</label>
+
+    <div class="msann-mb-frame">
+      <div class="msann-squares">
+        ${chartSpecs.map(([mm,en,spec],i)=>square(tr(mm,en),spec,values,i===2?values.aa:highlight,i===0)).join('')}
+        <figure class="msann-mb-card msann-name-col-card">
+          <table aria-label="နာမက္ခရတိုင်"><tbody>
+            <tr><td colspan="2">${e(values.an1)}</td></tr>
+            ${[2,4,6].map(i=>`<tr><td>${e(values['an'+i])}</td><td>${e(values['an'+(i+1)])}</td></tr>`).join('')}
+          </tbody></table>
+          <figcaption>${tr('နာမက္ခရတိုင်','Name column')}</figcaption>
+        </figure>
+      </div>
     </div>
-    ${result.dasha ? `<h3>${tr('သက်ရောက်အန္တရဒသာ','Annual Dasha Periods')}</h3><ol>${msannDasha(result).map(([name,from,to])=>`<li>${e(name)} · ${from} မှ ${to} အထိ</li>`).join('')}</ol>` : ''}
+
+    ${result.alternate ? renderSavatthiSannTable(values, tr) : renderPrimarySannTable(values)}
+
+    <div class="msann-strength-card">
+      <div class="msann-strength-title-pill">${tr('ဂြိုဟ်တို့၏ အားရှိ/အားမဲ့များ','Planetary Strengths')}</div>
+      <div class="msann-strength-list">
+        ${days.map((dayName,index)=>`<div class="msann-strength-row"><span class="msann-str-day">${e(dayName)}</span><span class="msann-str-eq">=</span><span class="msann-str-val">${e(values['pr'+(index+1)] ?? '—')}</span></div>`).join('')}
+      </div>
+      <div class="msann-sankyin-box">
+        <p>မိတ်ဆွေဟာဒီနှစ်မှာ (<strong class="msann-red-val">${e(values.textview95 ?? '—')}</strong>) ဂြိုဟ်ဆန်းကျင်ပြီး</p>
+        <p>ကောဇာအနေနဲ့ (<strong class="msann-red-val">${e(values.textview97 ?? '—')}</strong>) ဂြိုဟ်ပက္ခဖြစ်နေပါတယ်။</p>
+      </div>
+    </div>
+
+    ${result.dasha ? `<div class="msann-dasha-block">
+      <div class="msann-dasha-header">${tr('သက်ရောက်အန္တရဒသာ','Annual Dasha Periods')}</div>
+      <div class="msann-dasha-rows">
+        ${msannDasha(result).map(([planet,from,to])=>`<div class="msann-dasha-row">
+          <span class="msann-dasha-planet">${e(planet)}</span>
+          <span class="msann-dasha-blue">ဒသာ -</span>
+          <span class="msann-dasha-date">${e(from)}</span>
+          <span class="msann-dasha-blue">မှ</span>
+          <span class="msann-dasha-date">${e(to)}</span>
+          <span class="msann-dasha-blue">ထိ။</span>
+        </div>`).join('')}
+      </div>
+    </div>` : ''}
+
+    <div class="msann-bottom-controls-card">
+      <label class="msann-check"><input type="checkbox" data-ms-view="alternate" ${result.alternate?'checked':''}> ${tr('သာဝတ္ထိဆန်းပုံစံ','Savatthi Sann Chart')}</label>
+      <label class="msann-check"><input type="checkbox" data-ms-view="dasha" ${result.dasha?'checked':''}> ${tr('သက်ရောက်အန္တရဒသာ','Annual Dasha Periods')}</label>
+      <button type="button" class="calculate-button msann-return-btn" data-ms-action="back">${tr('မူလနေရာပြန်သွားမည်။','Back to Entry')}</button>
+    </div>
+
     ${frame(values.ahta,tr('အဌလဂ်ခွင်','Ahta Lagna'),true)}
   </section>`;
 }
