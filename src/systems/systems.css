@@ -2319,20 +2319,24 @@
 .msann-name-cell,.msann-age-cell{display:inline-flex;align-items:center;gap:6px}
 .msann-crimson{color:#b71c1c;font-weight:800}
 
-/* Maha Bote Horizontal Strip on #9E9E9E Grey Frame */
+/* Maha Bote 2x2 Grid on #9E9E9E Grey Frame (fits phone screen without horizontal scroll) */
 .msann-mb-frame{background:#9e9e9e;padding:5px;border-radius:4px}
-.msann-squares{display:flex;gap:12px;overflow-x:auto;padding:10px 8px;background:#fff;-webkit-overflow-scrolling:touch}
-.msann-mb-card{flex:none;margin:0;text-align:center}
-.msann-mb-card table{border-collapse:collapse;margin:0 auto}
+.msann-squares{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px;
+  align-items:end;padding:10px 8px;background:#fff
+}
+.msann-mb-card{min-width:0;width:100%;margin:0;text-align:center}
+.msann-mb-card table{border-collapse:collapse;margin:0 auto;width:100%;max-width:150px;table-layout:fixed}
 .msann-mb-card td{
-  width:46px;height:44px;border:1.5px solid #000;text-align:center;color:#000;
-  font-size:16px;font-weight:700;padding:0;background:#fff
+  height:39px;border:1.5px solid #000;text-align:center;color:#000;
+  font-size:15px;font-weight:700;padding:0;background:#fff
 }
 .msann-mb-card td.msann-mb-blank{border:0;background:transparent}
 .msann-mb-card td.msann-highlight,.msann-mb-card td.msann-highlight button{color:#d32f2f;font-weight:800}
-.msann-mb-card button{width:100%;height:42px;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
-.msann-mb-card figcaption{font-size:13px;font-weight:700;color:#000;margin-top:6px}
-.msann-name-col-card td{width:54px;height:34px;font-size:14px}
+.msann-mb-card button{width:100%;height:37px;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
+.msann-mb-card figcaption{font-size:12.5px;font-weight:700;color:#000;margin-top:5px;line-height:1.3}
+.msann-name-col-card table{max-width:126px}
+.msann-name-col-card td{height:29px;font-size:13.5px}
 
 /* Traditional 7-Column Sann & Savatthi Tables (aaa.xml linear87/120) */
 .msann-sann-block{border:1.5px solid #9e9e9e;background:#fff;border-radius:4px;overflow:hidden}
