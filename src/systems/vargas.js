@@ -4,6 +4,14 @@ import { FAVORITE_CITIES, displayCity, searchCities, loadCityCatalog, offsetForC
 import { planetLabel, degreeLabel } from '../locale.js';
 import { escHtml, toMyDigits } from './script-loader.js';
 import {
+  D1_LAGNA_READINGS,
+  D1_MOON_SIGN_READINGS,
+  D1_LAGNA_LORD_HOUSE_READINGS,
+  D1_PLANET_HOUSE_READINGS,
+  D1_DIGNITY_NUANCE,
+  D1_YOGA_READINGS
+} from './varga-data/varga_d1.js';
+import {
   SAYA_DAGON_VARGAS,
   VIMSHOPAKA_SHODASHVARGA_WEIGHTS,
   VIMSHOPAKA_DIGNITY_POINTS,
@@ -359,7 +367,7 @@ export function toAstrologerVoice(rawText, leadIdx = -1) {
   }
   s = s
     .replace(/ကိုယ့်ဖက်က(?![ိီုူေဲောံ့း်])/g, 'သင့်ဘက်က')
-    .replace(/ကိုယ်က(?![ိီုူေဲောံ့း်])/g, 'သင့်အနေနဲ့');
+    .replace(/(?<![က-အာ-ှ])ကိုယ်က(?![ိီုူေဲောံ့း်])/g, 'သင့်အနေနဲ့');
 
   // Soften abrupt textbook sentence endings into polite, natural spoken Burmese astrologer cadence
   s = s
@@ -1142,6 +1150,152 @@ function renderD60AutoReadings(r, english) {
   `;
 }
 
+const NINE_PLANETS_D1 = [
+  ['တနင်္ဂနွေ', 'sun'],
+  ['တနင်္လာ', 'moon'],
+  ['အင်္ဂါ', 'mars'],
+  ['ဗုဒ္ဓဟူး', 'mercury'],
+  ['ကြာသပတေး', 'jupiter'],
+  ['သောကြာ', 'venus'],
+  ['စနေ', 'saturn'],
+  ['ရာဟု', 'rahu'],
+  ['ကိတ်', 'ketu']
+];
+
+function detectD1Yogas(ascSign, natalSigns) {
+  const found = [];
+  const houseOf = name => natalSigns[name] === undefined ? 0 : mod12(natalSigns[name] - ascSign) + 1;
+  const isKendra = h => [1, 4, 7, 10].includes(h);
+  const isDusthana = h => [6, 8, 12].includes(h);
+
+  const moonSign = natalSigns['တနင်္လာ'];
+  const jupSign = natalSigns['ကြာသပတေး'];
+  if (moonSign !== undefined && jupSign !== undefined) {
+    const dist = mod12(jupSign - moonSign) + 1;
+    if (isKendra(dist)) found.push(D1_YOGA_READINGS.gajaKesari);
+  }
+
+  if (natalSigns['တနင်္ဂနွေ'] !== undefined && natalSigns['တနင်္ဂနွေ'] === natalSigns['ဗုဒ္ဓဟူး']) {
+    found.push(D1_YOGA_READINGS.budhaditya);
+  }
+  if (moonSign !== undefined && moonSign === natalSigns['အင်္ဂါ']) {
+    found.push(D1_YOGA_READINGS.chandraMangala);
+  }
+
+  const mahapurushaChecks = [
+    ['အင်္ဂါ', 'ruchaka'],
+    ['ဗုဒ္ဓဟူး', 'bhadra'],
+    ['ကြာသပတေး', 'hamsa'],
+    ['သောကြာ', 'malavya'],
+    ['စနေ', 'sasa']
+  ];
+  for (const [pName, key] of mahapurushaChecks) {
+    const s = natalSigns[pName];
+    if (s === undefined) continue;
+    const dig = getDignityKey(pName, s, natalSigns);
+    if ((dig === 'exalted' || dig === 'own') && isKendra(houseOf(pName))) {
+      found.push(D1_YOGA_READINGS[key]);
+    }
+  }
+
+  const lord9 = SIGN_LORDS[(ascSign + 8) % 12];
+  const lord10 = SIGN_LORDS[(ascSign + 9) % 12];
+  if (lord9 !== lord10 && natalSigns[lord9] !== undefined && natalSigns[lord9] === natalSigns[lord10]) {
+    found.push(D1_YOGA_READINGS.dharmaKarmadhipati);
+  }
+
+  const lord2 = SIGN_LORDS[(ascSign + 1) % 12];
+  const lord11 = SIGN_LORDS[(ascSign + 10) % 12];
+  if (lord2 !== lord11 && natalSigns[lord2] !== undefined && natalSigns[lord2] === natalSigns[lord11]) {
+    found.push(D1_YOGA_READINGS.dhanaYoga);
+  }
+
+  const dusthanaLords = [6, 8, 12].map(h => SIGN_LORDS[(ascSign + h - 1) % 12]);
+  if (dusthanaLords.some(lord => isDusthana(houseOf(lord)))) {
+    found.push(D1_YOGA_READINGS.vipareetaRaja);
+  }
+
+  return found;
+}
+
+export function renderD1Readings(r, english, clientName = '') {
+  const ascSign = Math.floor(normalize(r.cusps[0].longitude) / 30);
+  const natalSigns = {};
+  for (const p of r.planets) natalSigns[p.name] = Math.floor(normalize(p.longitude) / 30);
+
+  const signName = sign => (english ? SIGN_EN : SIGN_MM)[sign];
+  const displayPlanet = name => (english ? planetLabel(name, true) : planetMmFull(name));
+  const houseLabel = h => (english ? `House ${h}` : `${houseNameMm(h)}ဘာဝ`);
+
+  const lagnaLord = SIGN_LORDS[ascSign];
+  const lagnaLordSign = natalSigns[lagnaLord];
+  const lagnaLordHouse = lagnaLordSign !== undefined ? mod12(lagnaLordSign - ascSign) + 1 : 1;
+  const moonSign = natalSigns['တနင်္လာ'];
+  const moonHouse = moonSign !== undefined ? mod12(moonSign - ascSign) + 1 : 1;
+
+  const coreCards = [
+    renderReadingCard(
+      'သင့်လဂ်ရာသီနှင့် ပင်ကိုယ်စရိုက်',
+      `${signName(ascSign)}လဂ်`,
+      [{ badge: `${signName(ascSign)}လဂ် ပင်ကိုယ်သဘာဝ`, text: D1_LAGNA_READINGS[ascSign] || '' }],
+      -1
+    ),
+    renderReadingCard(
+      `သင့်လဂ်သခင် (${displayPlanet(lagnaLord)}) ဘဝဦးတည်ချက်`,
+      `${signName(lagnaLordSign)} · ${houseLabel(lagnaLordHouse)}`,
+      [{ badge: `လဂ်သခင် ${houseLabel(lagnaLordHouse)}တွင် ရပ်တည်နေခြင်း`, text: D1_LAGNA_LORD_HOUSE_READINGS[lagnaLordHouse] || '' }],
+      -1
+    ),
+    moonSign !== undefined ? renderReadingCard(
+      'သင့်စန်းရာသီနှင့် စိတ်နေသဘောထား',
+      `${signName(moonSign)}ရာသီ · ${houseLabel(moonHouse)}`,
+      [{ badge: `တနင်္လာဂြိုဟ် ${signName(moonSign)}ရာသီ စီးနင်းမှု`, text: D1_MOON_SIGN_READINGS[moonSign] || '' }],
+      -1
+    ) : ''
+  ].join('');
+
+  const activeYogas = detectD1Yogas(ascSign, natalSigns);
+  const yogaHtml = activeYogas.length
+    ? `
+      <h3 class="vg-chapter-title">သင့်ဇာတာတွင် ပါဝင်သော အထူးယောဂများ</h3>
+      ${activeYogas.map(y => renderReadingCard(y.title, 'ရာသီစက် အထူးယောဂ', [{ badge: 'ကံဇာတာ အထူးပေါင်းစပ်မှု', text: y.text }], -1)).join('')}
+    `
+    : '';
+
+  const planetCards = NINE_PLANETS_D1.map(([pName, pKey]) => {
+    const pSign = natalSigns[pName];
+    if (pSign === undefined) return '';
+    const house = mod12(pSign - ascSign) + 1;
+    const isSeven = SEVEN_PLANETS.includes(pName);
+    const digKey = isSeven ? getDignityKey(pName, pSign, natalSigns) : null;
+    const dig = digKey ? VIMSHOPAKA_DIGNITY_POINTS[digKey] : null;
+    const items = [
+      {
+        badge: `${houseLabel(house)} (${signName(pSign)}ရာသီ) တွင် ရပ်တည်နေခြင်း`,
+        text: D1_PLANET_HOUSE_READINGS[pKey]?.[house] || ''
+      }
+    ];
+    const nuance = digKey && D1_DIGNITY_NUANCE[digKey]?.[pKey];
+    if (nuance) {
+      const nuanceLabel = digKey === 'exalted' ? 'ဥစ်အားကောင်းနေမှု' : digKey === 'own' ? 'ကသစ်အိမ်ရပ်တည်မှု' : 'နိစ်အိမ် သတိပြုရန်';
+      items.push({ badge: nuanceLabel, text: nuance });
+    }
+    const meta = dig
+      ? `${signName(pSign)} · ${houseLabel(house)} · ${english ? dig.labelEn : dig.labelMm}`
+      : `${signName(pSign)} · ${houseLabel(house)}`;
+    return renderReadingCard(displayPlanet(pName), meta, items, -1);
+  }).join('');
+
+  const heading = clientName ? `${clientName} ရဲ့ ရာသီစက် ကိုယ်ပိုင်အဟော` : 'သင့်ဇာတာ ရာသီစက် ကိုယ်ပိုင်အဟော';
+  return `
+    <h3 class="vg-chapter-title">${escHtml(heading)}</h3>
+    ${coreCards}
+    ${yogaHtml}
+    <h3 class="vg-chapter-title">ဂြိုဟ်အလိုက် ဘာဝရပ်တည်မှု အသေးစိတ်အဟော</h3>
+    ${planetCards}
+  `;
+}
+
 function renderGeneralVargaReadings(r, def, english) {
   const vChart = buildVargaChartData(r, def.factor);
   const natalSigns = {};
@@ -1198,8 +1352,9 @@ function renderVargaSummaryBox(def) {
 }
 
 function renderReadingsIntroBox(def) {
-  const clientTitle = vState.name ? `${vState.name} ရဲ့ ${def.nameMm} အဟော` : `သင့်ဇာတာ ${def.nameMm} အဟော`;
-  const introSpeech = `သင့်ဇာတာရဲ့ ${def.nameMm} ကို ကြည့်ရှုဟောကြားပေးရမယ်ဆိုရင် ဒီစက်ကနေ ${def.topics.join('၊ ')} စတဲ့ အပိုင်းတွေကို အဓိကထား ကြည့်ရှုသုံးသပ်ရပါတယ်။`;
+  const cleanName = cleanReadingTitle(def.nameMm);
+  const clientTitle = vState.name ? `${vState.name} ရဲ့ ${cleanName} အဟော` : `သင့်ဇာတာ ${cleanName} အဟော`;
+  const introSpeech = `သင့်ဇာတာရဲ့ ${cleanName} ကို ကြည့်ရှုဟောကြားပေးရမယ်ဆိုရင် ဒီစက်ကနေ ${def.topics.join('၊ ')} စတဲ့ အပိုင်းတွေကို အဓိကထား ကြည့်ရှုသုံးသပ်ရပါတယ်။`;
   return `
     <section class="vg-monograph">
       <div class="vg-monograph-head">
@@ -1348,7 +1503,8 @@ export function renderVargasScreen(appHeader, english) {
     `;
   } else if (vState.tab === 'readings') {
     let readingBody = '';
-    if (activeDef.id === 'D2') readingBody = renderD2AutoReadings(r, english);
+    if (activeDef.id === 'D1') readingBody = renderD1Readings(r, english, vState.name);
+    else if (activeDef.id === 'D2') readingBody = renderD2AutoReadings(r, english);
     else if (activeDef.id === 'D3') readingBody = renderD3AutoReadings(r, english);
     else if (activeDef.id === 'D4') readingBody = renderStandardVargaBookReadings(r, activeDef, D4_BOOK_DATA, 4, english);
     else if (activeDef.id === 'D5') readingBody = renderStandardVargaBookReadings(r, activeDef, D5_BOOK_DATA, 5, english);
@@ -1369,7 +1525,7 @@ export function renderVargasScreen(appHeader, english) {
     else if (activeDef.id === 'D60') readingBody = renderD60AutoReadings(r, english);
     else readingBody = renderGeneralVargaReadings(r, activeDef, english);
     bodyHtml = `
-      ${renderReadingsIntroBox(activeDef)}
+      ${activeDef.id === 'D1' ? '' : renderReadingsIntroBox(activeDef)}
       ${readingBody}
     `;
   } else if (vState.tab === 'strength') {
