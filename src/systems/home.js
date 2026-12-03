@@ -9,7 +9,7 @@ export const HOME_SYSTEMS = [
   { id: 'msann', img: 'MSannGoldCard.jpg', titleMm: 'M-Sann', titleEn: 'M-Sann', bottomPad: 12 },
   { id: 'muhurat', img: 'PanchangGoldCard.jpg', titleMm: 'မုဟုတ္တ', titleEn: 'Muhurat', bottomPad: 12 },
   { id: 'tarot', img: 'TarotGoldCard.jpg', titleMm: 'တားရော့', titleEn: 'Tarot', bottomPad: 12 },
-  { id: 'sarodaya', img: 'SarodayaGoldCard.jpg', bottomPad: 12, titleMm: 'သရောဒယ', titleEn: 'သရောဒယ' },
+  { id: 'destiny-matrix', img: 'DestinyMatrixGoldCard.jpg', bottomPad: 12, titleMm: 'Destiny Matrix', titleEn: 'Destiny Matrix' },
   { id: 'vargas', img: 'SannAlinkarGoldCard.jpg', bottomPad: 12, titleMm: 'ဝဂ္ဂစက်များ', titleEn: 'Varga Charts' },
   { id: 'books', img: 'BooksGoldCard.jpg', titleMm: 'ဗေဒင်စာအုပ်များ', titleEn: 'Astrology Books', bottomPad: 12 },
   { id: 'courses', img: 'CoursesGoldCard.jpg', titleMm: 'သင်တန်း', titleEn: 'Courses', bottomPad: 12 }

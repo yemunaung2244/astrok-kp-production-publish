@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AstroK Pro • Destiny Matrix — ကံကြမ္မာဇယားနှင့် အသေးစိတ် ဘဝလမ်းညွှန် ဟောစာတမ်း</title>
+
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; font-src data:; img-src 'self' data: blob:; base-uri 'none'; form-action 'none'" />
+  <link rel="stylesheet" href="utilities.css" />
+  <script defer src="matrix.js"></script>
+
+  <style>
+    :root {
+      --bg-primary: #fafaf9;
+      --bg-card: #fff;
+      --bg-subtle: #f7f7f5;
+      --border-gold: #e8dbc1;
+      --border-subtle: #e8e7e3;
+      --text-main: #242321;
+      --text-body: #393733;
+      --text-muted: #62605a;
+      --gold-primary: #a47d37;
+      --gold-light: #77551d;
+      --gold-soft: #f8f1e3;
+      --prose-size: 16px;
+    }
+
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Noto Sans Myanmar', 'Myanmar Text', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-main);
+      line-height: 1.65;
+    }
+    .font-inter { font-family: system-ui, sans-serif; }
+    .astro-card { background: var(--bg-card); border: 1px solid var(--border-subtle); }
+    .astro-subtle { background: var(--bg-subtle); border: 1px solid var(--border-subtle); }
+    .gold-text { color: var(--gold-light); }
+    .gold-btn {
+      background: var(--gold-soft);
+      border: 1px solid var(--border-gold);
+      color: #503a17;
+      font-weight: 700;
+    }
+    .gold-btn:hover, .nav-pill:hover { background: #f1e7d2; }
+    .astro-input {
+      background: #fff;
+      border: 1px solid #d8d6d0;
+      color: var(--text-main);
+      min-height: 44px;
+      font-size: 1rem;
+    }
+    select.astro-input {
+      appearance: none;
+      padding-inline-end: 1.9rem;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2362605a' stroke-width='1.5'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right .55rem center;
+      background-size: 1rem;
+    }
+    :is(button, a, input, select, .matrix-node):focus-visible {
+      outline: 2px solid var(--gold-light);
+      outline-offset: 2px;
+    }
+    [hidden] { display: none !important; }
+    .birth-date { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr) minmax(0, 1.2fr); gap: .5rem; }
+    .birth-date select { padding-left: .45rem; padding-right: 1.3rem; background-position: right .25rem center; }
+    #matrixForm label { color: var(--text-body); font-size: .875rem; }
+    .nav-pill { color: var(--text-muted); font-size: .875rem; white-space: nowrap; }
+    .nav-pill.active { background: var(--gold-soft); color: var(--gold-light); font-weight: 700; }
+    .reading-prose { font-size: var(--prose-size); line-height: 1.95; color: var(--text-body); }
+    .reading-prose p { margin-bottom: 1.15rem; }
+    .matrix-node { cursor: pointer; }
+    .matrix-node:hover circle, .matrix-node:focus-visible circle { stroke: var(--gold-light); stroke-width: 3; }
+    .chapter-block { scroll-margin-top: 1rem; }
+
+    /* Print Styling for Clean PDF Export */
+    @media print {
+      body {
+        background: #FFFFFF !important;
+        color: #111827 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .astro-card, .astro-subtle {
+        background: #FFFFFF !important;
+        border: 1px solid #D1D5DB !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+      }
+      .reading-prose {
+        color: #1F2937 !important;
+        font-size: 13pt !important;
+        line-height: 1.85 !important;
+      }
+      .chapter-block h3 { break-after: avoid; }
+    }
+  </style>
+</head>
+<body class="min-h-screen antialiased">
+
+  <!-- Toast Notification (No alert() used) -->
+  <div id="toast" role="status" class="fixed bottom-6 right-6 z-50 pointer-events-none opacity-0 translate-y-4 transition-all duration-300 no-print">
+    <div class="astro-card px-5 py-3 rounded-xl flex items-center gap-2.5 text-sm shadow-2xl">
+      <span id="toastIcon">✦</span>
+      <span id="toastMsg" class="font-medium"></span>
+    </div>
+  </div>
+
+  <header class="no-print border-b" style="background: var(--bg-card); border-color: var(--border-subtle);">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span aria-hidden="true" class="gold-text text-2xl">✦</span>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold">ကံကြမ္မာဇယားနှင့် ဟောစာတမ်း</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-1">
+        <button id="fontDecBtn" type="button" aria-label="စာလုံးသေးရန်" class="astro-subtle rounded-lg px-3 py-2 text-sm cursor-pointer">A−</button>
+        <button id="fontIncBtn" type="button" aria-label="စာလုံးကြီးရန်" class="astro-subtle rounded-lg px-3 py-2 text-sm cursor-pointer">A+</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Input Card -->
+    <section id="entryPage" class="astro-card max-w-2xl mx-auto rounded-2xl p-5 sm:p-8 no-print" aria-labelledby="entryTitle">
+      <h2 id="entryTitle" tabindex="-1" class="text-xl font-bold mb-5">မွေးဖွားမှု အချက်အလက်</h2>
+      <form id="matrixForm" class="grid grid-cols-6 gap-4 items-end">
+        <!-- Client Name -->
+        <div class="col-span-6 sm:col-span-4">
+          <label for="clientName" class="block text-xs font-medium mb-1.5" style="color: var(--gold-light);">
+            ဇာတာရှင်အမည် <span class="opacity-60">(Optional)</span>
+          </label>
+          <input type="text" id="clientName" maxlength="120" placeholder="ဥပမာ - မောင်ကောင်းထက်" class="astro-input w-full rounded-xl px-3.5 py-2.5 text-sm" />
+        </div>
+
+        <!-- Gender -->
+        <div class="col-span-6 sm:col-span-2">
+          <label for="clientGender" class="block text-xs font-medium mb-1.5" style="color: var(--gold-light);">
+            ကျား / မ <span class="opacity-60">(Gender)</span>
+          </label>
+          <select id="clientGender" class="astro-input w-full rounded-xl px-3 py-2.5 text-sm">
+            <option value="neutral">မရွေးပါ</option>
+            <option value="male">ကျား (Male)</option>
+            <option value="female">မ (Female)</option>
+          </select>
+        </div>
+
+        <div class="col-span-6 birth-date">
+          <!-- Day -->
+          <div class="min-w-0">
+            <label for="dobDay" class="block text-xs font-medium mb-1.5" style="color: var(--gold-light);">ရက်</label>
+            <select id="dobDay" required class="astro-input w-full rounded-xl px-2.5 py-2.5 text-sm"><option value="" disabled selected>ရက်</option></select>
+          </div>
+
+          <!-- Month -->
+          <div class="min-w-0">
+            <label for="dobMonth" class="block text-xs font-medium mb-1.5" style="color: var(--gold-light);">လ</label>
+            <select id="dobMonth" required class="astro-input w-full rounded-xl px-2.5 py-2.5 text-sm"><option value="" disabled selected>လ</option></select>
+          </div>
+
+          <!-- Year -->
+          <div class="min-w-0">
+            <label for="dobYear" class="block text-xs font-medium mb-1.5" style="color: var(--gold-light);">ခုနှစ်</label>
+            <select id="dobYear" required class="astro-input w-full rounded-xl px-2.5 py-2.5 text-sm"><option value="" disabled selected>နှစ်</option></select>
+          </div>
+        </div>
+
+        <p id="dateError" class="col-span-6 text-sm text-rose-800" role="alert" hidden>
+          မှန်ကန်သော မွေးသက္ကရာဇ်ကို ထည့်ပါ။
+        </p>
+        <!-- Actions -->
+        <div class="col-span-6 flex gap-2 mt-2">
+          <button type="submit" class="gold-btn flex-1 py-2.5 px-4 rounded-xl text-xs sm:text-sm cursor-pointer">
+            တွက်ချက်မည်
+          </button>
+          <button type="button" id="presetBtn" title="နမူနာဇာတာ စမ်းကြည့်ရန်" class="px-3 py-2.5 rounded-xl astro-subtle text-xs font-medium hover:opacity-85 cursor-pointer" style="color: var(--gold-light);">
+            နမူနာ
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section id="resultsPage" hidden aria-labelledby="resultsTitle">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-4 no-print">
+        <h2 id="resultsTitle" tabindex="-1" class="text-xl font-bold">ဇာတာရလဒ်</h2>
+        <button id="editDetailsBtn" type="button" class="astro-subtle rounded-xl px-4 py-2 text-sm cursor-pointer">အချက်အလက် ပြန်ပြင်မည်</button>
+      </div>
+
+    <!-- AstroK Pro Segmented Pill Navigation -->
+    <nav class="astro-card rounded-xl p-1.5 mb-6 flex gap-1.5 overflow-x-auto no-print" aria-label="ဟောစာတမ်း အပိုင်းများ">
+      <button class="nav-pill flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm text-center cursor-pointer" data-tab="reading" aria-pressed="false">
+        ဟောစာတမ်း
+      </button>
+      <button class="nav-pill flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm text-center cursor-pointer" data-tab="chart" aria-pressed="false">
+        ကံကြမ္မာဇယား
+      </button>
+      <button class="nav-pill flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm text-center cursor-pointer" data-tab="chakras" aria-pressed="false">
+        ချက္ကရာ ၇ ပါး
+      </button>
+      <button class="nav-pill flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm text-center cursor-pointer" data-tab="forecast" aria-pressed="false">
+        အသက်အလိုက်
+      </button>
+      <button class="nav-pill flex-1 py-2.5 px-3 rounded-xl text-xs sm:text-sm text-center cursor-pointer" data-tab="reference" aria-pressed="false">
+        Arcana ၂၂ ပါး
+      </button>
+    </nav>
+
+    <!-- TAB 1: MASTER READING (Long-form Conversational Consultation) -->
+    <section id="panel-reading" class="tab-panel space-y-6 hidden">
+      <!-- Report Action Bar & Stats -->
+      <div class="astro-card rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 no-print">
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <span id="readingStatsBadge" class="text-xs" style="color: var(--text-muted);">
+              အခန်း (၁၀) ခန်း • ဖတ်ရှုချိန် ~ ၁၂ မိနစ်
+            </span>
+          </div>
+          <h2 id="readingHeaderTitle" class="text-lg sm:text-xl font-bold mt-1.5 gold-text">
+            ဇာတာရှင်၏ အသေးစိတ် ကံကြမ္မာဟောစာတမ်း
+          </h2>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button id="copyReportBtn" type="button" class="px-3.5 py-2 rounded-xl astro-subtle text-xs sm:text-sm font-medium flex items-center gap-1.5 hover:opacity-90 cursor-pointer" style="color: var(--gold-light);">
+            ဟောစာတမ်း ကူးယူမည်
+          </button>
+          <button id="printReportBtn" type="button" class="gold-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer">
+            PDF / Print
+          </button>
+        </div>
+      </div>
+
+      <!-- Chapter Quick-Jump Bar -->
+      <div class="astro-card rounded-2xl p-3 flex flex-wrap gap-1.5 no-print" id="chapterJumpBar">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Full 10-Chapter Consultation Container -->
+      <div id="masterReadingContainer" class="space-y-6">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- TAB 2: INTERACTIVE CHART -->
+    <section id="panel-chart" class="tab-panel hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- SVG Chart Card -->
+        <div class="lg:col-span-7 astro-card rounded-2xl p-5 sm:p-6">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <h2 id="svgChartTitle" class="text-lg font-bold gold-text">Destiny Matrix Octagram</h2>
+              <p class="text-xs mt-0.5" style="color: var(--text-muted);">
+                ဇယားပေါ်ရှိ မည်သည့် ဂဏန်းဝိုင်းကိုမဆို နှိပ်၍ အသေးစိတ် ဟောစာတမ်း ကြည့်ရှုနိုင်ပါသည်
+              </p>
+            </div>
+            <button id="downloadPngBtn" type="button" class="gold-btn px-4 py-2 rounded-xl text-xs sm:text-sm flex items-center gap-1.5 cursor-pointer">
+              <span>📥</span> ပုံအဖြစ်သိမ်းမည် (PNG)
+            </button>
+          </div>
+
+          <div class="w-full max-w-[640px] mx-auto aspect-square flex items-center justify-center">
+            <svg id="matrixSvg" role="group" aria-labelledby="svgChartTitle" viewBox="0 0 600 600" class="w-full h-full select-none" xmlns="http://www.w3.org/2000/svg"></svg>
+          </div>
+
+        </div>
+
+        <!-- Right Quick Key Numbers & Life Purposes -->
+        <div class="lg:col-span-5 space-y-5">
+          <div class="astro-card rounded-2xl p-5">
+            <h3 class="text-base font-bold gold-text mb-3">✦ အဓိက စွမ်းအင်ဂဏန်းများ</h3>
+            <div id="chartQuickGrid" class="grid grid-cols-2 gap-3"></div>
+          </div>
+
+          <div class="astro-card rounded-2xl p-5">
+            <h3 class="text-base font-bold gold-text mb-3">✧ ဘဝရည်မှန်းချက်ကြီးများ</h3>
+            <div id="chartPurposeGrid" class="grid grid-cols-2 gap-3"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 7 CHAKRAS TABLE -->
+    <section id="panel-chakras" class="tab-panel hidden">
+      <div class="astro-card rounded-2xl p-5 sm:p-7">
+        <div class="mb-5">
+          <h2 class="text-xl font-bold gold-text">ချက္ကရာ (၇) ပါး ကျန်းမာရေးနှင့် စွမ်းအင်ဇယား</h2>
+          <p class="text-xs sm:text-sm mt-1" style="color: var(--text-muted);">
+            ရုပ်ပိုင်း (Physics)၊ စွမ်းအင် (Energy) နှင့် စိတ်ခံစားချက် (Emotions) ဂဏန်းများကို နှိပ်၍ အသေးစိတ် ဖတ်ရှုနိုင်ပါသည်။
+          </p>
+        </div>
+        <div id="chakrasTableContainer" class="overflow-x-auto"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: AGE FORECAST -->
+    <section id="panel-forecast" class="tab-panel hidden">
+      <div class="astro-card rounded-2xl p-5 sm:p-7">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-xl font-bold gold-text">အသက် (၀) မှ (၈၀) နှစ်အထိ ကံဇာတာ အလှည့်အပြောင်း</h2>
+            <p class="text-xs sm:text-sm mt-1" style="color: var(--text-muted);">
+              သင့်လက်ရှိအသက်အပိုင်းအခြားကို ရွှေရောင်ဖြင့် အထူးအမှတ်အသား ပြုပေးထားပါသည်။
+            </p>
+          </div>
+          <div id="currentAgeBadge" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold" style="background: var(--gold-soft); color: var(--gold-light); border: 1px solid var(--border-gold);"></div>
+        </div>
+        <div id="ageForecastGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: 22 ARCANA REFERENCE -->
+    <section id="panel-reference" class="tab-panel hidden">
+      <div class="astro-card rounded-2xl p-5 sm:p-7">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-xl font-bold gold-text">Major Arcana (၂၂) ပါး အဘိဓာန်ကျမ်းညွှန်း</h2>
+            <p class="text-xs sm:text-sm mt-1" style="color: var(--text-muted);">
+              ဂဏန်း သို့မဟုတ် အမည်ဖြင့် ရှာဖွေ၍ အသေးစိတ် ဟောစာတမ်း ဖတ်ရှုနိုင်ပါသည်။
+            </p>
+          </div>
+          <input type="text" id="arcanaSearchInput" placeholder="ဂဏန်း သို့မဟုတ် အမည် ရှာရန်..." class="astro-input rounded-xl px-4 py-2 text-sm w-full sm:w-72" />
+        </div>
+        <div id="referenceGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+
+    <footer class="text-center text-xs mt-10 pb-8 no-print" style="color: var(--text-muted);">
+      AstroK Pro • Destiny Matrix (Natalia Ladini 22 Arcana Method) — ကိုယ်တိုင်ပြန်လည်သုံးသပ်မှုနှင့် ဘဝလမ်းညွှန်မှုအတွက် ရည်ရွယ်ပါသည်။
+    </footer>
+    </section>
+  </main>
+
+  <!-- Node / Arcana Slide-Over / Modal Inspector -->
+  <div id="arcanaModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/40 no-print">
+    <div class="astro-card rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 sm:p-7 relative">
+      <button id="closeModalBtn" type="button" class="absolute top-4 right-4 w-9 h-9 rounded-full astro-subtle flex items-center justify-center hover:opacity-80 cursor-pointer" style="color: var(--text-main);">✕</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+
+</body>
+</html>
