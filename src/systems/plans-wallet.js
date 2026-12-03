@@ -57,13 +57,14 @@ function renderBankVault(english, wallet) {
   return `<section class="ios-plan-card ${active ? 'active' : ''}">
     <div class="ios-plan-card-head"><h3>${t('ဘဏ်တိုက်','Bank Vault')}</h3>
       ${active ? '<span class="ios-current-badge">Premium</span>' : ''}
+      ${expires ? `<small>${t('သက်တမ်းကုန်ချိန်','Expires')} · ${escHtml(expires)}</small>` : ''}
     </div>
-    <p>${t('ဗေဒင်စနစ်အားလုံးအတွက် Premium အသုံးပြုခွင့်','Premium access across all astrology systems.')}</p>
-    ${active ? `<p>${wallet.bankVaultLifetime ? t('တစ်သက်တာ အသုံးပြုခွင့်','Lifetime access') : t('သက်တမ်းကုန်ချိန်','Expires') + ' · ' + escHtml(expires)}</p>` : ''}
-    ${wallet?.bankVaultLifetime && active ? '' : `<p>${t('၁ လ','1 month')} · ${fmtPrice(100000,english)}<br>
-      ${t('တစ်သက်တာ','Lifetime')} · ${fmtPrice(1500000,english)}</p>
+    <p>${active
+      ? 'ဂုဏ်ယူပါတယ်။သင်ဟာ လောကီပညာဘဏ်တိုက်တစ်ခုကို လက်ဝယ်ပိုင်ဆိုင်ထားပါပြီ။'
+      : t('ဗေဒင်စနစ်အားလုံးအတွက် Premium အသုံးပြုခွင့်','Premium access across all astrology systems.')}</p>
+    ${wallet?.bankVaultLifetime && active ? '' : `<p>${t('တစ်သက်တာ','Lifetime')} · ${fmtPrice(1500000,english)}</p>
       <button type="button" class="ios-violet-action-btn" data-vault-checkout data-english="${english}">
-        ${active ? t('Telegram ဖြင့် သက်တမ်းတိုးရန်','Renew through Telegram') : t('Telegram ဖြင့် ဘဏ်တိုက်ဖွင့်ရန်','Activate Bank Vault through Telegram')}
+        ${active ? t('Telegram ဖြင့် တစ်သက်တာသို့ ပြောင်းရန်','Upgrade to Lifetime through Telegram') : t('Telegram ဖြင့် ဘဏ်တိုက်ဖွင့်ရန်','Activate Bank Vault through Telegram')}
       </button><p data-vault-status role="status"></p>`}
   </section>`;
 }
