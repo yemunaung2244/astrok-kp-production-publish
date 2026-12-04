@@ -2510,19 +2510,108 @@
 .msann-page dialog::backdrop{background:#1c133b66}
 
 /* ==========================================================================
-   iOS Tri-Sakka 1-to-1 UI (TrisakkaChartResultView, TrisakkaDashaTableView,
-   TrisakkaReadingsView, TrisakkaSavedChartsView, TrisakkaBalaPanel)
+   iOS Tri-Sakka 1-to-1 UI (KPChartEntryView, TrisakkaChartResultView,
+   TrisakkaDashaTableView, TrisakkaReadingsView, TrisakkaSavedChartsView)
    ========================================================================== */
-.tri-nav{position:sticky;top:0;z-index:20;padding:10px 14px!important}
+/* Fix mobile/desktop vertical scroll & sticky headers on Tri-Sakka */
+.ios-app[data-screen="trisakka"]{overflow:visible!important;overflow-x:clip!important;min-height:100dvh;height:auto!important}
+
+.tri-nav{position:sticky;top:0;z-index:30;padding:10px 14px!important;background:#fff}
 .tri-nav strong{font-size:17px;font-weight:700;color:var(--ak-ink);text-align:center;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tri-nav-btn{border:0;background:transparent;font-size:30px;line-height:1;width:36px;height:36px;color:var(--ak-primary);cursor:pointer;display:grid;place-items:center}
 .tri-nav-actions{display:flex;align-items:center;gap:6px}
 .tri-nav-icon-btn{border:0;background:var(--ak-primary-soft);color:var(--ak-primary);width:36px;height:36px;border-radius:10px;font-size:17px;font-weight:700;cursor:pointer;display:grid;place-items:center}
 
 .tri-main{padding:12px 16px 96px!important}
-.tri-entry-tabs{border-radius:14px;overflow:hidden;border:1px solid var(--ak-divider);margin-bottom:14px}
-.tri-entry-card{margin-top:0}
-.tri-calc-btn{width:100%;min-height:50px;border-radius:12px;background:var(--ak-primary);color:#fff;font-size:15.5px;font-weight:700;border:0;cursor:pointer;margin-top:6px}
+.tri-entry-main{padding:12px 14px 104px!important;max-width:620px!important}
+
+/* iOS KPChartEntryView(mode: .trisakka) 1-to-1 Entry Form */
+.tri-ios-form{display:flex;flex-direction:column;gap:8px}
+.tri-ios-name-row{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:8px;align-items:center}
+.tri-ios-box{
+  width:100%;min-height:46px;padding:0 12px;border-radius:12px;border:1px solid #cbbcf7;
+  background:#f9f9ff;color:var(--ak-ink);font-size:14.5px;box-sizing:border-box
+}
+.tri-ios-saved-btn{
+  width:46px;height:46px;border:0;border-radius:12px;background:#6739d5;color:#fff;
+  font-size:19px;display:grid;place-items:center;cursor:pointer
+}
+.tri-ios-date-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.tri-ios-date-card,.tri-ios-time-card{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  min-height:54px;padding:4px 8px;border-radius:12px;border:1px solid #cbbcf7;background:#f9f9ff;box-sizing:border-box
+}
+.tri-ios-date-card span,.tri-ios-time-card span{font-size:10.5px;font-weight:600;color:var(--ak-secondary-ink)}
+.tri-ios-date-card input,.tri-ios-time-card input{
+  width:100%;border:0;background:transparent;text-align:center;font-size:18px;font-weight:700;
+  color:#115964;outline:0;padding:0;min-width:0
+}
+.tri-ios-setting-row{display:grid;grid-template-columns:112px minmax(0,1fr);gap:6px}
+.tri-ios-ayanamsa{
+  width:100%;min-height:46px;border-radius:12px;border:1px solid #cbbcf7;background:#f9f9ff;
+  color:#115964;font-size:12.5px;font-weight:700;padding:0 8px;box-sizing:border-box
+}
+.tri-ios-city-btn{
+  width:100%;min-height:46px;padding:0 10px;border-radius:12px;border:1px solid #cbbcf7;background:#f9f9ff;
+  display:flex;align-items:center;gap:6px;text-align:left;cursor:pointer;min-width:0
+}
+.tri-city-glass{font-size:14px;color:#115964;flex:none}
+.tri-city-text{flex:1;font-size:13px;color:var(--ak-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tri-city-chev{font-size:16px;font-weight:700;color:#6d35dd;flex:none}
+.tri-ios-coord-row{display:grid;grid-template-columns:1fr 1fr 94px;gap:6px}
+.tri-ios-coord-box{
+  display:flex;align-items:center;gap:2px;min-height:44px;padding:0 5px;border-radius:12px;
+  border:1px solid #cbbcf7;background:#f9f9ff;box-sizing:border-box
+}
+.tri-ios-coord-box input{
+  width:100%;min-width:0;border:0;background:transparent;text-align:center;
+  font-size:12.5px;font-weight:700;color:#115964;outline:0
+}
+.tri-hemi-btn{
+  border:0;border-radius:7px;background:rgba(109,53,221,.12);color:#6d35dd;
+  font-size:11px;font-weight:800;min-width:26px;height:28px;cursor:pointer;flex:none
+}
+.tri-tz-tag{font-size:11px;font-weight:800;color:#6d35dd;padding:0 4px;flex:none}
+.tri-ios-submit{
+  width:100%;min-height:52px;border:0;border-radius:12px;background:#6739d5;color:#fff;
+  font-size:15px;font-weight:700;cursor:pointer;margin-top:4px;box-shadow:0 4px 12px rgba(103,57,213,.24)
+}
+.tri-ios-submit:disabled{opacity:.6;cursor:default}
+
+/* Floating 2-tab Bottom Pill Bar (KPChartEntryView entryTabs) */
+.tri-floating-tabs{
+  position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:40;
+  width:calc(100% - 36px);max-width:460px;height:68px;padding:0 10px;
+  display:grid;grid-template-columns:1fr 1fr;align-items:center;
+  background:rgba(255,255,255,.86);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  border-radius:32px;border:1px solid rgba(255,255,255,.96);box-shadow:0 8px 20px rgba(64,54,140,.14)
+}
+.tri-floating-tabs button{
+  border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;cursor:pointer;color:var(--ak-secondary-ink)
+}
+.tri-ft-well{width:42px;height:32px;border-radius:999px;display:grid;place-items:center;font-size:18px;font-weight:700}
+.tri-floating-tabs button.selected .tri-ft-well{background:var(--ak-primary-soft);color:var(--ak-primary)}
+.tri-ft-lbl{font-size:10.5px;font-weight:700}
+.tri-floating-tabs button.selected .tri-ft-lbl{color:var(--ak-primary)}
+.tri-ft-pill{width:31px;height:3px;border-radius:999px;background:transparent}
+.tri-floating-tabs button.selected .tri-ft-pill{background:var(--ak-primary)}
+
+/* City Search Picker (LocationPickerView) */
+.tri-city-search-bar{
+  display:flex;align-items:center;gap:8px;padding:0 12px;min-height:46px;
+  background:#fff;border:1px solid #cbbcf7;border-radius:12px;margin-bottom:12px
+}
+.tri-city-search-bar input{flex:1;border:0;outline:0;background:transparent;font-size:15px;color:var(--ak-ink)}
+.tri-city-list{display:flex;flex-direction:column;background:#fff;border-radius:14px;border:1px solid var(--ak-divider);overflow:hidden}
+.tri-city-item{
+  width:100%;border:0;border-bottom:1px solid var(--ak-divider);background:#fff;
+  padding:12px 14px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:3px
+}
+.tri-city-item:last-child{border-bottom:0}
+.tri-city-item:hover{background:#f7f5ff}
+.tri-city-item strong{font-size:14.5px;color:var(--ak-ink)}
+.tri-city-item small{font-size:12px;color:var(--ak-secondary-ink)}
 
 /* Saved Charts (TrisakkaSavedChartsView.swift) */
 .tri-saved-list{display:flex;flex-direction:column;background:#fff;border-radius:16px;border:1px solid var(--ak-divider);overflow:hidden}
@@ -2541,14 +2630,16 @@
 /* 10 Horizontal Underline Section Tabs (TrisakkaChartResultView.swift) */
 .tri-section-tabs{
   display:flex;gap:4px;overflow-x:auto;background:#fff;padding:4px 10px 0;
-  border-bottom:1px solid var(--ak-divider);-webkit-overflow-scrolling:touch;position:sticky;top:57px;z-index:15
+  border-bottom:1px solid var(--ak-divider);-webkit-overflow-scrolling:touch;
+  position:sticky;top:57px;z-index:25;touch-action:pan-x
 }
+.tri-section-tabs::-webkit-scrollbar{display:none}
 .tri-section-tabs button{
   flex:0 0 auto;border:0;border-bottom:3px solid transparent;background:transparent;
   color:var(--ak-secondary-ink);font-size:13.5px;font-weight:700;padding:10px 12px;cursor:pointer;white-space:nowrap
 }
 .tri-section-tabs button.selected{color:var(--ak-primary);border-bottom-color:var(--ak-primary)}
-.tri-result-main{padding:14px 14px 92px!important;max-width:720px!important}
+.tri-result-main{padding:14px 14px 96px!important;max-width:720px!important}
 
 /* Sticky Bottom CTA Bar (.safeAreaInset bottom) */
 .tri-bottom-cta-bar{
@@ -2578,12 +2669,13 @@
 .tri-chart-title{margin:0!important;text-align:center;font-size:16px!important;font-weight:700;color:var(--ak-primary)!important}
 .tri-transit-caption{margin:-4px 0 6px;text-align:center;font-size:12.5px;color:var(--ak-secondary-ink)}
 
-/* iOS androidTable style (Summary, Planets, Cusps, Navamsa, Aspects) */
-.tri-table-card{background:#fff;padding:10px;border-radius:8px;border:1px solid #dce2ec}
+/* iOS androidTable style — override global table{min-width:680px} so mobile scrolls cleanly */
+.tri-table-card{background:#fff;padding:10px;border-radius:8px;border:1px solid #dce2ec;overflow-x:auto}
 .tri-table-title{margin:0 0 8px!important;font-size:15px!important;font-weight:800;color:#5b42be!important}
-.tri-android-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.tri-android-table{width:100%;min-width:0!important;table-layout:fixed;border-collapse:collapse;font-size:12px}
 .tri-android-table th,.tri-android-table td{
-  border:0.8px solid #65d276;padding:8px 6px;text-align:center;vertical-align:middle;line-height:1.45
+  border:0.8px solid #65d276;padding:8px 5px;text-align:center;vertical-align:middle;line-height:1.45;
+  white-space:normal!important;overflow-wrap:anywhere
 }
 .tri-android-table th{background:#f8fff8;color:#5b42be;font-weight:800;min-height:44px}
 .tri-android-table td{background:#fff;color:#2636a2;font-weight:500}
@@ -2604,8 +2696,8 @@
 .tri-bala-subhead{margin:0;font-size:15px;font-weight:700;color:#142945}
 .tri-bala-caption{margin:0;font-size:11.5px;color:#63738c;line-height:1.45}
 .tri-bala-wave{width:100%;height:auto;display:block}
-.tri-bala-table-wrap{overflow-x:auto;background:#fff;border:1px solid #cbd5e1;border-radius:8px;-webkit-overflow-scrolling:touch}
-.tri-bala-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
+.tri-bala-table-wrap{overflow-x:auto;background:#fff;border:1px solid #cbd5e1;border-radius:8px;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y}
+.tri-bala-table{width:100%;min-width:560px!important;border-collapse:collapse;font-size:12px;white-space:nowrap}
 .tri-bala-table th,.tri-bala-table td{border:0.6px solid #d6dbe3;padding:8px;text-align:center}
 .tri-bala-table th:first-child,.tri-bala-table td:first-child{text-align:left;position:sticky;left:0;z-index:1;min-width:112px}
 .tri-bala-table th{background:#eff2ff;color:#142945;font-weight:700}
@@ -2627,9 +2719,9 @@
 .tri-dasha-wrap{display:flex;flex-direction:column;gap:10px}
 .tri-dasha-heading{margin:0!important;font-size:16.5px!important;font-weight:700;color:var(--ak-ink)}
 .tri-dasha-box{background:#fff;border:1px solid #cbd5e1;border-radius:6px;overflow:hidden}
-.tri-dasha-table{width:100%;border-collapse:collapse;font-size:12.5px}
-.tri-dasha-table th{background:#303f9f;color:#fff;font-weight:700;padding:13px 6px;text-align:center}
-.tri-dasha-table td{padding:16px 6px;text-align:center;border-bottom:1px solid #e5e7eb;color:#222}
+.tri-dasha-table{width:100%;min-width:0!important;table-layout:fixed;border-collapse:collapse;font-size:12.5px}
+.tri-dasha-table th{background:#303f9f;color:#fff;font-weight:700;padding:13px 6px;text-align:center;white-space:normal!important}
+.tri-dasha-table td{padding:16px 6px;text-align:center;border-bottom:1px solid #e5e7eb;color:#222;white-space:normal!important;overflow-wrap:anywhere}
 .tri-dasha-table tr.clickable{cursor:pointer}
 .tri-dasha-table tr.clickable:hover td{background:#f7f5ff}
 .tri-dasha-table tr.active td{color:#d32f2f;font-weight:800}

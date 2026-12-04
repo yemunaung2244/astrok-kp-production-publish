@@ -36,13 +36,14 @@ export function chartSignEntries(result, sign, displayHouse=1, options={}) {
   }));
   const asc=result.cusps.find(c=>c.number===1);
   if(asc&&signOf(asc.longitude)===sign)rows.push({id:'ascendant',longitude:asc.longitude,text:`လ ${positionText(asc.longitude)}`,kind:'asc'});
-  if(result.planets.length>=2&&asc){
+  if(options.showsFortuna!==false&&result.planets.length>=2&&asc){
     const point=fortuna(result).longitude;
     if(signOf(point)===sign)rows.push({id:'fortuna',longitude:point,text:`F ${positionText(point)}`,kind:'fortuna'});
   }
+  const includeHouses=options.includeHouses!==false&&options.showHouseCusps!==false;
   const cusps=options.houseNumber
-    ? result.cusps.filter(c=>c.number===options.houseNumber)
-    : options.includeHouses===false?[]:result.cusps.filter(c=>signOf(c.longitude)===sign);
+    ? (options.showHouseCusps===false?[]:result.cusps.filter(c=>c.number===options.houseNumber))
+    : !includeHouses?[]:result.cusps.filter(c=>signOf(c.longitude)===sign);
   for(const cusp of cusps.filter(c=>c.number!==1)){
     const displayed=(cusp.number-displayHouse+12)%12;
     rows.push({id:`house-${cusp.number}`,longitude:cusp.longitude,text:`${ROMAN[displayed]} ${positionText(cusp.longitude)}`,kind:'house'});
@@ -69,30 +70,30 @@ function slotContent(result, sign, slot, options={}) {
   return rows.map((row,i)=>`<text x="${x}" y="${firstY+i*step}" class="chart-token ${row.kind}" font-size="${options.compact?(row.kind==='sign'?Math.max(baseFont,6):Math.max(5,baseFont*.85)):baseFont*.9}">${escape(row.text)}</text>`).join('');
 }
 
-function eastIndian(result, theme, style, displayHouse, english=false) {
+function eastIndian(result, theme, style, displayHouse, english=false, opts={}) {
   const marks=[0,140,280,420], lines=[];
   for(const point of marks.slice(1,-1)){lines.push(line(point,0,point,420),line(0,point,420,point));}
   lines.push(line(0,0,140,140),line(420,0,280,140),line(0,420,140,280),line(420,420,280,280));
-  const contents=EAST_SLOTS.map((slot,sign)=>slotContent(result,sign,slot,{displayHouse,english})).join('');
-  const center='';
+  const contents=EAST_SLOTS.map((slot,sign)=>slotContent(result,sign,slot,{displayHouse,english,...opts})).join('');
+  const center=opts.centerLabel?`<text x="210" y="214" class="chart-center">${escape(opts.centerLabel)}</text>`:'';
   return svgStart(style,theme)+`<path d="M0 0H420V420H0Z" class="chart-grid"/>`+`<g class="chart-grid">${lines.join('')}</g>`+center+contents+svgEnd;
 }
 
-function northIndian(result,theme,displayHouse,english=false) {
+function northIndian(result,theme,displayHouse,english=false,opts={}) {
   const ascSign=signOf(result.cusps[0].longitude);
   const lines=`<path d="M0 0H420V420H0Z M210 0L420 210L210 420L0 210Z M0 0L420 420 M420 0L0 420" class="chart-grid"/>`;
   const contents=NORTH_SLOTS.map((slot,house)=>{
     const natalHouse=(displayHouse+house-1)%12+1;
-    return slotContent(result,(ascSign+natalHouse-1)%12,slot,{houseNumber:natalHouse,includeHouses:false,compact:true,english,displayHouse});
+    return slotContent(result,(ascSign+natalHouse-1)%12,slot,{houseNumber:natalHouse,includeHouses:false,compact:true,english,displayHouse,...opts});
   }).join('');
   return svgStart('North Indian',theme)+lines+contents+svgEnd;
 }
 
-function southIndian(result,theme,displayHouse,english=false) {
+function southIndian(result,theme,displayHouse,english=false,opts={}) {
   const lines=[];
   for(let i=1;i<4;i++){lines.push(line(i*105,0,i*105,420),line(0,i*105,420,i*105));}
-  const contents=SOUTH_CELLS.map(([column,row],sign)=>slotContent(result,sign,[(column+.5)/4,(row+.5)/4,.24,.24],{displayHouse,compact:true,english})).join('');
-  return svgStart('South Indian',theme)+`<path d="M0 0H420V420H0Z" class="chart-grid"/><g class="chart-grid">${lines.join('')}</g><text x="210" y="202" class="chart-center">KP</text><text x="210" y="225" class="chart-caption">South Indian</text>`+contents+svgEnd;
+  const contents=SOUTH_CELLS.map(([column,row],sign)=>slotContent(result,sign,[(column+.5)/4,(row+.5)/4,.24,.24],{displayHouse,compact:true,english,...opts})).join('');
+  return svgStart('South Indian',theme)+`<path d="M0 0H420V420H0Z" class="chart-grid"/><g class="chart-grid">${lines.join('')}</g><text x="210" y="202" class="chart-center">${escape(opts.centerLabel||'KP')}</text><text x="210" y="225" class="chart-caption">South Indian</text>`+contents+svgEnd;
 }
 
 function circular(result,theme,displayHouse,english=false) {
@@ -114,12 +115,12 @@ function circular(result,theme,displayHouse,english=false) {
   return svgStart('Circular',theme)+`<circle cx="210" cy="210" r="210" class="chart-wheel-background"/>${rings}${ticks}<g class="chart-wheel-signs">${signs}</g>${cusps}${aspects}${tokens}`+svgEnd;
 }
 
-export function renderKPChart(result,style='East Indian',theme='Classic',displayHouse=1,english=false) {
+export function renderKPChart(result,style='East Indian',theme='Classic',displayHouse=1,english=false,opts={}) {
   const selectedStyle=CHART_STYLES.includes(style)?style:CHART_STYLES[0];
   const palette=PALETTES[theme]||PALETTES.Classic;
-  if(selectedStyle==='East Indian'||selectedStyle==='Bengali')return eastIndian(result,palette,selectedStyle,displayHouse,english);
-  if(selectedStyle==='North Indian')return northIndian(result,palette,displayHouse,english);
-  if(selectedStyle==='South Indian')return southIndian(result,palette,displayHouse,english);
+  if(selectedStyle==='East Indian'||selectedStyle==='Bengali')return eastIndian(result,palette,selectedStyle,displayHouse,english,opts);
+  if(selectedStyle==='North Indian')return northIndian(result,palette,displayHouse,english,opts);
+  if(selectedStyle==='South Indian')return southIndian(result,palette,displayHouse,english,opts);
   return circular(result,palette,displayHouse,english);
 }
 

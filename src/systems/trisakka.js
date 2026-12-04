@@ -1,15 +1,16 @@
-import { calculate, normalize, SIGN_MM, LORDS, lordsFor } from '../kp-core.js';
+import { calculate, normalize, SIGN_MM, LORDS } from '../kp-core.js';
 import { renderKPChart, CHART_STYLES, CHART_THEMES } from '../chart-renderers.js';
 import { dashaTimeline } from '../kp-dasha.js';
-import { FAVORITE_CITIES } from '../city-catalog.js';
-import { planetLabel, degreeLabel } from '../locale.js';
-import { loadClassicScript, escHtml, toMyDigits } from './script-loader.js';
+import { FAVORITE_CITIES, displayCity, searchCities, offsetForCity, loadCityCatalog } from '../city-catalog.js';
+import { planetLabel } from '../locale.js';
+import { loadClassicScript, escHtml } from './script-loader.js';
 import { renderSystemPlansOnly, bindMultiSystemPlans } from './plans-wallet.js';
 import { trisakkaVargaLongitude, calculateTrisakkaFullBala, renderTrisakkaBalaPanel } from './trisakka-bala.js';
 
 const TRI_SAVED_KEY = 'astrok.web.trisakka.saved.v1';
 const TRI_STYLE_KEY = 'astrok.web.trisakka.style.v1';
 const TRI_THEME_KEY = 'astrok.web.trisakka.theme.v1';
+const AYANAMSA_OPTIONS = ['KP New', 'Lahiri (Vedic)', 'KP Old', 'Raman'];
 const today = new Date();
 
 function loadSavedTri() {
@@ -31,7 +32,7 @@ function savePref(key, value) {
   try { localStorage.setItem(key, value); } catch {}
 }
 
-// All 17 divisional/chart types matching iOS TrisakkaChartType
+// All 17 chart types matching iOS TrisakkaChartType
 const TRISAKKA_TYPES = [
   ['rasi', 'ရာသီစက် (D1)', 'Rasi (D1)', 1],
   ['bhava', 'ဘာဝစက်', 'Bhava', null],
@@ -66,15 +67,22 @@ const SECTIONS = [
 ];
 
 const triState = {
-  view: 'entry', // 'entry' | 'saved' | 'result' | 'readings'
+  view: 'entry', // 'entry' | 'saved' | 'city' | 'result' | 'readings'
   entryTab: 'calc', // 'calc' | 'plans'
   name: '',
   gender: 'male',
   day: String(today.getDate()),
   month: String(today.getMonth() + 1),
-  year: '1995',
-  time: '12:00',
-  cityIndex: 0,
+  year: String(today.getFullYear()),
+  time: `${String(today.getHours()).padStart(2, '0')}:${String(today.getMinutes()).padStart(2, '0')}:00`,
+  ayanamsaIndex: 0,
+  cityName: 'Yangon, Myanmar',
+  lat: '16.8409',
+  lon: '96.1735',
+  tz: '6.5',
+  cityQuery: '',
+  cityCatalog: FAVORITE_CITIES,
+  cityLoading: false,
   section: 'chart',
   vargaType: 'rasi',
   chartStyle: loadPref(TRI_STYLE_KEY, 'East Indian', CHART_STYLES),
@@ -82,7 +90,6 @@ const triState = {
   dashaPath: [],
   saved: loadSavedTri(),
   loading: false,
-  transitLoading: false,
   transitResult: null,
   transitSummary: '',
   bala: null,
@@ -165,10 +172,11 @@ function birthSummaryOf(p) {
   const mm = String(p.month).padStart(2, '0');
   const hh = String(p.hour).padStart(2, '0');
   const mi = String(p.min).padStart(2, '0');
-  return `${dd}/${mm}/${p.year}  ${hh}:${mi}`;
+  const sc = String(p.sec ?? '0').padStart(2, '0');
+  return `${dd}/${mm}/${p.year}  ${hh}:${mi}:${sc}`;
 }
 function locationSummaryOf(p) {
-  return `${p.cityName || ''} (${Number(p.lat).toFixed(2)}, ${Number(p.lon).toFixed(2)} · UTC+${p.tz})`;
+  return `${p.cityName || ''} (${Number(p.lat).toFixed(4)}, ${Number(p.lon).toFixed(4)} · UTC+${p.tz})`;
 }
 function fmtDashaDate(iso) {
   const s = String(iso || '').slice(0, 10);
@@ -192,7 +200,11 @@ function renderTrisakkaChartCard(source, typeId, title, english) {
   const mapped = buildTrisakkaChartData(source, typeId);
   return `<div class="tri-chart-card">
     ${title ? `<h3 class="tri-chart-title">${escHtml(title)}</h3>` : ''}
-    ${renderKPChart(mapped, triState.chartStyle, triState.chartTheme, 1, english)}
+    ${renderKPChart(mapped, triState.chartStyle, triState.chartTheme, 1, english, {
+      showsFortuna: false,
+      showHouseCusps: false,
+      centerLabel: english ? 'Tri' : 'တြိစက္က'
+    })}
   </div>`;
 }
 
@@ -239,6 +251,7 @@ async function exportTrisakkaEbook(r, english) {
   const d9 = buildTrisakkaChartData(r, 'navamsa');
   const maha = dashaTimeline(r.planets[1].longitude, r.utc);
   const p = r.profile;
+  const chartOpts = { showsFortuna: false, showHouseCusps: false, centerLabel: english ? 'Tri' : 'တြိစက္က' };
   const html = `<!doctype html><html lang="${english ? 'en' : 'my'}"><head><meta charset="utf-8"><title>${escHtml(p.name || 'Trisakka')} — AstroK Pro Ebook</title>
 <style>body{font-family:-apple-system,BlinkMacSystemFont,'Noto Sans Myanmar',sans-serif;max-width:800px;margin:0 auto;padding:28px;color:#1b1b2f;line-height:1.68}
 .cover{background:linear-gradient(135deg,#2a2161,#5a42b8);color:#fff;padding:42px 28px;border-radius:18px;text-align:center;margin-bottom:28px}
@@ -248,8 +261,8 @@ table{width:100%;border-collapse:collapse;font-size:13px} th,td{border:1px solid
 <div class="cover"><div style="letter-spacing:2px;font-size:12px;opacity:.85">ASTROK PRO · TRISAKKA EBOOK</div>
 <h1 style="color:#fff;margin:12px 0">${escHtml(p.name || 'တြိစက္ကဇာတာ')}</h1>
 <p>${escHtml(birthSummaryOf(p))} · ${escHtml(p.cityName || '')}</p></div>
-<div class="card"><h2>ရာသီစက် (D1)</h2>${renderKPChart(r, triState.chartStyle, triState.chartTheme, 1, english)}</div>
-<div class="card"><h2>နဝင်းစက် (D9)</h2>${renderKPChart(d9, triState.chartStyle, triState.chartTheme, 1, english)}</div>
+<div class="card"><h2>ရာသီစက် (D1)</h2>${renderKPChart(r, triState.chartStyle, triState.chartTheme, 1, english, chartOpts)}</div>
+<div class="card"><h2>နဝင်းစက် (D9)</h2>${renderKPChart(d9, triState.chartStyle, triState.chartTheme, 1, english, chartOpts)}</div>
 <div class="card"><h2>ဝိံသောတ္တရီ ဒသာ</h2><table><thead><tr><th>မဟာဒသာ</th><th>ဒသာအစ</th><th>ဒသာအဆုံး</th></tr></thead><tbody>
 ${maha.map(item => `<tr><td>${escHtml(planetLabel(item.lord, english))}</td><td>${escHtml(fmtDashaDate(item.start))}</td><td>${escHtml(fmtDashaDate(item.end))}</td></tr>`).join('')}</tbody></table></div>
 ${readings.map(c => `<div class="card"><h3>${escHtml(c.title)}</h3>${c.subtitle ? `<p><em>${escHtml(c.subtitle)}</em></p>` : ''}<div>${escHtml(c.content).replace(/\n/g, '<br>')}</div></div>`).join('')}
@@ -265,54 +278,117 @@ ${readings.map(c => `<div class="card"><h3>${escHtml(c.title)}</h3>${c.subtitle 
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-// ---------- Views (1-to-1 with iOS) ----------
+// ---------- Views (1-to-1 with iOS KPChartEntryView + Trisakka Views) ----------
 
-function renderEntryView(appHeader, english, wallet) {
+function renderEntryView(english, wallet) {
   const t = (mm, en) => (english ? en : mm);
+  const latSouth = String(triState.lat).trim().startsWith('-');
+  const lonWest = String(triState.lon).trim().startsWith('-');
   return `
     <header class="ios-nav-bar tri-nav">
       <button type="button" class="tri-nav-btn" data-back aria-label="${t('နောက်သို့', 'Back')}">‹</button>
-      <strong>${t('တြိစက္ကဇာတာ', 'Trisakka Chart')}</strong>
-      <button type="button" class="tri-nav-icon-btn" data-tri-open-saved aria-label="${t('သိမ်းထားသောတြိစက္ကဇာတာများ', 'Saved Trisakka charts')}">📂</button>
+      <strong style="color:#115964">AstroK Pro · ${t('တြိစက္က', 'Trisakka')}</strong>
+      <button type="button" class="tri-nav-icon-btn" id="tri-share-btn" aria-label="${t('ဇာတာအချက်အလက်မျှဝေရန်', 'Share chart details')}">⤴</button>
     </header>
-    <main class="ak-sys-main tri-main">
-      <div class="ios-underline-tabs tri-entry-tabs">
-        <button type="button" data-tri-entry="calc" class="${triState.entryTab === 'calc' ? 'selected' : ''}">${t('တွက်ရန်', 'Calculate')}</button>
-        <button type="button" data-tri-entry="plans" class="${triState.entryTab === 'plans' ? 'selected' : ''}">Plans</button>
-      </div>
+    <main class="ak-sys-main tri-entry-main">
+      ${triState.entryTab === 'plans' ? renderSystemPlansOnly('trisakka', english, wallet) : `
+        <form id="tri-form" class="tri-ios-form">
+          <div class="tri-ios-name-row">
+            <input name="name" class="tri-ios-box" value="${escHtml(triState.name)}" placeholder="${t('အမည်ထည့်ပါ', 'Enter name')}" autocomplete="name">
+            <button type="button" class="tri-ios-saved-btn" data-tri-open-saved aria-label="${t('သိမ်းထားသောဇာတာများ', 'Saved charts')}">📄</button>
+          </div>
 
-      ${triState.entryTab === 'plans' ? `<div style="margin-top:14px">${renderSystemPlansOnly('trisakka', english, wallet)}</div>` : `
-        <form id="tri-form" class="ak-form-card tri-entry-card">
-          <div class="ak-form-row two">
-            <label class="ak-field"><span>${t('ဇာတာရှင်အမည်', 'Name')}</span><input name="name" value="${escHtml(triState.name)}" placeholder="${t('အမည်ထည့်ပါ', 'Enter name')}"></label>
-            <label class="ak-field">
-              <span>${t('ကျား / မ', 'Gender')}</span>
-              <select name="gender">
-                <option value="male" ${triState.gender === 'male' ? 'selected' : ''}>${t('ကျား', 'Male')}</option>
-                <option value="female" ${triState.gender === 'female' ? 'selected' : ''}>${t('မ', 'Female')}</option>
-              </select>
+          <div class="tri-ios-date-row">
+            <label class="tri-ios-date-card">
+              <span>${t('ရက်', 'Day')}</span>
+              <input name="day" inputmode="numeric" maxlength="2" value="${escHtml(triState.day)}" required>
+            </label>
+            <label class="tri-ios-date-card">
+              <span>${t('လ', 'Month')}</span>
+              <input name="month" inputmode="numeric" maxlength="2" value="${escHtml(triState.month)}" required>
+            </label>
+            <label class="tri-ios-date-card">
+              <span>${t('နှစ်', 'Year')}</span>
+              <input name="year" inputmode="numeric" maxlength="4" value="${escHtml(triState.year)}" required>
             </label>
           </div>
-          <div class="ak-form-row three">
-            <label class="ak-field"><span>${t('ရက်', 'Day')}</span><input name="day" type="number" min="1" max="31" value="${escHtml(triState.day)}" required></label>
-            <label class="ak-field"><span>${t('လ', 'Month')}</span><input name="month" type="number" min="1" max="12" value="${escHtml(triState.month)}" required></label>
-            <label class="ak-field"><span>${t('နှစ်', 'Year')}</span><input name="year" type="number" min="1850" max="2150" value="${escHtml(triState.year)}" required></label>
+
+          <label class="tri-ios-time-card">
+            <span>${t('အချိန်', 'Time')}</span>
+            <input name="time" type="time" step="1" value="${escHtml(triState.time)}" required>
+          </label>
+
+          <div class="tri-ios-setting-row">
+            <select name="ayanamsaIndex" class="tri-ios-ayanamsa" aria-label="${t('အယနအံသာ', 'Ayanamsa')}">
+              ${AYANAMSA_OPTIONS.map((lbl, idx) => `<option value="${idx}" ${triState.ayanamsaIndex === idx ? 'selected' : ''}>${escHtml(lbl)}</option>`).join('')}
+            </select>
+            <button type="button" class="tri-ios-city-btn" id="tri-open-city-btn">
+              <span class="tri-city-glass">🔍</span>
+              <span class="tri-city-text">${escHtml(triState.cityName || t('တည်နေရာရှာရန်', 'Search location'))}</span>
+              <span class="tri-city-chev">›</span>
+            </button>
           </div>
-          <div class="ak-form-row two">
-            <label class="ak-field"><span>${t('မွေးချိန်', 'Birth Time')}</span><input name="time" type="time" value="${escHtml(triState.time)}" required></label>
-            <label class="ak-field">
-              <span>${t('မွေးဖွားရာမြို့', 'City')}</span>
-              <select name="cityIndex">
-                ${FAVORITE_CITIES.map((c, idx) => `<option value="${idx}" ${triState.cityIndex === idx ? 'selected' : ''}>${escHtml(c.name)}</option>`).join('')}
-              </select>
-            </label>
+
+          <div class="tri-ios-coord-row">
+            <div class="tri-ios-coord-box">
+              <input name="lat" inputmode="decimal" value="${escHtml(triState.lat)}" placeholder="Lat" aria-label="Latitude">
+              <button type="button" class="tri-hemi-btn" data-tri-hemi="lat">${latSouth ? 'S' : 'N'}</button>
+            </div>
+            <div class="tri-ios-coord-box">
+              <input name="lon" inputmode="decimal" value="${escHtml(triState.lon)}" placeholder="Long" aria-label="Longitude">
+              <button type="button" class="tri-hemi-btn" data-tri-hemi="lon">${lonWest ? 'W' : 'E'}</button>
+            </div>
+            <div class="tri-ios-coord-box">
+              <input name="tz" inputmode="decimal" value="${escHtml(triState.tz)}" placeholder="6.5" aria-label="Time Zone">
+              <span class="tri-tz-tag">TZ</span>
+            </div>
           </div>
+
           ${triState.error ? `<p class="form-error">${escHtml(triState.error)}</p>` : ''}
-          <button type="submit" class="calculate-button tri-calc-btn" ${triState.loading ? 'disabled' : ''}>
+
+          <button type="submit" class="tri-ios-submit" ${triState.loading ? 'disabled' : ''}>
             ${triState.loading ? t('တြိစက္ကနှင့် ဝဂ္ဂစက်များတွက်နေပါသည်…', 'Calculating Trisakka…') : t('တြိစက္ကဇာတာတွက်မည်', 'CALCULATE TRISAKKA')}
           </button>
         </form>
       `}
+    </main>
+
+    <nav class="tri-floating-tabs" aria-label="Trisakka Entry">
+      <button type="button" data-tri-entry="calc" class="${triState.entryTab === 'calc' ? 'selected' : ''}">
+        <span class="tri-ft-well">▦</span>
+        <span class="tri-ft-lbl">${t('တွက်ရန်', 'Calculate')}</span>
+        <span class="tri-ft-pill" aria-hidden="true"></span>
+      </button>
+      <button type="button" data-tri-entry="plans" class="${triState.entryTab === 'plans' ? 'selected' : ''}">
+        <span class="tri-ft-well">✓</span>
+        <span class="tri-ft-lbl">${t('အသုံးပြုခွင့်', 'Access')}</span>
+        <span class="tri-ft-pill" aria-hidden="true"></span>
+      </button>
+    </nav>
+  `;
+}
+
+function renderCityPickerView(english) {
+  const t = (mm, en) => (english ? en : mm);
+  const matches = searchCities(triState.cityCatalog, triState.cityQuery, 80);
+  return `
+    <header class="ios-nav-bar tri-nav">
+      <button type="button" class="tri-nav-btn" data-tri-nav="entry" aria-label="${t('နောက်သို့', 'Back')}">‹</button>
+      <strong>${t('မွေးဖွားရာမြို့', 'Birth city')}</strong>
+      <span style="width:36px"></span>
+    </header>
+    <main class="ak-sys-main tri-main">
+      <div class="tri-city-search-bar">
+        <span>🔍</span>
+        <input id="tri-city-query" type="search" value="${escHtml(triState.cityQuery)}" placeholder="${t('မြို့ သို့မဟုတ် နိုင်ငံရှာရန်', 'Search city or country')}" autocomplete="off">
+      </div>
+      ${triState.cityLoading ? `<p class="tri-pick-hint">${t('မြို့စာရင်း ဖတ်နေပါသည်…', 'Loading city catalog…')}</p>` : ''}
+      <div class="tri-city-list">
+        ${matches.map((c, idx) => `<button type="button" class="tri-city-item" data-tri-pick-city="${idx}">
+          <strong>${escHtml(displayCity(c))}</strong>
+          <small>${Number(c.lat).toFixed(4)}, ${Number(c.lon).toFixed(4)} · UTC${Number(c.tz) >= 0 ? '+' : ''}${c.tz}</small>
+        </button>`).join('')}
+      </div>
     </main>
   `;
 }
@@ -328,7 +404,8 @@ function renderSavedView(english) {
     <main class="ak-sys-main tri-main">
       ${triState.saved.length ? `<div class="tri-saved-list">
         ${triState.saved.map((item, idx) => {
-          const city = FAVORITE_CITIES[item.cityIndex] || FAVORITE_CITIES[0];
+          const fallbackCity = FAVORITE_CITIES[item.cityIndex || 0] || FAVORITE_CITIES[0];
+          const cityLabel = item.cityName || displayCity(fallbackCity);
           const initial = (item.name || 'T').trim().charAt(0).toUpperCase();
           return `<div class="tri-saved-row">
             <button type="button" class="tri-saved-open" data-open-tri-saved="${idx}">
@@ -336,7 +413,7 @@ function renderSavedView(english) {
               <span class="tri-saved-meta">
                 <strong>${escHtml(item.name)}</strong>
                 <small>${escHtml(String(item.day).padStart(2, '0'))}/${escHtml(String(item.month).padStart(2, '0'))}/${escHtml(item.year)} · ${escHtml(item.time)}</small>
-                <em>${escHtml(city.name)}</em>
+                <em>${escHtml(cityLabel)}</em>
               </span>
             </button>
             <button type="button" class="tri-saved-del" data-del-tri-saved="${idx}" aria-label="${t('ဖျက်မည်', 'Delete')}">×</button>
@@ -505,7 +582,6 @@ function renderResultSection(r, english) {
     return renderTrisakkaBalaPanel(r, triState.bala, true, english);
   }
 
-  // Dasha tab (TrisakkaDashaTableView.swift)
   const now = Date.now();
   const levelTitles = english
     ? ['Maha Dasa', 'Buti', 'Andra Dasa', 'Pyantantra Dasa']
@@ -608,15 +684,23 @@ function renderReadingsView(english) {
 }
 
 export function renderTrisakkaScreen(appHeader, english, wallet) {
+  if (triState.view === 'city') return renderCityPickerView(english);
   if (triState.view === 'saved') return renderSavedView(english);
   if (triState.view === 'result' && triState.result) return renderResultView(english);
   if (triState.view === 'readings' && triState.result) return renderReadingsView(english);
-  return renderEntryView(appHeader, english, wallet);
+  return renderEntryView(english, wallet);
+}
+
+function goView(next, rerender) {
+  triState.view = next;
+  triState.saveNotice = '';
+  rerender();
+  window.scrollTo({ top: 0, behavior: 'instant' });
 }
 
 async function runTrisakkaCalculation(rerender, english) {
-  const [hour = '12', min = '0'] = triState.time.split(':');
-  const city = FAVORITE_CITIES[triState.cityIndex] || FAVORITE_CITIES[0];
+  const parts = String(triState.time || '12:00:00').split(':');
+  const hour = parts[0] || '12', min = parts[1] || '0', sec = parts[2] || '0';
   triState.loading = true;
   triState.error = '';
   triState.saveNotice = '';
@@ -628,12 +712,12 @@ async function runTrisakkaCalculation(rerender, english) {
   rerender();
   try {
     const res = await calculate({
-      name: triState.name || 'Trisakka',
+      name: triState.name.trim() || 'Trisakka',
       year: triState.year, month: triState.month, day: triState.day,
-      hour, min, sec: '0',
-      lat: String(city.lat), lon: String(city.lon), tz: String(city.tz),
-      cityName: city.name,
-      ayanamsaIndex: 1,
+      hour, min, sec,
+      lat: String(triState.lat), lon: String(triState.lon), tz: String(triState.tz),
+      cityName: triState.cityName,
+      ayanamsaIndex: Number(triState.ayanamsaIndex) || 0,
       isHorary: false, isTSPHorary: false
     });
     triState.result = res;
@@ -646,18 +730,23 @@ async function runTrisakkaCalculation(rerender, english) {
   } finally {
     triState.loading = false;
     rerender();
+    if (triState.view === 'result') window.scrollTo({ top: 0, behavior: 'instant' });
   }
 }
 
 function saveCurrentEntry() {
   const entry = {
-    name: triState.name || `${triState.day}/${triState.month}/${triState.year}`,
+    name: triState.name.trim() || `${triState.day}/${triState.month}/${triState.year}`,
     gender: triState.gender,
     day: triState.day,
     month: triState.month,
     year: triState.year,
     time: triState.time,
-    cityIndex: triState.cityIndex
+    ayanamsaIndex: triState.ayanamsaIndex,
+    cityName: triState.cityName,
+    lat: triState.lat,
+    lon: triState.lon,
+    tz: triState.tz
   };
   if (!triState.saved.some(x => x.day === entry.day && x.month === entry.month && x.year === entry.year && x.time === entry.time && x.name === entry.name)) {
     triState.saved.unshift(entry);
@@ -668,9 +757,7 @@ function saveCurrentEntry() {
 async function loadTransitFor(natalResult, rerender, english) {
   const p = natalResult.profile;
   const tz = Number(p.tz ?? 6.5);
-  const nowUtc = new Date();
-  const localMs = nowUtc.getTime() + tz * 3600000;
-  const local = new Date(localMs);
+  const local = new Date(Date.now() + tz * 3600000);
   const profile = {
     name: english ? 'Transit' : 'ကောဇာ',
     year: String(local.getUTCFullYear()),
@@ -681,7 +768,7 @@ async function loadTransitFor(natalResult, rerender, english) {
     sec: String(local.getUTCSeconds()),
     lat: p.lat, lon: p.lon, tz: p.tz,
     cityName: p.cityName,
-    ayanamsaIndex: p.ayanamsaIndex ?? 1,
+    ayanamsaIndex: p.ayanamsaIndex ?? 0,
     isHorary: false, isTSPHorary: false
   };
   try {
@@ -690,7 +777,7 @@ async function loadTransitFor(natalResult, rerender, english) {
     triState.transitResult = trRes;
     triState.transitSummary = birthSummaryOf(profile);
     rerender();
-  } catch { /* transit remains optional */ }
+  } catch { /* optional */ }
 }
 
 async function loadReadings(rerender, english) {
@@ -719,18 +806,11 @@ export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false) {
   });
 
   document.querySelectorAll('[data-tri-open-saved]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      triState.view = 'saved';
-      rerender();
-    });
+    btn.addEventListener('click', () => goView('saved', rerender));
   });
 
   document.querySelectorAll('[data-tri-nav]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      triState.view = btn.dataset.triNav;
-      triState.saveNotice = '';
-      rerender();
-    });
+    btn.addEventListener('click', () => goView(btn.dataset.triNav, rerender));
   });
 
   if (triState.view === 'entry' && triState.entryTab === 'plans') {
@@ -738,16 +818,84 @@ export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false) {
     return;
   }
 
+  // Keep entry inputs synced on edit so opening City Picker preserves typed values
+  document.querySelectorAll('#tri-form input, #tri-form select').forEach(el => {
+    el.addEventListener('input', () => {
+      if (Object.hasOwn(triState, el.name)) {
+        triState[el.name] = el.name === 'ayanamsaIndex' ? Number(el.value) : el.value;
+      }
+    });
+    el.addEventListener('change', () => {
+      if (Object.hasOwn(triState, el.name)) {
+        triState[el.name] = el.name === 'ayanamsaIndex' ? Number(el.value) : el.value;
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-tri-hemi]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.triHemi;
+      const cur = String(triState[key] || '').trim();
+      triState[key] = cur.startsWith('-') ? cur.slice(1) : `-${cur}`;
+      rerender();
+    });
+  });
+
+  document.querySelector('#tri-share-btn')?.addEventListener('click', () => {
+    const text = `AstroK Pro Chart Details\n\n${english ? 'Name' : 'အမည်'}: ${triState.name}\n${english ? 'Date' : 'ရက်စွဲ'}: ${triState.day}/${triState.month}/${triState.year}\n${english ? 'Time' : 'အချိန်'}: ${triState.time}\n${english ? 'City' : 'မြို့'}: ${triState.cityName}\nLat: ${triState.lat}, Long: ${triState.lon}, TZ: ${triState.tz}`;
+    if (navigator.share) void navigator.share({ text }).catch(() => {});
+    else if (navigator.clipboard) void navigator.clipboard.writeText(text).catch(() => {});
+  });
+
+  document.querySelector('#tri-open-city-btn')?.addEventListener('click', () => {
+    triState.cityQuery = '';
+    goView('city', rerender);
+    if (triState.cityCatalog === FAVORITE_CITIES && !triState.cityLoading) {
+      triState.cityLoading = true;
+      rerender();
+      void loadCityCatalog().then(all => {
+        triState.cityCatalog = all;
+      }).catch(() => {}).finally(() => {
+        triState.cityLoading = false;
+        if (triState.view === 'city') rerender();
+      });
+    }
+  });
+
+  const cityInput = document.querySelector('#tri-city-query');
+  if (cityInput) {
+    cityInput.addEventListener('input', () => {
+      triState.cityQuery = cityInput.value;
+      const listEl = document.querySelector('.tri-city-list');
+      if (!listEl) return;
+      const matches = searchCities(triState.cityCatalog, triState.cityQuery, 80);
+      listEl.innerHTML = matches.map((c, idx) => `<button type="button" class="tri-city-item" data-tri-pick-city="${idx}">
+        <strong>${escHtml(displayCity(c))}</strong>
+        <small>${Number(c.lat).toFixed(4)}, ${Number(c.lon).toFixed(4)} · UTC${Number(c.tz) >= 0 ? '+' : ''}${c.tz}</small>
+      </button>`).join('');
+      bindCityPickButtons(matches, rerender);
+    });
+    const initialMatches = searchCities(triState.cityCatalog, triState.cityQuery, 80);
+    bindCityPickButtons(initialMatches, rerender);
+  }
+
   document.querySelector('#tri-form')?.addEventListener('submit', e => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     triState.name = String(fd.get('name') || '');
-    triState.gender = String(fd.get('gender') || 'male');
     triState.day = String(fd.get('day') || '');
     triState.month = String(fd.get('month') || '');
     triState.year = String(fd.get('year') || '');
-    triState.time = String(fd.get('time') || '12:00');
-    triState.cityIndex = Number(fd.get('cityIndex') || 0);
+    triState.time = String(fd.get('time') || '12:00:00');
+    triState.ayanamsaIndex = Number(fd.get('ayanamsaIndex') || 0);
+    triState.lat = String(fd.get('lat') || '16.8409');
+    triState.lon = String(fd.get('lon') || '96.1735');
+    triState.tz = String(fd.get('tz') || '6.5');
+    if (!triState.name.trim()) {
+      triState.error = english ? 'Please enter a name.' : 'ဇာတာရှင်အမည်ထည့်ပေးပါ။';
+      rerender();
+      return;
+    }
     void runTrisakkaCalculation(rerender, english);
   });
 
@@ -756,6 +904,7 @@ export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false) {
       triState.section = btn.dataset.triSection;
       triState.saveNotice = '';
       rerender();
+      document.querySelector('.tri-section-tabs .selected')?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     });
   });
 
@@ -783,8 +932,7 @@ export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false) {
   });
 
   document.querySelector('#tri-open-readings-btn')?.addEventListener('click', () => {
-    triState.view = 'readings';
-    rerender();
+    goView('readings', rerender);
     if (!triState.readings && !triState.readingsLoading) {
       void loadReadings(rerender, english);
     }
@@ -835,14 +983,19 @@ export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false) {
     btn.addEventListener('click', () => {
       const item = triState.saved[Number(btn.dataset.openTriSaved)];
       if (!item) return;
+      const fallbackCity = FAVORITE_CITIES[item.cityIndex || 0] || FAVORITE_CITIES[0];
       Object.assign(triState, {
         name: item.name,
         gender: item.gender || 'male',
         day: item.day,
         month: item.month,
         year: item.year,
-        time: item.time,
-        cityIndex: item.cityIndex || 0
+        time: item.time && item.time.length === 5 ? `${item.time}:00` : (item.time || '12:00:00'),
+        ayanamsaIndex: item.ayanamsaIndex ?? 0,
+        cityName: item.cityName || displayCity(fallbackCity),
+        lat: String(item.lat ?? fallbackCity.lat),
+        lon: String(item.lon ?? fallbackCity.lon),
+        tz: String(item.tz ?? fallbackCity.tz)
       });
       void runTrisakkaCalculation(rerender, english);
     });
@@ -854,6 +1007,21 @@ export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false) {
       triState.saved.splice(Number(btn.dataset.delTriSaved), 1);
       persistSavedTri(triState.saved);
       rerender();
+    });
+  });
+}
+
+function bindCityPickButtons(matches, rerender) {
+  document.querySelectorAll('[data-tri-pick-city]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const city = matches[Number(btn.dataset.triPickCity)];
+      if (!city) return;
+      const parts = String(triState.time || '12:00:00').split(':');
+      triState.cityName = displayCity(city);
+      triState.lat = String(Number(city.lat).toFixed(4)).replace(/\.?0+$/, '');
+      triState.lon = String(Number(city.lon).toFixed(4)).replace(/\.?0+$/, '');
+      triState.tz = String(offsetForCity(city, { year: triState.year, month: triState.month, day: triState.day, hour: parts[0], min: parts[1] }));
+      goView('entry', rerender);
     });
   });
 }
