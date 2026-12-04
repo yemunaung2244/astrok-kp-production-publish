@@ -2509,3 +2509,154 @@
 }
 .msann-page dialog::backdrop{background:#1c133b66}
 
+/* ==========================================================================
+   iOS Tri-Sakka 1-to-1 UI (TrisakkaChartResultView, TrisakkaDashaTableView,
+   TrisakkaReadingsView, TrisakkaSavedChartsView, TrisakkaBalaPanel)
+   ========================================================================== */
+.tri-nav{position:sticky;top:0;z-index:20;padding:10px 14px!important}
+.tri-nav strong{font-size:17px;font-weight:700;color:var(--ak-ink);text-align:center;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tri-nav-btn{border:0;background:transparent;font-size:30px;line-height:1;width:36px;height:36px;color:var(--ak-primary);cursor:pointer;display:grid;place-items:center}
+.tri-nav-actions{display:flex;align-items:center;gap:6px}
+.tri-nav-icon-btn{border:0;background:var(--ak-primary-soft);color:var(--ak-primary);width:36px;height:36px;border-radius:10px;font-size:17px;font-weight:700;cursor:pointer;display:grid;place-items:center}
+
+.tri-main{padding:12px 16px 96px!important}
+.tri-entry-tabs{border-radius:14px;overflow:hidden;border:1px solid var(--ak-divider);margin-bottom:14px}
+.tri-entry-card{margin-top:0}
+.tri-calc-btn{width:100%;min-height:50px;border-radius:12px;background:var(--ak-primary);color:#fff;font-size:15.5px;font-weight:700;border:0;cursor:pointer;margin-top:6px}
+
+/* Saved Charts (TrisakkaSavedChartsView.swift) */
+.tri-saved-list{display:flex;flex-direction:column;background:#fff;border-radius:16px;border:1px solid var(--ak-divider);overflow:hidden}
+.tri-saved-row{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--ak-divider)}
+.tri-saved-row:last-child{border-bottom:0}
+.tri-saved-open{flex:1;display:flex;align-items:center;gap:12px;border:0;background:transparent;text-align:left;cursor:pointer;padding:2px 0;min-width:0}
+.tri-saved-avatar{width:44px;height:44px;border-radius:50%;background:var(--ak-primary);color:#fff;font-size:17px;font-weight:700;display:grid;place-items:center;flex:none}
+.tri-saved-meta{display:flex;flex-direction:column;gap:2px;min-width:0}
+.tri-saved-meta strong{font-size:15.5px;color:var(--ak-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tri-saved-meta small{font-size:13px;color:var(--ak-secondary-ink)}
+.tri-saved-meta em{font-style:normal;font-size:12px;color:var(--ak-secondary-ink)}
+.tri-saved-del{width:34px;height:34px;border-radius:50%;border:1px solid var(--ak-divider);background:#fff;color:#dc2626;font-size:18px;font-weight:700;cursor:pointer;flex:none}
+.tri-empty-saved{text-align:center;padding:28px 18px}
+.tri-empty-saved p{color:var(--ak-secondary-ink);font-size:14px;margin:6px 0 0}
+
+/* 10 Horizontal Underline Section Tabs (TrisakkaChartResultView.swift) */
+.tri-section-tabs{
+  display:flex;gap:4px;overflow-x:auto;background:#fff;padding:4px 10px 0;
+  border-bottom:1px solid var(--ak-divider);-webkit-overflow-scrolling:touch;position:sticky;top:57px;z-index:15
+}
+.tri-section-tabs button{
+  flex:0 0 auto;border:0;border-bottom:3px solid transparent;background:transparent;
+  color:var(--ak-secondary-ink);font-size:13.5px;font-weight:700;padding:10px 12px;cursor:pointer;white-space:nowrap
+}
+.tri-section-tabs button.selected{color:var(--ak-primary);border-bottom-color:var(--ak-primary)}
+.tri-result-main{padding:14px 14px 92px!important;max-width:720px!important}
+
+/* Sticky Bottom CTA Bar (.safeAreaInset bottom) */
+.tri-bottom-cta-bar{
+  position:fixed;left:0;right:0;bottom:0;z-index:25;background:rgba(247,250,255,.94);
+  backdrop-filter:blur(10px);padding:10px 16px;border-top:1px solid var(--ak-divider);display:flex;justify-content:center
+}
+.tri-bottom-cta-btn{
+  width:100%;max-width:688px;min-height:52px;border:0;border-radius:10px;
+  background:var(--ak-primary);color:#fff;font-size:16.5px;font-weight:700;cursor:pointer;
+  box-shadow:0 4px 14px rgba(79,51,199,.25)
+}
+
+/* Chart Tab Cards & Pickers */
+.tri-info-banner{
+  display:flex;flex-direction:column;gap:4px;padding:12px;border-radius:8px;
+  background:#faf9ff;border:1px solid #c7baf2;font-size:14px;color:var(--ak-ink)
+}
+.tri-info-banner strong{font-size:16px}
+.tri-picker-row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tri-picker-row select,.tri-varga-select{
+  width:100%;min-height:44px;border-radius:8px;border:1px solid #d5ccf5;
+  background:var(--ak-primary-soft);color:var(--ak-primary);font-size:14px;font-weight:700;padding:0 12px;box-sizing:border-box
+}
+.tri-chart-card{
+  background:#fff;border:1px solid #c7baf2;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px
+}
+.tri-chart-title{margin:0!important;text-align:center;font-size:16px!important;font-weight:700;color:var(--ak-primary)!important}
+.tri-transit-caption{margin:-4px 0 6px;text-align:center;font-size:12.5px;color:var(--ak-secondary-ink)}
+
+/* iOS androidTable style (Summary, Planets, Cusps, Navamsa, Aspects) */
+.tri-table-card{background:#fff;padding:10px;border-radius:8px;border:1px solid #dce2ec}
+.tri-table-title{margin:0 0 8px!important;font-size:15px!important;font-weight:800;color:#5b42be!important}
+.tri-android-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.tri-android-table th,.tri-android-table td{
+  border:0.8px solid #65d276;padding:8px 6px;text-align:center;vertical-align:middle;line-height:1.45
+}
+.tri-android-table th{background:#f8fff8;color:#5b42be;font-weight:800;min-height:44px}
+.tri-android-table td{background:#fff;color:#2636a2;font-weight:500}
+.tri-android-table tr.accent td{background:#fff8f4;color:#7048c8;font-weight:700}
+
+/* Graha Bala & Bhava Bala (TrisakkaBalaPanel + TrisakkaBalaWave) */
+.tri-bala-panel{display:flex;flex-direction:column;gap:14px;background:#f5f7fb;padding:12px;border-radius:12px;color:#142945}
+.tri-bala-title{margin:0!important;font-size:16.5px!important;font-weight:800;color:var(--ak-primary)!important}
+.tri-bala-intro{margin:0;font-size:13px;line-height:1.6;color:#63738c}
+.tri-bala-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tri-bala-sum-card{
+  background:#fff;border:1px solid #dce3eb;border-radius:8px;padding:12px 6px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center
+}
+.tri-bala-sum-card strong{font-size:17px;font-weight:800}
+.tri-bala-sum-card span{font-size:11.5px;color:#63738c}
+.tri-bala-card{background:#fff;border:1px solid #dce3eb;border-radius:8px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.tri-bala-subhead{margin:0;font-size:15px;font-weight:700;color:#142945}
+.tri-bala-caption{margin:0;font-size:11.5px;color:#63738c;line-height:1.45}
+.tri-bala-wave{width:100%;height:auto;display:block}
+.tri-bala-table-wrap{overflow-x:auto;background:#fff;border:1px solid #cbd5e1;border-radius:8px;-webkit-overflow-scrolling:touch}
+.tri-bala-table{width:100%;border-collapse:collapse;font-size:12px;white-space:nowrap}
+.tri-bala-table th,.tri-bala-table td{border:0.6px solid #d6dbe3;padding:8px;text-align:center}
+.tri-bala-table th:first-child,.tri-bala-table td:first-child{text-align:left;position:sticky;left:0;z-index:1;min-width:112px}
+.tri-bala-table th{background:#eff2ff;color:#142945;font-weight:700}
+.tri-bala-table td{background:#fff;color:#142945}
+.tri-bala-table tr.emph td{background:#ecfdf7;font-weight:700}
+.tri-bala-planet-head{display:flex;align-items:center;gap:12px}
+.tri-bala-badge{width:50px;height:50px;border-radius:50%;color:#fff;font-size:13px;font-weight:800;display:grid;place-items:center;flex:none}
+.tri-bala-planet-head strong{display:block;font-size:16.5px;color:#142945}
+.tri-bala-planet-head span{display:block;font-size:13px;font-weight:700;margin-top:2px}
+.tri-bala-progress{height:7px;border-radius:999px;background:#e5ebf3;overflow:hidden}
+.tri-bala-progress>div{height:100%;border-radius:999px}
+.tri-bala-mini-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.tri-bala-mini-grid>div{background:#f1f5f9;border-radius:6px;padding:8px 4px;text-align:center;display:flex;flex-direction:column;gap:4px}
+.tri-bala-mini-grid small{font-size:11px;color:#63738c}
+.tri-bala-mini-grid b{font-size:12.5px;color:#142945}
+.tri-bala-reading-box{background:#f8fafc;border-radius:7px;padding:12px;font-size:13.8px;line-height:1.7;color:#142945}
+
+/* Vimshottari Dasha Table (TrisakkaDashaTableView.swift) */
+.tri-dasha-wrap{display:flex;flex-direction:column;gap:10px}
+.tri-dasha-heading{margin:0!important;font-size:16.5px!important;font-weight:700;color:var(--ak-ink)}
+.tri-dasha-box{background:#fff;border:1px solid #cbd5e1;border-radius:6px;overflow:hidden}
+.tri-dasha-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.tri-dasha-table th{background:#303f9f;color:#fff;font-weight:700;padding:13px 6px;text-align:center}
+.tri-dasha-table td{padding:16px 6px;text-align:center;border-bottom:1px solid #e5e7eb;color:#222}
+.tri-dasha-table tr.clickable{cursor:pointer}
+.tri-dasha-table tr.clickable:hover td{background:#f7f5ff}
+.tri-dasha-table tr.active td{color:#d32f2f;font-weight:800}
+.tri-dasha-back-btn{width:100%;min-height:56px;border:0;background:#fff;color:#5c6bc0;font-size:14px;font-weight:700;cursor:pointer}
+
+/* Readings Screen (TrisakkaReadingsView.swift) */
+.tri-readings-header{display:flex;flex-direction:column;gap:4px;margin-bottom:14px}
+.tri-readings-header h3{margin:0;font-size:18px;font-weight:700;color:var(--ak-ink)}
+.tri-readings-header p{margin:0;font-size:14px;color:var(--ak-ink)}
+.tri-readings-header small{font-size:12.5px;color:var(--ak-secondary-ink)}
+.tri-gender-seg{margin-bottom:14px}
+.tri-cat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.tri-cat-btn{
+  min-height:62px;padding:8px 10px;border-radius:10px;border:1px solid rgba(79,51,199,.3);
+  background:#fff;color:var(--ak-primary);font-size:13.5px;font-weight:700;text-align:center;cursor:pointer;line-height:1.35
+}
+.tri-cat-btn.selected{background:var(--ak-primary);color:#fff;border-color:var(--ak-primary)}
+.tri-reading-article{
+  background:#fff;border-radius:12px;border:1px solid var(--ak-divider);padding:16px;margin-bottom:16px
+}
+.tri-reading-article h3{margin:0 0 6px;font-size:18px;font-weight:800;color:var(--ak-primary)}
+.tri-reading-sub{margin:0 0 12px;font-size:13.5px;color:var(--ak-secondary-ink)}
+.tri-reading-body{font-size:15.5px;line-height:1.8;color:var(--ak-ink)}
+.tri-pick-hint{text-align:center;color:var(--ak-secondary-ink);font-size:14px;padding:18px 0}
+.tri-ebook-btn{
+  width:100%;min-height:48px;border:0;border-radius:10px;background:var(--ak-primary);color:#fff;
+  font-size:15px;font-weight:700;cursor:pointer;margin-top:6px
+}
+.tri-ebook-btn:disabled{opacity:.55;cursor:default}
+

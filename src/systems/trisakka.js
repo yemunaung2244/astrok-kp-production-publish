@@ -1,12 +1,15 @@
-import { calculate, normalize, SIGN_MM } from '../kp-core.js';
-import { renderKPChart } from '../chart-renderers.js';
+import { calculate, normalize, SIGN_MM, LORDS, lordsFor } from '../kp-core.js';
+import { renderKPChart, CHART_STYLES, CHART_THEMES } from '../chart-renderers.js';
 import { dashaTimeline } from '../kp-dasha.js';
 import { FAVORITE_CITIES } from '../city-catalog.js';
 import { planetLabel, degreeLabel } from '../locale.js';
 import { loadClassicScript, escHtml, toMyDigits } from './script-loader.js';
 import { renderSystemPlansOnly, bindMultiSystemPlans } from './plans-wallet.js';
+import { trisakkaVargaLongitude, calculateTrisakkaFullBala, renderTrisakkaBalaPanel } from './trisakka-bala.js';
 
 const TRI_SAVED_KEY = 'astrok.web.trisakka.saved.v1';
+const TRI_STYLE_KEY = 'astrok.web.trisakka.style.v1';
+const TRI_THEME_KEY = 'astrok.web.trisakka.theme.v1';
 const today = new Date();
 
 function loadSavedTri() {
@@ -16,10 +19,54 @@ function loadSavedTri() {
   } catch { return []; }
 }
 function persistSavedTri(list) {
-  try { localStorage.setItem(TRI_SAVED_KEY, JSON.stringify(list.slice(0, 40))); } catch {}
+  try { localStorage.setItem(TRI_SAVED_KEY, JSON.stringify(list.slice(0, 50))); } catch {}
+}
+function loadPref(key, fallback, allowed) {
+  try {
+    const val = localStorage.getItem(key);
+    return val && allowed.includes(val) ? val : fallback;
+  } catch { return fallback; }
+}
+function savePref(key, value) {
+  try { localStorage.setItem(key, value); } catch {}
 }
 
+// All 17 divisional/chart types matching iOS TrisakkaChartType
+const TRISAKKA_TYPES = [
+  ['rasi', 'ရာသီစက် (D1)', 'Rasi (D1)', 1],
+  ['bhava', 'ဘာဝစက်', 'Bhava', null],
+  ['hora', 'ဟောရတ်စက် (D2)', 'Hora (D2)', 2],
+  ['drekkana', 'တြင်းစက် (D3)', 'Drekkana (D3)', 3],
+  ['chaturthamsa', 'စတုသင်းစက် (D4)', 'Chaturthamsa (D4)', 4],
+  ['saptamsa', 'သတ္တသင်းစက် (D7)', 'Saptamsa (D7)', 7],
+  ['navamsa', 'နဝင်းစက် (D9)', 'Navamsa (D9)', 9],
+  ['dasamsa', 'ဒဿသင်းစက် (D10)', 'Dasamsa (D10)', 10],
+  ['dwadasamsa', 'ဒွါဒသင်းစက် (D12)', 'Dwadasamsa (D12)', 12],
+  ['shodasamsa', 'သောဠသံသစက် (D16)', 'Shodasamsa (D16)', 16],
+  ['vimsamsa', 'ဝိံသံသစက် (D20)', 'Vimsamsa (D20)', 20],
+  ['chaturvimsamsa', 'စတုဝိံသံသစက် (D24)', 'Chaturvimsamsa (D24)', 24],
+  ['nakshatramsa', 'နက္ခတြံသစက် (D27)', 'Nakshatramsa (D27)', 27],
+  ['trimsamsa', 'တြိံသံသစက် (D30)', 'Trimsamsa (D30)', 30],
+  ['khavedamsa', 'ခဝေဒံသစက် (D40)', 'Khavedamsa (D40)', 40],
+  ['akshavedamsa', 'အက္ခဝေဒံသစက် (D45)', 'Akshavedamsa (D45)', 45],
+  ['shashtiamsa', 'ရှဋ်ဌိအံသစက် (D60)', 'Shashtiamsa (D60)', 60]
+];
+
+const SECTIONS = [
+  ['chart', 'ဇာတာ', 'Chart'],
+  ['summary', 'အခြေခံ', 'Summary'],
+  ['planets', 'ဂြိုဟ်', 'Planets'],
+  ['cusps', 'ဘာဝ', 'Cusps'],
+  ['navamsa', 'နဝင်း', 'Navamsa'],
+  ['vargas', 'ဝဂ္ဂစက်များ', 'Divisional charts'],
+  ['aspects', 'ဂြိုဟ်မြင်/ယှဉ်', 'Aspects'],
+  ['grahaBala', 'ဂြဟဗလ', 'Graha Bala'],
+  ['bhavaBala', 'ဘာဝဗလ', 'Bhava Bala'],
+  ['dasha', 'ဒသာ', 'Dasha']
+];
+
 const triState = {
+  view: 'entry', // 'entry' | 'saved' | 'result' | 'readings'
   entryTab: 'calc', // 'calc' | 'plans'
   name: '',
   gender: 'male',
@@ -28,110 +75,143 @@ const triState = {
   year: '1995',
   time: '12:00',
   cityIndex: 0,
-  tab: 'charts',
-  varga: 'D9',
-  dashaPath: [], // 4-level drill-down matching TrisakkaDashaTableView.swift
+  section: 'chart',
+  vargaType: 'rasi',
+  chartStyle: loadPref(TRI_STYLE_KEY, 'East Indian', CHART_STYLES),
+  chartTheme: loadPref(TRI_THEME_KEY, 'Classic', CHART_THEMES),
+  dashaPath: [],
   saved: loadSavedTri(),
   loading: false,
+  transitLoading: false,
+  transitResult: null,
+  transitSummary: '',
+  bala: null,
   readingsLoading: false,
   readings: null,
+  selectedReadingId: null,
+  saveNotice: '',
   error: '',
   result: null
 };
 
-const EXALT_SIGN = { 'တနင်္ဂနွေ': 0, 'တနင်္လာ': 1, 'အင်္ဂါ': 9, 'ဗုဒ္ဓဟူး': 5, 'ကြာသပတေး': 3, 'သောကြာ': 11, 'စနေ': 6, 'ရာဟု': 1, 'ကိတ်': 7 };
-const DEBIL_SIGN = { 'တနင်္ဂနွေ': 6, 'တနင်္လာ': 7, 'အင်္ဂါ': 3, 'ဗုဒ္ဓဟူး': 11, 'ကြာသပတေး': 9, 'သောကြာ': 5, 'စနေ': 0, 'ရာဟု': 7, 'ကိတ်': 1 };
-const OWN_SIGNS = {
-  'တနင်္ဂနွေ': [4], 'တနင်္လာ': [3], 'အင်္ဂါ': [0, 7], 'ဗုဒ္ဓဟူး': [2, 5],
-  'ကြာသပတေး': [8, 11], 'သောကြာ': [1, 6], 'စနေ': [9, 10], 'ရာဟု': [10], 'ကိတ်': [7]
-};
-const NAKSHATRA_MM = [
-  'အဿဝဏီ', 'ဘရဏီ', 'ကြတ္တိကာ', 'ရောဟဏီ', 'မိဂသီ', 'အဒြ', 'ပုဏ္ဏဖုသျှ', 'ဖုသျှ', 'အဿလိသ',
-  'မာဃ', 'ပြုဗ္ဗဖလဂုဏီ', 'ဥတ္တရဖလဂုဏီ', 'ဟသတ္တ', 'စိတြ', 'သွာတိ', 'ဝိသာခါ', 'အနုရာဓ', 'ဇေဋ္ဌ',
-  'မူလ', 'ပြုဗ္ဗာသဠ်', 'ဥတ္တရာသဠ်', 'သရဝဏ်', 'ဓနသိဒ္ဓ', 'သတ္တဘိဿ', 'ပြုဗ္ဗဘဒြပိုဒ်', 'ဥတ္တရာဘဒြပိုဒ်', 'ရေဝတီ'
-];
-
-function vargaSignIndex(longitude, division) {
-  const lon = normalize(longitude);
-  const sign = Math.floor(lon / 30);
-  const deg = lon % 30;
-  const odd = sign % 2 === 0;
-  switch (division) {
-    case 'D2': return deg < 15 ? (odd ? 4 : 3) : (odd ? 3 : 4);
-    case 'D3': return (sign + Math.floor(deg / 10) * 4) % 12;
-    case 'D4': return (sign + Math.floor(deg / 7.5) * 3) % 12;
-    case 'D7': return ((odd ? sign : (sign + 6) % 12) + Math.floor(deg / (30 / 7))) % 12;
-    case 'D9': return ([0, 9, 6, 3][sign % 4] + Math.floor(deg / (30 / 9))) % 12;
-    case 'D10': return ((odd ? sign : (sign + 8) % 12) + Math.floor(deg / 3)) % 12;
-    case 'D12': return (sign + Math.floor(deg / 2.5)) % 12;
-    default: return sign;
+// iOS TrisakkaCalculationEngine midpoint Bhava house mapping
+function midpoint(from, to) {
+  const start = normalize(from), end = normalize(to);
+  return normalize(start + normalize(end - start) / 2);
+}
+function withinArc(val, start, end) {
+  return start < end ? (val >= start && val < end) : (val >= start || val < end);
+}
+function bhavaHouseFor(lon, cusps) {
+  const val = normalize(lon);
+  const c = Array(13).fill(0);
+  for (const cusp of cusps) {
+    if (cusp.number >= 1 && cusp.number <= 12) c[cusp.number] = normalize(cusp.longitude);
   }
+  for (let h = 1; h <= 12; h++) {
+    const prev = h === 1 ? 12 : h - 1;
+    const next = h === 12 ? 1 : h + 1;
+    if (withinArc(val, midpoint(c[prev], c[h]), midpoint(c[h], c[next]))) return h;
+  }
+  return 1;
 }
 
-function buildVargaChartData(r, division) {
-  const ascSign = vargaSignIndex(r.cusps[0].longitude, division);
+function buildTrisakkaChartData(r, typeId) {
+  if (typeId === 'rasi') return r;
+  if (typeId === 'bhava') {
+    const c = Array(13).fill(0);
+    for (const cusp of r.cusps) {
+      if (cusp.number >= 1 && cusp.number <= 12) c[cusp.number] = normalize(cusp.longitude);
+    }
+    const planets = r.planets.map(p => {
+      const h = bhavaHouseFor(p.longitude, r.cusps);
+      const targetSign = Math.floor(c[h] / 30);
+      return { ...p, longitude: normalize(targetSign * 30 + (normalize(p.longitude) % 30)) };
+    });
+    return { ...r, planets };
+  }
+  const spec = TRISAKKA_TYPES.find(t => t[0] === typeId);
+  const factor = spec ? spec[3] : 1;
+  const ascLon = trisakkaVargaLongitude(r.cusps[0].longitude, factor);
+  const ascSign = Math.floor(ascLon / 30);
   const cusps = Array.from({ length: 12 }, (_, i) => ({
     ...r.cusps[i],
     number: i + 1,
-    longitude: ((ascSign + i) % 12) * 30 + 15
+    longitude: i === 0 ? ascLon : ((ascSign + i) % 12) * 30 + 15
   }));
   const planets = r.planets.map(p => ({
     ...p,
-    longitude: vargaSignIndex(p.longitude, division) * 30 + 15
+    longitude: trisakkaVargaLongitude(p.longitude, factor)
   }));
   return { ...r, cusps, planets };
 }
 
-function planetDignity(name, signIndex, english) {
-  if (EXALT_SIGN[name] === signIndex) return english ? 'Exalted' : 'ဥစ် (အမြင့်ဆုံး)';
-  if (DEBIL_SIGN[name] === signIndex) return english ? 'Debilitated' : 'နိစ် (အားနည်း)';
-  if ((OWN_SIGNS[name] || []).includes(signIndex)) return english ? 'Own Sign' : 'ကသစ် (အိမ်ရှင်)';
-  return english ? 'Neutral' : 'သာမန်';
+function nakshatraNum(lon) {
+  return Math.min(27, Math.floor(normalize(lon) / (360 / 27)) + 1);
+}
+function starLordOf(lon) {
+  return LORDS[(nakshatraNum(lon) - 1) % 9];
+}
+function fmtDegShort(lon) {
+  const v = normalize(lon);
+  const sign = Math.floor(v / 30);
+  const part = v % 30;
+  let d = Math.floor(part), m = Math.round((part - d) * 60);
+  if (m === 60) { d = (d + 1) % 30; m = 0; }
+  return `${SIGN_MM[sign]} ${String(d).padStart(2, '0')}°${String(m).padStart(2, '0')}′`;
+}
+function birthSummaryOf(p) {
+  const dd = String(p.day).padStart(2, '0');
+  const mm = String(p.month).padStart(2, '0');
+  const hh = String(p.hour).padStart(2, '0');
+  const mi = String(p.min).padStart(2, '0');
+  return `${dd}/${mm}/${p.year}  ${hh}:${mi}`;
+}
+function locationSummaryOf(p) {
+  return `${p.cityName || ''} (${Number(p.lat).toFixed(2)}, ${Number(p.lon).toFixed(2)} · UTC+${p.tz})`;
+}
+function fmtDashaDate(iso) {
+  const s = String(iso || '').slice(0, 10);
+  const [y, m, d] = s.split('-');
+  return y && m && d ? `${d}/${m}/${y}` : s;
 }
 
-function houseOfPlanet(planetLon, ascLon) {
-  const ascSign = Math.floor(normalize(ascLon) / 30);
-  const pSign = Math.floor(normalize(planetLon) / 30);
-  return ((pSign - ascSign + 12) % 12) + 1;
+function renderAndroidTable(title, headers, rows, accents = new Set()) {
+  return `<div class="tri-table-card">
+    <h3 class="tri-table-title">${escHtml(title)}</h3>
+    <table class="tri-android-table">
+      <thead><tr>${headers.map(h => `<th>${escHtml(h)}</th>`).join('')}</tr></thead>
+      <tbody>
+        ${rows.map((cells, rIdx) => `<tr class="${accents.has(rIdx) ? 'accent' : ''}">${cells.map(c => `<td>${escHtml(c).replace(/\n/g, '<br>')}</td>`).join('')}</tr>`).join('')}
+      </tbody>
+    </table>
+  </div>`;
 }
 
-function computeYogas(r, english) {
-  const ascSign = Math.floor(normalize(r.cusps[0].longitude) / 30);
-  const signs = r.planets.map(p => Math.floor(normalize(p.longitude) / 30));
-  const yogas = [];
-  const jupFromMoon = ((signs[4] - signs[1] + 12) % 12) + 1;
-  if ([1, 4, 7, 10].includes(jupFromMoon)) {
-    yogas.push([english ? 'Gajakesari Yoga' : 'ဂဇကေသရီယုဂ်', english ? 'Jupiter in Kendra from Moon — wisdom, reputation, and lasting prosperity.' : 'ကြာသပတေးသည် စန်းမှ ကိန်းအိမ် (၁၊ ၄၊ ၇၊ ၁၀) တွင် ရပ်တည်၍ ဉာဏ်ပညာ၊ ဂုဏ်သိက္ခာနှင့် ကြွယ်ဝမှုကို ပေးသည်။']);
+function renderTrisakkaChartCard(source, typeId, title, english) {
+  const mapped = buildTrisakkaChartData(source, typeId);
+  return `<div class="tri-chart-card">
+    ${title ? `<h3 class="tri-chart-title">${escHtml(title)}</h3>` : ''}
+    ${renderKPChart(mapped, triState.chartStyle, triState.chartTheme, 1, english)}
+  </div>`;
+}
+
+function getDashaListForPath(r) {
+  if (triState.dashaPath.length) {
+    const last = triState.dashaPath[triState.dashaPath.length - 1];
+    return Array.isArray(last?.children) ? last.children : [];
   }
-  if (signs[0] === signs[3]) {
-    yogas.push([english ? 'Budhaditya Yoga' : 'ဗုဓာဒိတျယုဂ်', english ? 'Sun and Mercury conjoined — sharp intellect, communication skill, and leadership.' : 'တနင်္ဂနွေနှင့် ဗုဒ္ဓဟူး ပူးယှဉ်၍ ဉာဏ်ထက်မြက်ခြင်း၊ စကားပြောကောင်းခြင်းနှင့် စီမံခန့်ခွဲနိုင်စွမ်း ရှိသည်။']);
-  }
-  const pmNames = [
-    [2, 'ရုစကယုဂ် (Ruchaka Yoga)', 'အင်္ဂါသည် ကိန်းအိမ်တွင် ဥစ်/ကသစ်ရပ်၍ ရဲရင့်မှု၊ ခေါင်းဆောင်မှုနှင့် စွမ်းရည်ထက်မြက်သည်။'],
-    [3, 'ဘဒြယုဂ် (Bhadra Yoga)', 'ဗုဒ္ဓဟူးသည် ကိန်းအိမ်တွင် ဥစ်/ကသစ်ရပ်၍ ပညာဉာဏ်၊ စီးပွားရေးနှင့် ဟောပြောစွမ်းရည် ထူးချွန်သည်။'],
-    [4, 'ဟံသယုဂ် (Hamsa Yoga)', 'ကြာသပတေးသည် ကိန်းအိမ်တွင် ဥစ်/ကသစ်ရပ်၍ ကိုယ်ကျင့်တရား၊ ပညာနှင့် ချမ်းသာသုခ ပြည့်စုံသည်။'],
-    [5, 'မာလဗျယုဂ် (Malavya Yoga)', 'သောကြာသည် ကိန်းအိမ်တွင် ဥစ်/ကသစ်ရပ်၍ စည်းစိမ်၊ အနုပညာနှင့် အိမ်ထောင်ရေးသာယာသည်။'],
-    [6, 'သသယုဂ် (Sasa Yoga)', 'စနေသည် ကိန်းအိမ်တွင် ဥစ်/ကသစ်ရပ်၍ ဩဇာအာဏာ၊ ဇွဲလုံ့လနှင့် ရေရှည်အောင်မြင်မှု ရရှိသည်။']
-  ];
-  for (const [idx, title, desc] of pmNames) {
-    const p = r.planets[idx];
-    const h = ((signs[idx] - ascSign + 12) % 12) + 1;
-    if ([1, 4, 7, 10].includes(h) && (EXALT_SIGN[p.name] === signs[idx] || (OWN_SIGNS[p.name] || []).includes(signs[idx]))) {
-      yogas.push([title, desc]);
-    }
-  }
-  return yogas;
+  return dashaTimeline(r.planets[1].longitude, r.utc);
 }
 
 async function computeFullTrisakkaReadings(r, english) {
   await loadClassicScript('engines/TrisakkaAndroidReadings.js');
   if (typeof window.buildReadings !== 'function') return [];
   const p = r.profile;
-  const order = [0, 1, 2, 3, 4, 5, 6, 7, 8];
-  const planets = order.map(i => ({
-    longitude: normalize(r.planets[i].longitude),
-    speed: Number(r.planets[i].speed || 0),
-    retrograde: Number(r.planets[i].speed || 0) < 0
+  const planets = r.planets.slice(0, 9).map(pl => ({
+    longitude: normalize(pl.longitude),
+    speed: Number(pl.speed || 0),
+    retrograde: Number(pl.speed || 0) < 0
   }));
   const cusps = r.cusps.map(c => normalize(c.longitude));
   window.input = { planets, cusps, ayanamsa: r.ayanamsa };
@@ -149,223 +229,60 @@ async function computeFullTrisakkaReadings(r, english) {
     window.astrokTransit = () => NaN;
   }
   try { window.buildReadings(); } catch (e) { console.warn('Trisakka readings partial:', e); }
-  return Array.isArray(window.categories) ? [...window.categories] : [];
-}
-
-function fmtDashaDate(iso) {
-  const s = String(iso || '').slice(0, 10);
-  const [y, m, d] = s.split('-');
-  return y && m && d ? `${d}/${m}/${y}` : s;
+  return Array.isArray(window.categories)
+    ? window.categories.map((c, idx) => ({ id: idx, title: c.title || '', subtitle: c.subtitle || '', content: c.content || '' }))
+    : [];
 }
 
 async function exportTrisakkaEbook(r, english) {
   const readings = triState.readings || await computeFullTrisakkaReadings(r, english).catch(() => []);
-  const d9 = buildVargaChartData(r, 'D9');
-  const yogas = computeYogas(r, english);
-  const ascLon = r.cusps[0].longitude;
+  const d9 = buildTrisakkaChartData(r, 'navamsa');
   const maha = dashaTimeline(r.planets[1].longitude, r.utc);
-  const html = `<!doctype html><html lang="${english ? 'en' : 'my'}"><head><meta charset="utf-8"><title>${escHtml(triState.name || 'Trisakka')} — AstroK Pro Ebook</title>
-<style>body{font-family:-apple-system,BlinkMacSystemFont,'Noto Sans Myanmar',sans-serif;max-width:800px;margin:0 auto;padding:28px;color:#1b1b2f;line-height:1.65}
+  const p = r.profile;
+  const html = `<!doctype html><html lang="${english ? 'en' : 'my'}"><head><meta charset="utf-8"><title>${escHtml(p.name || 'Trisakka')} — AstroK Pro Ebook</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,'Noto Sans Myanmar',sans-serif;max-width:800px;margin:0 auto;padding:28px;color:#1b1b2f;line-height:1.68}
 .cover{background:linear-gradient(135deg,#2a2161,#5a42b8);color:#fff;padding:42px 28px;border-radius:18px;text-align:center;margin-bottom:28px}
 h1,h2,h3{color:#30267a} .card{border:1px solid #e2e0ef;border-radius:14px;padding:18px;margin-bottom:18px}
 table{width:100%;border-collapse:collapse;font-size:13px} th,td{border:1px solid #ddd;padding:7px 8px;text-align:left} th{background:#303f9f;color:#fff}
-@media print{.no-print{display:none}}</style></head><body>
+</style></head><body>
 <div class="cover"><div style="letter-spacing:2px;font-size:12px;opacity:.85">ASTROK PRO · TRISAKKA EBOOK</div>
-<h1 style="color:#fff;margin:12px 0">${escHtml(triState.name || 'တြိစက္ကဇာတာ')}</h1>
-<p>${escHtml(triState.day)}/${escHtml(triState.month)}/${escHtml(triState.year)} · ${escHtml(triState.time)} · ${escHtml(r.profile?.cityName || '')}</p></div>
-<div class="card"><h2>ရာသီစက် (D1)</h2>${renderKPChart(r, 'East Indian', 'Classic', 1, english)}</div>
-<div class="card"><h2>နဝင်းစက် (D9)</h2>${renderKPChart(d9, 'East Indian', 'Lavender', 1, english)}</div>
-<div class="card"><h2>ဂြိုဟ်တည်နေရာနှင့် ဂုဏ်အဆင့်</h2><table><thead><tr><th>ဂြိုဟ်</th><th>ရာသီ/အံသာ</th><th>ဘာဝ</th><th>နဝင်း</th><th>နက္ခတ်</th><th>ဂုဏ်အဆင့်</th></tr></thead><tbody>
-${r.planets.map(p => {
-  const s = Math.floor(normalize(p.longitude) / 30);
-  return `<tr><td>${escHtml(planetLabel(p.name, english))}</td><td>${escHtml(degreeLabel(p.longitude, english))}</td><td>${houseOfPlanet(p.longitude, ascLon)}</td><td>${escHtml(SIGN_MM[vargaSignIndex(p.longitude, 'D9')])}</td><td>${escHtml(NAKSHATRA_MM[Math.floor(normalize(p.longitude) / (360 / 27))])}</td><td>${escHtml(planetDignity(p.name, s, english))}</td></tr>`;
-}).join('')}</tbody></table></div>
-<div class="card"><h2>ဝိံသောတ္တရီ ဒသာ</h2><table><thead><tr><th>မဟာဒသာ</th><th>အစ</th><th>အဆုံး</th></tr></thead><tbody>
-${maha.map(p => `<tr><td>${escHtml(planetLabel(p.lord, english))}</td><td>${escHtml(fmtDashaDate(p.start))}</td><td>${escHtml(fmtDashaDate(p.end))}</td></tr>`).join('')}</tbody></table></div>
-${yogas.length ? `<div class="card"><h2>ယုဂ်များ</h2>${yogas.map(([t, d]) => `<p><strong>✦ ${escHtml(t)}</strong><br>${escHtml(d)}</p>`).join('')}</div>` : ''}
-${readings.map(c => `<div class="card"><h3>${escHtml(c.title || '')}</h3><div>${escHtml(c.content || '').replace(/\n/g, '<br>')}</div></div>`).join('')}
+<h1 style="color:#fff;margin:12px 0">${escHtml(p.name || 'တြိစက္ကဇာတာ')}</h1>
+<p>${escHtml(birthSummaryOf(p))} · ${escHtml(p.cityName || '')}</p></div>
+<div class="card"><h2>ရာသီစက် (D1)</h2>${renderKPChart(r, triState.chartStyle, triState.chartTheme, 1, english)}</div>
+<div class="card"><h2>နဝင်းစက် (D9)</h2>${renderKPChart(d9, triState.chartStyle, triState.chartTheme, 1, english)}</div>
+<div class="card"><h2>ဝိံသောတ္တရီ ဒသာ</h2><table><thead><tr><th>မဟာဒသာ</th><th>ဒသာအစ</th><th>ဒသာအဆုံး</th></tr></thead><tbody>
+${maha.map(item => `<tr><td>${escHtml(planetLabel(item.lord, english))}</td><td>${escHtml(fmtDashaDate(item.start))}</td><td>${escHtml(fmtDashaDate(item.end))}</td></tr>`).join('')}</tbody></table></div>
+${readings.map(c => `<div class="card"><h3>${escHtml(c.title)}</h3>${c.subtitle ? `<p><em>${escHtml(c.subtitle)}</em></p>` : ''}<div>${escHtml(c.content).replace(/\n/g, '<br>')}</div></div>`).join('')}
 </body></html>`;
   const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${(triState.name || 'Trisakka').replace(/[^\w\u1000-\u109F-]+/g, '_')}_Trisakka_Ebook.html`;
+  a.download = `${(p.name || 'Trisakka').replace(/[^\w\u1000-\u109F-]+/g, '_')}_Trisakka_Ebook.html`;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 
-function getDashaListForPath(r) {
-  if (triState.dashaPath.length) {
-    const last = triState.dashaPath[triState.dashaPath.length - 1];
-    return Array.isArray(last?.children) ? last.children : [];
-  }
-  return dashaTimeline(r.planets[1].longitude, r.utc);
-}
+// ---------- Views (1-to-1 with iOS) ----------
 
-function renderTrisakkaResult(r, english) {
-  const t = (mm, en) => (english ? en : mm);
-  const d9 = buildVargaChartData(r, 'D9');
-  const tabs = [
-    ['charts', t('ရာသီ · ဘာဝ · နဝင်း', 'Rashi · Bhava · D9')],
-    ['vargas', t('ဝဂ္ဂစက်များ', 'Varga Charts')],
-    ['dignity', t('ဂုဏ်အဆင့် & ဗလ', 'Dignity & Bala')],
-    ['dasha', t('ဝိံသောတ္တရီဒသာ', 'Dasha')],
-    ['readings', t('ယုဂ် & အဟောအပြည့်အစုံ', 'Yogas & Readings')]
-  ];
-
-  let body = '';
-  if (triState.tab === 'charts') {
-    body = `
-      <div style="display:flex;justify-content:flex-end">
-        <button type="button" id="tri-ebook-export-btn" class="ak-chip selected">📘 ${t('တြိစက္က Ebook ထုတ်မည်', 'Export Trisakka Ebook')}</button>
-      </div>
-      <section class="ak-card">
-        <h3>${t('ရာသီစက် (Rashi Chart — D1)', 'Rashi Chart (D1)')}</h3>
-        ${renderKPChart(r, 'East Indian', 'Classic', 1, english)}
-      </section>
-      <section class="ak-card">
-        <h3>${t('ဘာဝစက် (Bhava Chart)', 'Bhava Chart')}</h3>
-        ${renderKPChart(r, 'South Indian', 'Emerald', 1, english)}
-      </section>
-      <section class="ak-card">
-        <h3>${t('နဝင်းစက် (Navamsa Chart — D9)', 'Navamsa Chart (D9)')}</h3>
-        ${renderKPChart(d9, 'East Indian', 'Lavender', 1, english)}
-      </section>
-    `;
-  } else if (triState.tab === 'vargas') {
-    const vargaList = [
-      ['D2', 'D2 ဟိုရာ (Hora)'], ['D3', 'D3 တြိင်း (Drekkana)'], ['D4', 'D4 စတုတ္ထံသ (Chaturthamsa)'],
-      ['D7', 'D7 သတ္တံသ (Saptamsa)'], ['D9', 'D9 နဝင်း (Navamsa)'], ['D10', 'D10 ဒသံသ (Dasamsa)'], ['D12', 'D12 ဒွါဒသံသ (Dwadasamsa)']
-    ];
-    const vChart = buildVargaChartData(r, triState.varga);
-    body = `
-      <section class="ak-card">
-        <div class="ak-chip-row" style="margin-top:0;margin-bottom:12px">
-          ${vargaList.map(([id, label]) => `<button type="button" class="ak-chip ${triState.varga === id ? 'selected' : ''}" data-tri-varga="${id}">${escHtml(label)}</button>`).join('')}
-        </div>
-        <h3>${escHtml(vargaList.find(v => v[0] === triState.varga)?.[1] || triState.varga)}</h3>
-        ${renderKPChart(vChart, 'East Indian', 'Lavender', 1, english)}
-      </section>
-    `;
-  } else if (triState.tab === 'dignity') {
-    const ascLon = r.cusps[0].longitude;
-    body = `
-      <section class="ak-card">
-        <h3>${t('ဂြိုဟ်တည်နေရာ၊ ရာသီဂုဏ်အဆင့် နှင့် ဂြဟဗလ', 'Planetary Dignity & Strength')}</h3>
-        <div class="table-scroll">
-          <table class="ak-data-table">
-            <thead>
-              <tr>
-                <th>${t('ဂြိုဟ်', 'Planet')}</th><th>${t('ရာသီ / အံသာ', 'Sign / Deg')}</th><th>${t('ဘာဝ', 'House')}</th>
-                <th>${t('နဝင်း', 'D9')}</th><th>${t('နက္ခတ်', 'Nakshatra')}</th><th>${t('ဂုဏ်အဆင့်', 'Dignity')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${r.planets.map(p => {
-                const signIdx = Math.floor(normalize(p.longitude) / 30);
-                const d9Idx = vargaSignIndex(p.longitude, 'D9');
-                const nakIdx = Math.floor(normalize(p.longitude) / (360 / 27));
-                const house = houseOfPlanet(p.longitude, ascLon);
-                return `
-                  <tr>
-                    <td><strong>${escHtml(planetLabel(p.name, english))}${p.speed < 0 ? ' (R)' : ''}</strong></td>
-                    <td>${escHtml(degreeLabel(p.longitude, english))}</td>
-                    <td>${escHtml(english ? house : toMyDigits(house))}</td>
-                    <td>${escHtml(SIGN_MM[d9Idx])}</td>
-                    <td>${escHtml(NAKSHATRA_MM[nakIdx])}</td>
-                    <td>${escHtml(planetDignity(p.name, signIdx, english))}</td>
-                  </tr>
-                `;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
-      </section>
-    `;
-  } else if (triState.tab === 'dasha') {
-    const now = Date.now();
-    const levelTitles = english
-      ? ['Maha Dasa', 'Buti', 'Andra Dasa', 'Pyantantra Dasa']
-      : ['မဟာဒသာ', 'ဘုတ္တိဒသာ', 'အန္တရဒသာ', 'ပြတ္တန္တရဒသာ'];
-    const level = triState.dashaPath.length;
-    const periods = getDashaListForPath(r);
-    const prefix = triState.dashaPath.map(p => planetLabel(p.lord, english)).join(' - ');
-    body = `
-      <section class="ak-card">
-        <h3>${t('ဝိံသောတ္တရီ ဒသာစနစ်', 'Vimshottari Dasha')}</h3>
-        <div class="table-scroll">
-          <table class="ak-data-table">
-            <thead>
-              <tr style="background:#303f9f;color:#fff">
-                <th style="background:#303f9f;color:#fff">${escHtml(levelTitles[level] || levelTitles[0])}</th>
-                <th style="background:#303f9f;color:#fff">${t('ဒသာအစ', 'Start')}</th>
-                <th style="background:#303f9f;color:#fff">${t('ဒသာအဆုံး', 'End')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${periods.map((period, idx) => {
-                const active = Date.parse(period.start) <= now && now < Date.parse(period.end);
-                const label = prefix ? `${prefix} - ${planetLabel(period.lord, english)}` : planetLabel(period.lord, english);
-                return `<tr class="${active ? 'ak-active-row' : ''}" data-tri-dasha-idx="${idx}" style="${level < 3 ? 'cursor:pointer' : ''};${active ? 'color:#d32f2f;font-weight:700' : ''}">
-                  <td>${escHtml(label)}</td>
-                  <td>${escHtml(fmtDashaDate(period.start))}</td>
-                  <td>${escHtml(fmtDashaDate(period.end))}</td>
-                </tr>`;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
-        ${level > 0 ? `
-          <button type="button" id="tri-dasha-back" class="ios-text-link-btn" style="width:100%;padding:14px 0;margin-top:8px">
-            &lt;&lt; ${english ? `Back to ${levelTitles[level - 1]}` : `${levelTitles[level - 1]}သို့ ပြန်သွားရန်`}
-          </button>
-        ` : ''}
-      </section>
-    `;
-  } else {
-    const yogas = computeYogas(r, english);
-    body = `
-      <section class="ak-card">
-        <h3>${t('ဇာတာတွင် ပါဝင်သော ယုဂ်များ (Yogas)', 'Detected Yogas')}</h3>
-        ${yogas.length ? yogas.map(([title, desc]) => `
-          <div style="margin-bottom:10px;padding:10px 12px;background:var(--ak-primary-soft);border-radius:12px">
-            <strong style="display:block;color:var(--ak-primary);margin-bottom:3px">✦ ${escHtml(title)}</strong>
-            <span style="font-size:13.5px;color:var(--ak-ink)">${escHtml(desc)}</span>
-          </div>
-        `).join('') : `<p style="margin:0;color:var(--ak-secondary-ink)">${t('အထူးယုဂ် (ဂဇကေသရီ / ဗုဓာဒိတျ / ပဉ္စမဟာပုရိသ) မတွေ့ပါ။', 'No primary classical yogas detected.')}</p>`}
-      </section>
-      ${triState.readingsLoading ? `<div class="chart-pending">${t('တြိစက္က အဟောစာတမ်းအပြည့်အစုံ တွက်နေပါသည်…', 'Generating full Trisakka readings…')}</div>` : ''}
-      ${(triState.readings || []).map(cat => `
-        <details class="ak-card ak-accordion">
-          <summary><strong>${escHtml(cat.title || '')}</strong>${cat.subtitle ? ` <small style="color:var(--ak-secondary-ink)">· ${escHtml(cat.subtitle)}</small>` : ''}</summary>
-          <div class="ak-reading-text">${escHtml(cat.content || '').replace(/\n/g, '<br>')}</div>
-        </details>
-      `).join('')}
-    `;
-  }
-
-  return `
-    <nav class="ak-subtabs">
-      ${tabs.map(([id, label]) => `<button type="button" data-tri-tab="${id}" class="${triState.tab === id ? 'selected' : ''}">${escHtml(label)}</button>`).join('')}
-    </nav>
-    <div class="ak-section-stack">${body}</div>
-  `;
-}
-
-export function renderTrisakkaScreen(appHeader, english, wallet) {
+function renderEntryView(appHeader, english, wallet) {
   const t = (mm, en) => (english ? en : mm);
   return `
-    ${appHeader(t('တြိစက္ကဇာတာ', 'Trisakka Chart'), true)}
-    <main class="ak-sys-main">
-      <nav class="ak-subtabs" style="margin-bottom:12px">
+    <header class="ios-nav-bar tri-nav">
+      <button type="button" class="tri-nav-btn" data-back aria-label="${t('နောက်သို့', 'Back')}">‹</button>
+      <strong>${t('တြိစက္ကဇာတာ', 'Trisakka Chart')}</strong>
+      <button type="button" class="tri-nav-icon-btn" data-tri-open-saved aria-label="${t('သိမ်းထားသောတြိစက္ကဇာတာများ', 'Saved Trisakka charts')}">📂</button>
+    </header>
+    <main class="ak-sys-main tri-main">
+      <div class="ios-underline-tabs tri-entry-tabs">
         <button type="button" data-tri-entry="calc" class="${triState.entryTab === 'calc' ? 'selected' : ''}">${t('တွက်ရန်', 'Calculate')}</button>
         <button type="button" data-tri-entry="plans" class="${triState.entryTab === 'plans' ? 'selected' : ''}">Plans</button>
-      </nav>
+      </div>
 
-      ${triState.entryTab === 'plans' ? renderSystemPlansOnly('trisakka', english, wallet) : `
-        <form id="tri-form" class="ak-form-card">
+      ${triState.entryTab === 'plans' ? `<div style="margin-top:14px">${renderSystemPlansOnly('trisakka', english, wallet)}</div>` : `
+        <form id="tri-form" class="ak-form-card tri-entry-card">
           <div class="ak-form-row two">
             <label class="ak-field"><span>${t('ဇာတာရှင်အမည်', 'Name')}</span><input name="name" value="${escHtml(triState.name)}" placeholder="${t('အမည်ထည့်ပါ', 'Enter name')}"></label>
             <label class="ak-field">
@@ -391,32 +308,406 @@ export function renderTrisakkaScreen(appHeader, english, wallet) {
             </label>
           </div>
           ${triState.error ? `<p class="form-error">${escHtml(triState.error)}</p>` : ''}
-          <button type="submit" class="calculate-button" ${triState.loading ? 'disabled' : ''}>
-            ${triState.loading ? t('တွက်ချက်နေပါသည်…', 'Calculating…') : t('တြိစက္ကဇာတာတွက်မည်', 'Calculate Trisakka Chart')}
+          <button type="submit" class="calculate-button tri-calc-btn" ${triState.loading ? 'disabled' : ''}>
+            ${triState.loading ? t('တြိစက္ကနှင့် ဝဂ္ဂစက်များတွက်နေပါသည်…', 'Calculating Trisakka…') : t('တြိစက္ကဇာတာတွက်မည်', 'CALCULATE TRISAKKA')}
           </button>
         </form>
-
-        ${triState.saved.length ? `
-          <details class="ak-card ak-accordion">
-            <summary><strong>📂 ${t(`သိမ်းထားသော တြိစက္ကဇာတာများ (${toMyDigits(triState.saved.length)})`, `Saved Trisakka Charts (${triState.saved.length})`)}</strong></summary>
-            <div class="ak-section-stack" style="margin-top:8px">
-              ${triState.saved.map((item, idx) => `
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid var(--ak-divider)">
-                  <button type="button" data-open-tri-saved="${idx}" style="flex:1;text-align:left;background:transparent;border:none;cursor:pointer;padding:0">
-                    <strong style="display:block;color:var(--ak-ink)">${escHtml(item.name)}</strong>
-                    <small style="color:var(--ak-secondary-ink)">${escHtml(item.day)}/${escHtml(item.month)}/${escHtml(item.year)} · ${escHtml(item.time)}</small>
-                  </button>
-                  <button type="button" class="ak-chip" data-del-tri-saved="${idx}">×</button>
-                </div>
-              `).join('')}
-            </div>
-          </details>
-        ` : ''}
-
-        ${triState.result ? renderTrisakkaResult(triState.result, english) : ''}
       `}
     </main>
   `;
+}
+
+function renderSavedView(english) {
+  const t = (mm, en) => (english ? en : mm);
+  return `
+    <header class="ios-nav-bar tri-nav">
+      <button type="button" class="tri-nav-btn" data-tri-nav="entry" aria-label="${t('နောက်သို့', 'Back')}">‹</button>
+      <strong>${t('သိမ်းထားသောတြိစက္ကဇာတာများ', 'Saved Trisakka Charts')}</strong>
+      <button type="button" class="tri-nav-icon-btn" data-tri-nav="entry" aria-label="${t('ဇာတာအသစ်', 'New chart')}">+</button>
+    </header>
+    <main class="ak-sys-main tri-main">
+      ${triState.saved.length ? `<div class="tri-saved-list">
+        ${triState.saved.map((item, idx) => {
+          const city = FAVORITE_CITIES[item.cityIndex] || FAVORITE_CITIES[0];
+          const initial = (item.name || 'T').trim().charAt(0).toUpperCase();
+          return `<div class="tri-saved-row">
+            <button type="button" class="tri-saved-open" data-open-tri-saved="${idx}">
+              <span class="tri-saved-avatar">${escHtml(initial)}</span>
+              <span class="tri-saved-meta">
+                <strong>${escHtml(item.name)}</strong>
+                <small>${escHtml(String(item.day).padStart(2, '0'))}/${escHtml(String(item.month).padStart(2, '0'))}/${escHtml(item.year)} · ${escHtml(item.time)}</small>
+                <em>${escHtml(city.name)}</em>
+              </span>
+            </button>
+            <button type="button" class="tri-saved-del" data-del-tri-saved="${idx}" aria-label="${t('ဖျက်မည်', 'Delete')}">×</button>
+          </div>`;
+        }).join('')}
+      </div>` : `<div class="ak-card tri-empty-saved">
+        <h3>${t('သိမ်းထားသောတြိစက္ကဇာတာ မရှိသေးပါ', 'No saved Trisakka charts yet')}</h3>
+        <p>${t('သိမ်းထားသော တြိစက္ကဇာတာများကို ဒီနေရာမှာ ပြန်ကြည့်နိုင်ပါတယ်။', 'Your saved Trisakka charts will appear here.')}</p>
+      </div>`}
+    </main>
+  `;
+}
+
+function renderResultSection(r, english) {
+  const t = (mm, en) => (english ? en : mm);
+  const p = r.profile;
+
+  if (triState.section === 'chart') {
+    return `
+      <div class="tri-info-banner">
+        <strong>${escHtml(p.name || 'Trisakka')}</strong>
+        <span>${escHtml(birthSummaryOf(p))}</span>
+        <span>${escHtml(locationSummaryOf(p))}</span>
+      </div>
+      <div class="tri-picker-row">
+        <select id="tri-chart-style" aria-label="Chart Style">
+          ${CHART_STYLES.map(st => `<option value="${escHtml(st)}" ${triState.chartStyle === st ? 'selected' : ''}>${escHtml(st)}</option>`).join('')}
+        </select>
+        <select id="tri-chart-theme" aria-label="Color Theme">
+          ${CHART_THEMES.map(th => `<option value="${escHtml(th)}" ${triState.chartTheme === th ? 'selected' : ''}>${escHtml(th)}</option>`).join('')}
+        </select>
+      </div>
+      ${renderTrisakkaChartCard(r, 'rasi', t('ရာသီစက်', 'Rasi'), english)}
+      ${renderTrisakkaChartCard(r, 'navamsa', t('နဝင်းစက်', 'Navamsa'), english)}
+      ${renderTrisakkaChartCard(r, 'bhava', t('ဘာဝစက်', 'Bhava'), english)}
+      ${triState.transitResult ? `
+        ${renderTrisakkaChartCard(triState.transitResult, 'rasi', t('ကောဇာဇာတာ', 'Transit'), english)}
+        <p class="tri-transit-caption">${escHtml(triState.transitSummary)}</p>
+      ` : `<div class="tri-chart-card" style="text-align:center;padding:18px;color:var(--ak-secondary-ink)">${t('ကောဇာတွက်နေပါသည်…', 'Calculating transit…')}</div>`}
+    `;
+  }
+
+  if (triState.section === 'summary') {
+    const asc = r.cusps[0];
+    const moon = r.planets[1];
+    const firstDasha = r.dasha?.[0];
+    const rows = [
+      [t('ဇာတာရှင်', 'Name'), p.name || '—'],
+      [t('မြို့', 'City'), p.cityName || '—'],
+      [t('ရက်စွဲနှင့်အချိန်', 'Date and time'), birthSummaryOf(p)],
+      [t('တည်နေရာ', 'Location'), locationSummaryOf(p)],
+      [t('အယနအံသာ', 'Ayanamsa'), `${Number(r.ayanamsa).toFixed(4)}°`],
+      [t('လဂ်', 'Ascendant'), fmtDegShort(asc.longitude)],
+      [t('စန်း', 'Moon'), fmtDegShort(moon.longitude)],
+      [t('မွေးနက္ခတ်', 'Birth star'), `${nakshatraNum(moon.longitude)} · ${moon.lords.starLord}`]
+    ];
+    if (firstDasha) {
+      rows.push([t('ဒသာလက်ကျန်', 'Dasha balance'), `${planetLabel(firstDasha.lord, english)} · ${Number(firstDasha.years).toFixed(2)}`]);
+    }
+    return renderAndroidTable(
+      t('အခြေခံအချက်အလက်', 'Birth Summary'),
+      [t('အမျိုးအစား', 'Item'), t('အချက်အလက်များ', 'Data')],
+      rows,
+      new Set([5, 6])
+    );
+  }
+
+  if (triState.section === 'planets') {
+    const lordsText = l => `${t('နက္ခတ်သခင်', 'Star lord')} ${l.starLord}\n${t('ဘုတ္တိ', 'Sub')} ${l.subLord}\n${t('ဝိဘုတ္တိ', 'Sub-sub')} ${l.subSubLord}`;
+    const rows = r.planets.map(pl => {
+      const navSign = SIGN_MM[Math.floor(trisakkaVargaLongitude(pl.longitude, 9) / 30)];
+      const h = bhavaHouseFor(pl.longitude, r.cusps);
+      return [
+        planetLabel(pl.name, english),
+        `${fmtDegShort(pl.longitude)}${pl.speed < 0 ? ' R' : ''}\n${t('နက္ခတ်', 'Star')} ${nakshatraNum(pl.longitude)}\n${t('နဝင်း', 'Navamsa')} ${navSign} / ${t('ဘာဝ', 'House')} ${h}${english ? '' : ' တန့်'}`,
+        lordsText(pl.lords)
+      ];
+    });
+    return renderAndroidTable(
+      t('ဂြိုဟ်တည်ရာဇယား', 'Planet Positions'),
+      [t('ဂြိုဟ်', 'Planet'), t('တည်ရာ', 'Position'), t('အသေးစိတ်', 'KP Lords')],
+      rows,
+      new Set([1])
+    );
+  }
+
+  if (triState.section === 'cusps') {
+    const lordsText = l => `${t('နက္ခတ်သခင်', 'Star lord')} ${l.starLord}\n${t('ဘုတ္တိ', 'Sub')} ${l.subLord}\n${t('ဝိဘုတ္တိ', 'Sub-sub')} ${l.subSubLord}`;
+    const rows = [...r.cusps].sort((a, b) => a.number - b.number).map(c => [
+      String(c.number),
+      `${fmtDegShort(c.longitude)}\n${t('နက္ခတ်', 'Star')} ${nakshatraNum(c.longitude)}`,
+      lordsText(c.lords)
+    ]);
+    return renderAndroidTable(
+      t('ဘာဝတည်ရာဇယား', 'House Cusps'),
+      [t('ဘာဝ', 'House'), t('တည်ရာ', 'Position'), t('အသေးစိတ်', 'KP Lords')],
+      rows,
+      new Set([0])
+    );
+  }
+
+  if (triState.section === 'navamsa') {
+    const ascNav = trisakkaVargaLongitude(r.cusps[0].longitude, 9);
+    const items = [[t('လဂ်', 'Ascendant'), ascNav], ...r.planets.map(pl => [planetLabel(pl.name, english), trisakkaVargaLongitude(pl.longitude, 9)])];
+    const rows = items.map(([nm, lon]) => [
+      nm,
+      `${fmtDegShort(lon)}\n${nakshatraNum(lon)}`,
+      starLordOf(lon)
+    ]);
+    return renderAndroidTable(
+      t('နဝင်းတည်ရာဇယား', 'Navamsa Positions'),
+      [t('အမည်', 'Body'), t('နဝင်းတည်ရာ', 'Navamsa Position'), t('နက္ခတ်သခင်', 'Star Lord')],
+      rows,
+      new Set([0, 2])
+    );
+  }
+
+  if (triState.section === 'vargas') {
+    return `
+      <select id="tri-varga-select" class="tri-varga-select" aria-label="${t('ဝဂ္ဂစက်', 'Divisional chart')}">
+        ${TRISAKKA_TYPES.map(([id, mm, en]) => `<option value="${id}" ${triState.vargaType === id ? 'selected' : ''}>${escHtml(english ? en : mm)}</option>`).join('')}
+      </select>
+      ${renderTrisakkaChartCard(r, triState.vargaType, '', english)}
+    `;
+  }
+
+  if (triState.section === 'aspects') {
+    const aspectsOf = idx => (idx === 2 ? [4, 7, 8] : idx === 4 ? [5, 7, 9] : idx === 6 ? [3, 7, 10] : [7]);
+    const signIdxOf = lon => Math.floor(normalize(lon) / 30);
+    const ascSign = signIdxOf(r.cusps[0].longitude);
+    const rows1 = r.planets.map(pl => {
+      const pSign = signIdxOf(pl.longitude);
+      const conj = r.planets.filter(o => o.index !== pl.index && signIdxOf(o.longitude) === pSign).map(o => planetLabel(o.name, english));
+      const seen = r.planets.filter(o => o.index !== pl.index).map(o => {
+        const h = ((signIdxOf(o.longitude) - pSign + 12) % 12) + 1;
+        return aspectsOf(pl.index).includes(h) ? `${planetLabel(o.name, english)} (${h})` : null;
+      }).filter(Boolean);
+      return [planetLabel(pl.name, english), seen.length ? seen.join(', ') : '—', conj.length ? conj.join(', ') : '—'];
+    });
+    const rows2 = r.planets.map(pl => {
+      const pSign = signIdxOf(pl.longitude);
+      const houses = aspectsOf(pl.index).map(a => `${((pSign + a - 1 - ascSign + 12) % 12) + 1} (${a})`);
+      return [planetLabel(pl.name, english), houses.join(', ')];
+    });
+    return `
+      ${renderAndroidTable(
+        t('ဂြိုဟ်မြင် ဂြိုဟ်ယှဉ်', 'Planetary Aspects and Conjunctions'),
+        [t('ဂြိုဟ်', 'Planet'), t('မြင်သောဂြိုဟ်', 'Aspects'), t('ယှဉ်သောဂြိုဟ်', 'Conjunctions')],
+        rows1,
+        new Set([1])
+      )}
+      ${renderAndroidTable(
+        t('ဂြိုဟ်မှ ဘာဝများသို့ အမြင်', 'Planets aspecting Houses'),
+        [t('ဂြိုဟ်', 'Planet'), t('မြင်သောဘာဝများ', 'Aspected Houses')],
+        rows2,
+        new Set([1])
+      )}
+    `;
+  }
+
+  if (triState.section === 'grahaBala') {
+    return renderTrisakkaBalaPanel(r, triState.bala, false, english);
+  }
+
+  if (triState.section === 'bhavaBala') {
+    return renderTrisakkaBalaPanel(r, triState.bala, true, english);
+  }
+
+  // Dasha tab (TrisakkaDashaTableView.swift)
+  const now = Date.now();
+  const levelTitles = english
+    ? ['Maha Dasa', 'Buti', 'Andra Dasa', 'Pyantantra Dasa']
+    : ['မဟာဒသာ', 'ဘုတ္တိဒသာ', 'အန္တရဒသာ', 'ပြတ္တန္တရဒသာ'];
+  const level = triState.dashaPath.length;
+  const periods = getDashaListForPath(r);
+  const prefix = triState.dashaPath.map(item => planetLabel(item.lord, english)).join(' - ');
+  return `<div class="tri-dasha-wrap">
+    <h3 class="tri-dasha-heading">${t('ဝိံသောတ္တရီ ဒသာစနစ်', 'Vimshottari Dasha')}</h3>
+    <div class="tri-dasha-box">
+      <table class="tri-dasha-table">
+        <thead>
+          <tr>
+            <th>${escHtml(levelTitles[level] || levelTitles[0])}</th>
+            <th>${t('ဒသာအစ', 'Start')}</th>
+            <th>${t('ဒသာအဆုံး', 'End')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${periods.map((period, idx) => {
+            const active = Date.parse(period.start) <= now && now < Date.parse(period.end);
+            const lbl = prefix ? `${prefix} - ${planetLabel(period.lord, english)}` : planetLabel(period.lord, english);
+            return `<tr class="${active ? 'active' : ''}${level < 3 ? ' clickable' : ''}" data-tri-dasha-idx="${idx}">
+              <td>${escHtml(lbl)}</td>
+              <td>${escHtml(fmtDashaDate(period.start))}</td>
+              <td>${escHtml(fmtDashaDate(period.end))}</td>
+            </tr>`;
+          }).join('')}
+        </tbody>
+      </table>
+      ${level > 0 ? `<button type="button" id="tri-dasha-back" class="tri-dasha-back-btn">&lt;&lt; ${english ? `Back to ${levelTitles[level - 1]}` : `${levelTitles[level - 1]}သို့ ပြန်သွားရန်`}</button>` : ''}
+    </div>
+  </div>`;
+}
+
+function renderResultView(english) {
+  const t = (mm, en) => (english ? en : mm);
+  const r = triState.result;
+  if (!r) return '';
+  return `
+    <header class="ios-nav-bar tri-nav">
+      <button type="button" class="tri-nav-btn" data-tri-nav="entry" aria-label="${t('နောက်သို့', 'Back')}">‹</button>
+      <strong>${t('တြိစက္ကဇာတာရလဒ်', 'Trisakka Result')}</strong>
+      <div class="tri-nav-actions">
+        <button type="button" class="tri-nav-icon-btn" data-tri-open-saved aria-label="${t('သိမ်းထားသောတြိစက္ကဇာတာများ', 'Saved charts')}">📂</button>
+        <button type="button" class="tri-nav-icon-btn" id="tri-save-btn" aria-label="${t('တြိစက္ကဇာတာသိမ်းရန်', 'Save chart')}">💾</button>
+      </div>
+    </header>
+    <nav class="tri-section-tabs" aria-label="Trisakka Sections">
+      ${SECTIONS.map(([id, mm, en]) => `<button type="button" data-tri-section="${id}" class="${triState.section === id ? 'selected' : ''}">${escHtml(english ? en : mm)}</button>`).join('')}
+    </nav>
+    <main class="ak-sys-main tri-result-main">
+      ${triState.saveNotice ? `<div class="ios-notice-banner info">${escHtml(triState.saveNotice)}</div>` : ''}
+      <div class="ak-section-stack">${renderResultSection(r, english)}</div>
+    </main>
+    <div class="tri-bottom-cta-bar">
+      <button type="button" id="tri-open-readings-btn" class="tri-bottom-cta-btn">✦ ${t('ဟောစာတမ်းကြည့်ရန်', 'View Trisakka Readings')}</button>
+    </div>
+  `;
+}
+
+function renderReadingsView(english) {
+  const t = (mm, en) => (english ? en : mm);
+  const r = triState.result;
+  if (!r) return '';
+  const p = r.profile;
+  const cats = triState.readings || [];
+  const activeCat = cats.find(c => c.id === triState.selectedReadingId) || null;
+  return `
+    <header class="ios-nav-bar tri-nav">
+      <button type="button" class="tri-nav-btn" data-tri-nav="result" aria-label="${t('နောက်သို့', 'Back')}">‹</button>
+      <strong>${t('တြိစက္ကဟောစာတမ်းများ', 'Trisakka Readings')}</strong>
+      <span style="width:36px"></span>
+    </header>
+    <main class="ak-sys-main tri-main">
+      <div class="tri-readings-header">
+        <h3>${escHtml(p.name || 'Trisakka')}</h3>
+        <p>${escHtml(birthSummaryOf(p))}</p>
+        <small>${escHtml(locationSummaryOf(p))}</small>
+      </div>
+      <div class="ios-seg-tabs tri-gender-seg">
+        <button type="button" data-tri-gender="male" class="${triState.gender === 'male' ? 'selected' : ''}">${t('ကျား', 'Male')}</button>
+        <button type="button" data-tri-gender="female" class="${triState.gender === 'female' ? 'selected' : ''}">${t('မ', 'Female')}</button>
+      </div>
+      ${triState.readingsLoading ? `<div class="ak-card" style="text-align:center;padding:28px;color:var(--ak-secondary-ink)">${t('အဟောများနှင့် ဒသာ–ကောဇာကာလများ တွက်ချက်နေပါသည်…', 'Calculating readings and transit periods…')}</div>` : `
+        <div class="tri-cat-grid">
+          ${cats.map(c => `<button type="button" data-tri-cat="${c.id}" class="tri-cat-btn ${triState.selectedReadingId === c.id ? 'selected' : ''}">${escHtml(c.title)}</button>`).join('')}
+        </div>
+        ${activeCat ? `<article class="tri-reading-article">
+          <h3>${escHtml(activeCat.title)}</h3>
+          ${activeCat.subtitle ? `<p class="tri-reading-sub">${escHtml(activeCat.subtitle)}</p>` : ''}
+          <div class="tri-reading-body">${escHtml(activeCat.content).replace(/\n/g, '<br>')}</div>
+        </article>` : `<p class="tri-pick-hint">${t('ဖတ်ရှုလိုသော အဟောအမျိုးအစားကို အပေါ်တွင် ရွေးချယ်ပါ။', 'Choose a reading category above.')}</p>`}
+      `}
+      <button type="button" id="tri-ebook-export-btn" class="tri-ebook-btn" ${triState.readingsLoading || !cats.length ? 'disabled' : ''}>
+        📘 ${t('တြိစက္က ဟောစာတမ်း Ebook ထုတ်ယူရန်', 'Export Trisakka Reading Ebook')}
+      </button>
+    </main>
+  `;
+}
+
+export function renderTrisakkaScreen(appHeader, english, wallet) {
+  if (triState.view === 'saved') return renderSavedView(english);
+  if (triState.view === 'result' && triState.result) return renderResultView(english);
+  if (triState.view === 'readings' && triState.result) return renderReadingsView(english);
+  return renderEntryView(appHeader, english, wallet);
+}
+
+async function runTrisakkaCalculation(rerender, english) {
+  const [hour = '12', min = '0'] = triState.time.split(':');
+  const city = FAVORITE_CITIES[triState.cityIndex] || FAVORITE_CITIES[0];
+  triState.loading = true;
+  triState.error = '';
+  triState.saveNotice = '';
+  triState.readings = null;
+  triState.selectedReadingId = null;
+  triState.dashaPath = [];
+  triState.transitResult = null;
+  triState.section = 'chart';
+  rerender();
+  try {
+    const res = await calculate({
+      name: triState.name || 'Trisakka',
+      year: triState.year, month: triState.month, day: triState.day,
+      hour, min, sec: '0',
+      lat: String(city.lat), lon: String(city.lon), tz: String(city.tz),
+      cityName: city.name,
+      ayanamsaIndex: 1,
+      isHorary: false, isTSPHorary: false
+    });
+    triState.result = res;
+    triState.bala = calculateTrisakkaFullBala(res);
+    triState.view = 'result';
+    saveCurrentEntry();
+    void loadTransitFor(res, rerender, english);
+  } catch (err) {
+    triState.error = err?.message || 'Calculation failed';
+  } finally {
+    triState.loading = false;
+    rerender();
+  }
+}
+
+function saveCurrentEntry() {
+  const entry = {
+    name: triState.name || `${triState.day}/${triState.month}/${triState.year}`,
+    gender: triState.gender,
+    day: triState.day,
+    month: triState.month,
+    year: triState.year,
+    time: triState.time,
+    cityIndex: triState.cityIndex
+  };
+  if (!triState.saved.some(x => x.day === entry.day && x.month === entry.month && x.year === entry.year && x.time === entry.time && x.name === entry.name)) {
+    triState.saved.unshift(entry);
+    persistSavedTri(triState.saved);
+  }
+}
+
+async function loadTransitFor(natalResult, rerender, english) {
+  const p = natalResult.profile;
+  const tz = Number(p.tz ?? 6.5);
+  const nowUtc = new Date();
+  const localMs = nowUtc.getTime() + tz * 3600000;
+  const local = new Date(localMs);
+  const profile = {
+    name: english ? 'Transit' : 'ကောဇာ',
+    year: String(local.getUTCFullYear()),
+    month: String(local.getUTCMonth() + 1),
+    day: String(local.getUTCDate()),
+    hour: String(local.getUTCHours()),
+    min: String(local.getUTCMinutes()),
+    sec: String(local.getUTCSeconds()),
+    lat: p.lat, lon: p.lon, tz: p.tz,
+    cityName: p.cityName,
+    ayanamsaIndex: p.ayanamsaIndex ?? 1,
+    isHorary: false, isTSPHorary: false
+  };
+  try {
+    const trRes = await calculate(profile);
+    if (triState.result !== natalResult) return;
+    triState.transitResult = trRes;
+    triState.transitSummary = birthSummaryOf(profile);
+    rerender();
+  } catch { /* transit remains optional */ }
+}
+
+async function loadReadings(rerender, english) {
+  if (!triState.result) return;
+  triState.readingsLoading = true;
+  rerender();
+  try {
+    triState.readings = await computeFullTrisakkaReadings(triState.result, english);
+    if (triState.readings.length && triState.selectedReadingId == null) {
+      triState.selectedReadingId = triState.readings[0].id;
+    }
+  } catch {
+    triState.readings = [];
+  } finally {
+    triState.readingsLoading = false;
+    rerender();
+  }
 }
 
 export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false) {
@@ -427,12 +718,27 @@ export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false) {
     });
   });
 
-  if (triState.entryTab === 'plans') {
+  document.querySelectorAll('[data-tri-open-saved]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      triState.view = 'saved';
+      rerender();
+    });
+  });
+
+  document.querySelectorAll('[data-tri-nav]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      triState.view = btn.dataset.triNav;
+      triState.saveNotice = '';
+      rerender();
+    });
+  });
+
+  if (triState.view === 'entry' && triState.entryTab === 'plans') {
     bindMultiSystemPlans(rerender, onRefreshWallet);
     return;
   }
 
-  document.querySelector('#tri-form')?.addEventListener('submit', async e => {
+  document.querySelector('#tri-form')?.addEventListener('submit', e => {
     e.preventDefault();
     const fd = new FormData(e.currentTarget);
     triState.name = String(fd.get('name') || '');
@@ -442,35 +748,64 @@ export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false) {
     triState.year = String(fd.get('year') || '');
     triState.time = String(fd.get('time') || '12:00');
     triState.cityIndex = Number(fd.get('cityIndex') || 0);
-    const [hour = '12', min = '0'] = triState.time.split(':');
-    const city = FAVORITE_CITIES[triState.cityIndex] || FAVORITE_CITIES[0];
+    void runTrisakkaCalculation(rerender, english);
+  });
 
-    triState.loading = true;
-    triState.error = '';
-    triState.readings = null;
-    triState.dashaPath = [];
-    rerender();
-    try {
-      triState.result = await calculate({
-        name: triState.name || 'Trisakka',
-        year: triState.year, month: triState.month, day: triState.day,
-        hour, min, sec: '0',
-        lat: String(city.lat), lon: String(city.lon), tz: String(city.tz),
-        cityName: city.name,
-        ayanamsaIndex: 1,
-        isHorary: false, isTSPHorary: false
-      });
-      const entry = { name: triState.name || `${triState.day}/${triState.month}/${triState.year}`, gender: triState.gender, day: triState.day, month: triState.month, year: triState.year, time: triState.time, cityIndex: triState.cityIndex };
-      if (!triState.saved.some(x => x.day === entry.day && x.month === entry.month && x.year === entry.year && x.time === entry.time && x.name === entry.name)) {
-        triState.saved.unshift(entry);
-        persistSavedTri(triState.saved);
-      }
-    } catch (err) {
-      triState.error = err?.message || 'Calculation failed';
-    } finally {
-      triState.loading = false;
+  document.querySelectorAll('[data-tri-section]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      triState.section = btn.dataset.triSection;
+      triState.saveNotice = '';
       rerender();
+    });
+  });
+
+  document.querySelector('#tri-chart-style')?.addEventListener('change', e => {
+    triState.chartStyle = e.target.value;
+    savePref(TRI_STYLE_KEY, triState.chartStyle);
+    rerender();
+  });
+
+  document.querySelector('#tri-chart-theme')?.addEventListener('change', e => {
+    triState.chartTheme = e.target.value;
+    savePref(TRI_THEME_KEY, triState.chartTheme);
+    rerender();
+  });
+
+  document.querySelector('#tri-varga-select')?.addEventListener('change', e => {
+    triState.vargaType = e.target.value;
+    rerender();
+  });
+
+  document.querySelector('#tri-save-btn')?.addEventListener('click', () => {
+    saveCurrentEntry();
+    triState.saveNotice = english ? 'Trisakka chart saved.' : 'တြိစက္ကဇာတာ သိမ်းပြီးပါပြီ။';
+    rerender();
+  });
+
+  document.querySelector('#tri-open-readings-btn')?.addEventListener('click', () => {
+    triState.view = 'readings';
+    rerender();
+    if (!triState.readings && !triState.readingsLoading) {
+      void loadReadings(rerender, english);
     }
+  });
+
+  document.querySelectorAll('[data-tri-gender]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const next = btn.dataset.triGender;
+      if (next === triState.gender) return;
+      triState.gender = next;
+      triState.readings = null;
+      triState.selectedReadingId = null;
+      void loadReadings(rerender, english);
+    });
+  });
+
+  document.querySelectorAll('[data-tri-cat]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      triState.selectedReadingId = Number(btn.dataset.triCat);
+      rerender();
+    });
   });
 
   document.querySelector('#tri-ebook-export-btn')?.addEventListener('click', () => {
@@ -496,44 +831,26 @@ export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false) {
     }
   });
 
-  document.querySelectorAll('[data-tri-tab]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      triState.tab = btn.dataset.triTab;
-      if (triState.tab === 'readings' && triState.result && !triState.readings && !triState.readingsLoading) {
-        triState.readingsLoading = true;
-        rerender();
-        try {
-          triState.readings = await computeFullTrisakkaReadings(triState.result, english);
-        } catch {
-          triState.readings = [];
-        } finally {
-          triState.readingsLoading = false;
-          rerender();
-        }
-      } else {
-        rerender();
-      }
-    });
-  });
-
-  document.querySelectorAll('[data-tri-varga]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      triState.varga = btn.dataset.triVarga;
-      rerender();
-    });
-  });
-
   document.querySelectorAll('[data-open-tri-saved]').forEach(btn => {
     btn.addEventListener('click', () => {
       const item = triState.saved[Number(btn.dataset.openTriSaved)];
       if (!item) return;
-      Object.assign(triState, { name: item.name, gender: item.gender || 'male', day: item.day, month: item.month, year: item.year, time: item.time, cityIndex: item.cityIndex || 0 });
-      rerender();
+      Object.assign(triState, {
+        name: item.name,
+        gender: item.gender || 'male',
+        day: item.day,
+        month: item.month,
+        year: item.year,
+        time: item.time,
+        cityIndex: item.cityIndex || 0
+      });
+      void runTrisakkaCalculation(rerender, english);
     });
   });
 
   document.querySelectorAll('[data-del-tri-saved]').forEach(btn => {
     btn.addEventListener('click', () => {
+      if (!window.confirm(english ? 'Delete this saved chart?' : 'ဒီဇာတာကို ဖျက်မှာသေချာပါသလား')) return;
       triState.saved.splice(Number(btn.dataset.delTriSaved), 1);
       persistSavedTri(triState.saved);
       rerender();
