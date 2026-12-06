@@ -1,9 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Use the gateway's canonical origin; cross-origin redirects strip Authorization.
-const previousApiOrigin = 'https://astrok-api-gateway.hermorales04.chatgpt.site';
-export const apiOrigin = import.meta.env?.VITE_ASTROK_API_ORIGIN?.replace(/\/+$/, '') || previousApiOrigin;
-export const publishableKey = 'sb_publishable_1r6_U_5D7Il7hvy686kTxw_krFY0Jtc';
+// Route directly to the Singapore project while the Sites gateway is unavailable.
+const defaultApiOrigin = 'https://fcpthokvadwbgwtrdkvi.supabase.co';
+export const apiOrigin = import.meta.env?.VITE_ASTROK_API_ORIGIN?.replace(/\/+$/, '') || defaultApiOrigin;
+export const publishableKey = 'sb_publishable_IWZuEAcaNVpHzJ6cr7A0HA_g-xWUeEl';
 const googleOAuthUrl = `${apiOrigin}/functions/v1/mobile-google-oauth`;
 const googleAttemptKey = 'astrok-google-oauth-attempt';
 const googleSecretPattern = /^[A-Za-z0-9_-]{43}$/;
@@ -44,7 +44,7 @@ export const authClient = createClient(apiOrigin, publishableKey, {
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: false,
-    storageKey: `sb-${new URL(previousApiOrigin).hostname.split('.')[0]}-auth-token`,
+    storageKey: `sb-${new URL(defaultApiOrigin).hostname.split('.')[0]}-auth-token`,
   },
 });
 
