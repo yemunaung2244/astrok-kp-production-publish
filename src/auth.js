@@ -56,6 +56,11 @@ export function appRedirectUrl() {
 export function formatAuthError(error, english = false) {
   const raw = String(error?.message || error || '').trim();
   const lower = raw.toLowerCase();
+  if (error?.status === 402 || ['exceed_cached_egress_quota', 'auth_service_unavailable'].some(code => lower.includes(code))) {
+    return english
+      ? 'Sign-in is temporarily unavailable. Please try again later.'
+      : 'လောလောဆယ် အကောင့်ဝင်လို့ မရသေးပါ။ နောက်မှ ထပ်စမ်းပေးပါ။';
+  }
   if (lower.includes('invalid login credentials')) {
     return english ? 'Invalid email or password.' : 'Email သို့မဟုတ် စကားဝှက် မမှန်ပါ။';
   }
@@ -106,6 +111,13 @@ export async function emailSignUp(email, password, displayName = '') {
 }
 
 export async function signInWithGoogle() {
+  // Check the existing Google readiness endpoint before leaving the app.
+  const ready = await resilientFetch(`${googleOAuthUrl}/web-exchange`, {
+    cache: 'no-store',
+    signal: AbortSignal.timeout(8000),
+  }).catch(() => null);
+  if (!ready?.ok) throw new Error('AUTH_SERVICE_UNAVAILABLE');
+
   const verifier = base64Url(window.crypto.getRandomValues(new Uint8Array(32)));
   const nonce = base64Url(window.crypto.getRandomValues(new Uint8Array(32)));
   const state = `web.${base64Url(window.crypto.getRandomValues(new Uint8Array(32)))}`;
