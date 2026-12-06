@@ -34,11 +34,6 @@ export function renderIOSFloatingTabBar(screen, english) {
       icon: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>'
     },
     {
-      id: 'ai',
-      label: 'AI',
-      icon: '<path d="M12 2l2.7 7.3L22 12l-7.3 2.7L12 22l-2.7-7.3L2 12l7.3-2.7L12 2z"/>'
-    },
-    {
       id: 'profile',
       label: t('ပရိုဖိုင်', 'Profile'),
       icon: '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>'
