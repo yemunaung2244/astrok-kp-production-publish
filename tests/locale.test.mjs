@@ -6,7 +6,7 @@ import { renderKPChart, renderKPOverlayChart } from '../src/chart-renderers.js';
 
 const questions=JSON.parse(readFileSync(new URL('../public/horary_questions.bilingual.json',import.meta.url),'utf8'));
 test('every horary question and group has English text',()=>{
-  assert.equal(questions.length,259);
+  assert.equal(questions.length,260);
   for(const row of questions){
     assert.ok(row.titleMm && row.titleEn && row.groupMm && row.groupEn);
     assert.doesNotMatch(row.titleEn+row.groupEn,/[\u1000-\u109f\uAA60-\uAA7f]/);
