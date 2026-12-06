@@ -1,7 +1,8 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Route directly to the Singapore project while the Sites gateway is unavailable.
-const defaultApiOrigin = 'https://fcpthokvadwbgwtrdkvi.supabase.co';
+// Use the published gateway so auth and Supabase requests share the production origin.
+const defaultApiOrigin = 'https://astrok-pro-auth-gateway.pages.dev';
+const authStorageProjectRef = 'fcpthokvadwbgwtrdkvi';
 export const apiOrigin = import.meta.env?.VITE_ASTROK_API_ORIGIN?.replace(/\/+$/, '') || defaultApiOrigin;
 export const publishableKey = 'sb_publishable_IWZuEAcaNVpHzJ6cr7A0HA_g-xWUeEl';
 const googleOAuthUrl = `${apiOrigin}/functions/v1/mobile-google-oauth`;
@@ -44,7 +45,7 @@ export const authClient = createClient(apiOrigin, publishableKey, {
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: false,
-    storageKey: `sb-${new URL(defaultApiOrigin).hostname.split('.')[0]}-auth-token`,
+    storageKey: `sb-${authStorageProjectRef}-auth-token`,
   },
 });
 
