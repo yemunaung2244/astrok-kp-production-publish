@@ -1,6 +1,7 @@
 import { escHtml, toMyDigits } from './script-loader.js';
 import { getSavedProfileName, getSavedProfilePhoto } from './profile.js';
 import { getUnreadNotificationCount } from './notifications.js';
+import { isPlayStoreBuild } from './play-mode.js';
 
 export const HOME_SYSTEMS = [
   { id: 'entry', img: 'KPGoldCardV2.jpg', titleMm: 'KP စနစ်', titleEn: 'KP System', bottomPad: 6 },
@@ -28,11 +29,11 @@ export function renderIOSFloatingTabBar(screen, english) {
       label: t('မူလ', 'Home'),
       icon: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>'
     },
-    {
+    ...(isPlayStoreBuild ? [] : [{
       id: 'plans',
       label: t('ငွေဖြည့်ရန်', 'Top Up'),
       icon: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>'
-    },
+    }]),
     {
       id: 'profile',
       label: t('ပရိုဖိုင်', 'Profile'),
@@ -58,7 +59,7 @@ export function renderIOSFloatingTabBar(screen, english) {
 }
 
 const CHANNEL_URL = `https://${'t.me'}/${'sayahtunlinnAstroK718'}`;
-let channelInviteOpen = typeof sessionStorage !== 'undefined' ? !sessionStorage.getItem('astrok.web.channelInviteShown') : false;
+let channelInviteOpen = !isPlayStoreBuild && typeof sessionStorage !== 'undefined' ? !sessionStorage.getItem('astrok.web.channelInviteShown') : false;
 
 export function renderHomeScreen({ english, user, wallet, base }) {
   const t = (mm, en) => (english ? en : mm);
@@ -85,10 +86,10 @@ export function renderHomeScreen({ english, user, wallet, base }) {
           </div>
 
           <div class="ios-top-right-pills">
-            <button type="button" class="ios-kyat-capsule" data-entry-tab="wallet">
+            ${isPlayStoreBuild ? '' : `<button type="button" class="ios-kyat-capsule" data-entry-tab="wallet">
               <span class="ios-kyat-icon" aria-hidden="true">💵</span>
               <strong>${escHtml(compactKyat(kyat, english))}</strong>
-            </button>
+            </button>`}
             <button type="button" class="ios-bell-circle" data-entry-tab="notifications" aria-label="${t('အသိပေးချက်များ', 'Notifications')}" title="${t('အသိပေးချက်များ', 'Notifications')}">
               <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6v-5a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg>
               ${unread > 0 ? `<span class="ios-bell-badge">${unread > 99 ? '99+' : unread}</span>` : ''}

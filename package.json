@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "vite build",
+    "build:play": "VITE_PLAY_STORE_BUILD=1 vite build",
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {

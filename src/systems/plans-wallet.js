@@ -1,6 +1,7 @@
 import { authClient, apiOrigin, publishableKey } from '../auth.js';
 import { loadJson, escHtml, toMyDigits } from './script-loader.js';
 import { createTelegramTopUpUrl, createTelegramBankVaultUrl, createTelegramTrialUrl, fetchMobileTrialStatus } from './telegram.js';
+import { isPlayStoreBuild } from './play-mode.js';
 
 const DEVICE_TRIAL_KEY = 'astrok_device_trial_claimed_v1';
 
@@ -62,7 +63,7 @@ function renderBankVault(english, wallet) {
     <p>${active
       ? 'ဂုဏ်ယူပါတယ်။သင်ဟာ လောကီပညာဘဏ်တိုက်တစ်ခုကို လက်ဝယ်ပိုင်ဆိုင်ထားပါပြီ။'
       : t('ဗေဒင်စနစ်အားလုံးအတွက် Premium အသုံးပြုခွင့်','Premium access across all astrology systems.')}</p>
-    ${wallet?.bankVaultLifetime && active ? '' : `<p>${t('တစ်သက်တာ','Lifetime')} · ${fmtPrice(1500000,english)}</p>
+    ${wallet?.bankVaultLifetime && active ? '' : isPlayStoreBuild ? `<p class="ios-muted-note">${t('သင့် AstroK Pro အကောင့်ဖြင့် ဝင်ရောက်ပါက ဝယ်ယူထားသော Plan များ အလိုအလျောက် ပွင့်လာပါမည်။','Sign in with your AstroK Pro account to sync your active plans.')}</p>` : `<p>${t('တစ်သက်တာ','Lifetime')} · ${fmtPrice(1500000,english)}</p>
       <button type="button" class="ios-violet-action-btn" data-vault-checkout data-english="${english}">
         ${active ? t('Telegram ဖြင့် တစ်သက်တာသို့ ပြောင်းရန်','Upgrade to Lifetime through Telegram') : t('Telegram ဖြင့် ဘဏ်တိုက်ဖွင့်ရန်','Activate Bank Vault through Telegram')}
       </button><p data-vault-status role="status"></p>`}
@@ -96,7 +97,7 @@ export function renderMultiSystemPlans(english, wallet, { hideTopActions = false
   const systems = plansState.data?.systems || [];
   const activeSys = systems.find(s => s.id === plansState.selectedSystem) || systems[0];
 
-  const topActions = renderBankVault(english, wallet) + (hideTopActions ? '' : `
+  const topActions = renderBankVault(english, wallet) + ((hideTopActions || isPlayStoreBuild) ? '' : `
     <div class="ios-topup-actions">
       <button type="button" data-open-tg-topup class="ios-violet-action-btn" style="border:none;cursor:pointer;width:100%">
         <span>💳 ${t('ငွေဖြည့်ရန်', 'Top Up')}</span>
