@@ -3,7 +3,35 @@ import { encode, readLicense } from './license.js';
 
 const storageKey = 'astrok.offline.licenses.v1';
 const installationKey = 'astrok.offline.installation.v1';
-const activationUrl = 'https://astrok-telegram-sales-bot.astrok-pro-mobile.workers.dev/activate';
+const activationUrls = [
+  'https://astrok-pro-auth-gateway.pages.dev/activate',
+  'https://astrok-telegram-sales-bot.astrok-pro-mobile.workers.dev/activate',
+];
+const activationErrors = new Set(['INVALID_CODE', 'ALREADY_CLAIMED', 'EXPIRED']);
+
+async function activateCode(code, device) {
+  for (const url of activationUrls) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, device }),
+        redirect: 'error',
+        signal: controller.signal,
+      });
+      const result = await response.json();
+      if (response.ok && typeof result.token === 'string') return result;
+      if (activationErrors.has(result.error)) return result;
+    } catch {
+      // A failed route can be retried against the same activation records.
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+  throw new Error('NETWORK_REQUIRED');
+}
 let licenses = [];
 
 async function installation() {
@@ -65,19 +93,8 @@ export async function verifyKPKey(rawKey) {
   if (code.startsWith('AKO1.')) throw new Error('LEGACY_KEY');
   if (!/^AKR1-[A-Za-z0-9_-]{32}$/.test(code)) throw new Error('INVALID_CODE');
   const device = await installation();
-  let response;
-  try {
-    response = await fetch(activationUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ code, device }),
-      signal: AbortSignal.timeout(12000),
-    });
-  } catch {
-    throw new Error('NETWORK_REQUIRED');
-  }
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || 'NETWORK_REQUIRED');
+  const result = await activateCode(code, device);
+  if (result.error) throw new Error(result.error);
   const token = result.token;
   const license = await readForInstallation(token, device);
   if (license.device !== device) throw new Error('INVALID_CODE');

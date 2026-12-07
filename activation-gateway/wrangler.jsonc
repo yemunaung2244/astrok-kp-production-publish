@@ -1,0 +1,8 @@
+{
+  "name": "astrok-pro-auth-gateway",
+  "compatibility_date": "2026-11-13",
+  "pages_build_output_dir": "public",
+  "services": [
+    { "binding": "ACTIVATION", "service": "astrok-telegram-sales-bot" }
+  ]
+}
