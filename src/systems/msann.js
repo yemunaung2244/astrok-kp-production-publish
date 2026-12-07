@@ -1,3 +1,6 @@
+import { offlineEdition } from '../offline/ui.js';
+import { currentWallet } from '../kp-access.js';
+import { hasSystemPremiumAccess } from './plans-wallet.js';
 import { loadClassicScript, escHtml as e } from './script-loader.js';
 import { renderSystemPlansOnly, bindMultiSystemPlans } from './plans-wallet.js';
 import { authClient } from '../auth.js';
@@ -349,6 +352,12 @@ const paidFeatures = {
 const pendingCharges = new Map();
 
 async function authorizeCalculation(form, request) {
+  if (offlineEdition) {
+    if (!hasSystemPremiumAccess(currentWallet(), 'myanmar')) {
+      throw new Error(tr('တွက်ချက်ရန် မြန်မာ့ရိုးရာ Premium Key ဖြည့်ပါ။','Enter a Myanmar Premium Key to calculate.'));
+    }
+    return true;
+  }
   const [feature,amount] = paidFeatures[form];
   const {data:{session}} = await authClient.auth.getSession();
   if (!session?.user?.id || session.user.id !== visibleOwner) throw new Error(tr('တွက်ချက်ရန် အကောင့်ဝင်ပါ။','Sign in to calculate.'));

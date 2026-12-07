@@ -215,8 +215,8 @@ function requestReading() {
   if (shuffling || drawn.length !== limits[mode] || ((mode === 'question' || mode === 'yatra') && !question.value.trim())) return;
   const id = ++requestId;
   retry.hidden = true;
-  if (calendarPeriod) {
-    const reading = offlineReading(mode, drawn, '');
+  if (calendarPeriod || new URLSearchParams(location.search).get('offline') === '1') {
+    const reading = offlineReading(mode, drawn, calendarPeriod ? '' : question.value.trim());
     window.finishTarotReading(id, reading || 'အဟော မရသေးပါ။', Boolean(reading));
     return;
   }

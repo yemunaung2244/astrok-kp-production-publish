@@ -1,9 +1,39 @@
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: './',
-  plugins: [{
+  resolve: {
+    alias: mode === 'offline' ? [
+      { find: /^\.\.?\/auth\.js$/, replacement: fileURLToPath(new URL('./src/offline/no-account.js', import.meta.url)) },
+      { find: /^\.\.?\/kp-access\.js$/, replacement: fileURLToPath(new URL('./src/offline/access.js', import.meta.url)) },
+    ] : [],
+  },
+  plugins: [
+  ...(mode === 'offline' ? [{
+    name: 'offline-cache',
+    apply: 'build',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!id.endsWith('/src/style.css')) return;
+      return code.replace(/^@import[^\n]*fonts\.googleapis\.com[^\n]*;\n/m, '');
+    },
+    closeBundle() {
+      for (const folder of ['book-covers', 'sarodaya']) rmSync(`dist/${folder}`, { recursive: true, force: true });
+      const files = readdirSync('dist', { recursive: true, withFileTypes: true })
+        .filter(entry => entry.isFile() && !['sw.js', '.nojekyll'].includes(entry.name))
+        .map(entry => `${entry.parentPath.slice(4)}/${entry.name}`.replace(/^\//, ''))
+        .sort();
+      const hash = createHash('sha256');
+      for (const file of files) hash.update(file).update(readFileSync(`dist/${file}`));
+      const template = readFileSync('src/offline/sw.js', 'utf8');
+      writeFileSync('dist/sw.js', template
+        .replace('__CACHE_VERSION__', hash.digest('hex').slice(0, 24))
+        .replace('__ASSET_LIST__', JSON.stringify(files)));
+    }
+  }] : []), {
     name: 'pdfjs-reader-assets',
     apply: 'build',
     generateBundle() {
@@ -19,4 +49,4 @@ export default defineConfig({
       }
     }
   }]
-});
+}));

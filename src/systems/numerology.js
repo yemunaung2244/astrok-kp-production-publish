@@ -1,3 +1,4 @@
+import { offlineEdition } from '../offline/ui.js';
 import { authClient, apiOrigin, publishableKey } from '../auth.js';
 import { loadJson, escHtml, toMyDigits } from './script-loader.js';
 import { renderSystemPlansOnly, bindMultiSystemPlans } from './plans-wallet.js';
@@ -513,6 +514,12 @@ export function bindNumerologyScreen(rerender, onRefreshWallet, wallet) {
     numState.loading = true;
     rerender();
     try {
+      if (offlineEdition && !hasNumerologyPremium(wallet)) {
+        numState.needsPlan = true;
+        numState.error = 'တွက်ချက်ရန် Numerology Premium Key ဖြည့်ပါ။';
+        return;
+      }
+      if (!offlineEdition) {
       const { data: { session } } = await authClient.auth.getSession();
       if (!session?.access_token) {
         numState.needsLogin = true;
@@ -551,6 +558,8 @@ export function bindNumerologyScreen(rerender, onRefreshWallet, wallet) {
           return;
         }
         if (onRefreshWallet) await onRefreshWallet();
+      }
+
       }
 
       if (!numState.data) {

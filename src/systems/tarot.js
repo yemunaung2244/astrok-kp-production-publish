@@ -1,3 +1,4 @@
+import { offlineEdition } from '../offline/ui.js';
 import { authClient, apiOrigin, publishableKey } from '../auth.js';
 import { escHtml } from './script-loader.js';
 import { renderSystemPlansOnly, bindMultiSystemPlans } from './plans-wallet.js';
@@ -11,7 +12,7 @@ function ensureTarotBridge() {
   bridgeBound = true;
   window.addEventListener('message', async event => {
     const data = event?.data;
-    if (!data || data.type !== 'astrok-tarot-reading') return;
+    if (!data || data.type !== 'astrok-tarot-reading' || event.source !== document.querySelector('#tarot-iframe')?.contentWindow) return;
     const target = event.source;
     const { id, payload } = data;
     try {
@@ -59,7 +60,7 @@ export function renderTarotScreen(appHeader, english, base, wallet) {
     <main class="ak-tarot-wrap">
       <iframe
         id="tarot-iframe"
-        src="${escHtml(base)}tarot/index.html"
+        src="${escHtml(base)}tarot/index.html${offlineEdition ? '?offline=1' : ''}"
         title="${t('AstroK Pro တားရော့', 'AstroK Pro Tarot')}"
         class="ak-tarot-frame"
       ></iframe>

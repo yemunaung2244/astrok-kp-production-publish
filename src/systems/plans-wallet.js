@@ -1,3 +1,4 @@
+import { offlineEdition } from '../offline/ui.js';
 import { authClient, apiOrigin, publishableKey } from '../auth.js';
 import { loadJson, escHtml, toMyDigits } from './script-loader.js';
 import { createTelegramTopUpUrl, createTelegramBankVaultUrl, createTelegramTrialUrl, fetchMobileTrialStatus } from './telegram.js';
@@ -165,6 +166,7 @@ export function renderMultiSystemPlans(english, wallet, { hideTopActions = false
 }
 
 export function renderSystemPlansOnly(systemId, english, wallet) {
+  if (offlineEdition) return `<button type="button" class="ios-key-activate-btn" data-entry-tab="key">${english ? 'Enter Plan Key' : 'Plan Key ဖြည့်ရန်'}</button>`;
   const t = (mm, en) => (english ? en : mm);
   if (plansState.loading) {
     return `<div class="chart-pending">${t('Plan စာရင်း ဖတ်နေပါသည်…', 'Loading plans…')}</div>`;

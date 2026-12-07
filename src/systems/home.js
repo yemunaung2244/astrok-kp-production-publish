@@ -1,3 +1,4 @@
+import { offlineEdition } from '../offline/ui.js';
 import { escHtml, toMyDigits } from './script-loader.js';
 import { getSavedProfileName, getSavedProfilePhoto } from './profile.js';
 import { getUnreadNotificationCount } from './notifications.js';
@@ -31,12 +32,12 @@ export function renderIOSFloatingTabBar(screen, english) {
     },
     ...(isPlayStoreBuild ? [] : [{
       id: 'plans',
-      label: t('ငွေဖြည့်ရန်', 'Top Up'),
+      label: offlineEdition ? t('အစီအစဉ်','Plans') : t('ငွေဖြည့်ရန်', 'Top Up'),
       icon: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>'
     }]),
     {
-      id: 'profile',
-      label: t('ပရိုဖိုင်', 'Profile'),
+      id: offlineEdition ? 'key' : 'profile',
+      label: offlineEdition ? t('Key ဖြည့်ရန်','Enter Key') : t('ပရိုဖိုင်', 'Profile'),
       icon: '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>'
     }
   ];
@@ -59,7 +60,7 @@ export function renderIOSFloatingTabBar(screen, english) {
 }
 
 const CHANNEL_URL = `https://${'t.me'}/${'sayahtunlinnAstroK718'}`;
-let channelInviteOpen = !isPlayStoreBuild && typeof sessionStorage !== 'undefined' ? !sessionStorage.getItem('astrok.web.channelInviteShown') : false;
+let channelInviteOpen = !offlineEdition && !isPlayStoreBuild && typeof sessionStorage !== 'undefined' ? !sessionStorage.getItem('astrok.web.channelInviteShown') : false;
 
 export function renderHomeScreen({ english, user, wallet, base }) {
   const t = (mm, en) => (english ? en : mm);
@@ -85,7 +86,7 @@ export function renderHomeScreen({ english, user, wallet, base }) {
             </button>
           </div>
 
-          <div class="ios-top-right-pills">
+${offlineEdition ? `<button type="button" class="ios-kyat-capsule" data-entry-tab="key">Key</button>` : `          <div class="ios-top-right-pills">
             ${isPlayStoreBuild ? '' : `<button type="button" class="ios-kyat-capsule" data-entry-tab="wallet">
               <span class="ios-kyat-icon" aria-hidden="true">💵</span>
               <strong>${escHtml(compactKyat(kyat, english))}</strong>
@@ -95,9 +96,10 @@ export function renderHomeScreen({ english, user, wallet, base }) {
               ${unread > 0 ? `<span class="ios-bell-badge">${unread > 99 ? '99+' : unread}</span>` : ''}
             </button>
           </div>
+`}
         </div>
 
-        <section class="ios-profile-hero" data-entry-tab="profile" role="button" tabindex="0">
+${offlineEdition ? '' : `        <section class="ios-profile-hero" data-entry-tab="profile" role="button" tabindex="0">
           <div class="ios-avatar-wrap">
             <div class="ios-avatar-circle">${photo ? `<img src="${escHtml(photo)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : escHtml(initial)}</div>
             <span class="ios-camera-badge" aria-hidden="true">
@@ -113,7 +115,7 @@ export function renderHomeScreen({ english, user, wallet, base }) {
               ${hasVault ? `<span class="ios-vault-pill">${t('ဘဏ်တိုက်', 'Bank Vault')}</span>` : ''}
             </div>
           </div>
-        </section>
+        </section>`}
 
         <h1 class="ios-section-heading">${t('ဗေဒင်စနစ်များ', 'Astrology Systems')}</h1>
 
