@@ -8,16 +8,17 @@ export const apiOrigin = import.meta.env?.VITE_ASTROK_API_ORIGIN?.replace(/\/+$/
 const fallbackOrigins = Array.from(new Set([apiOrigin, directApiOrigin, gatewayApiOrigin]));
 let activeApiOrigin = apiOrigin;
 export const publishableKey = 'sb_publishable_IWZuEAcaNVpHzJ6cr7A0HA_g-xWUeEl';
-const googleOAuthUrl = `${apiOrigin}/functions/v1/mobile-google-oauth`;
+const googleOAuthPath = '/functions/v1/mobile-google-oauth';
+const googleOAuthUrl = `${gatewayApiOrigin}${googleOAuthPath}`;
 const googleAttemptKey = 'astrok-google-oauth-attempt';
 const googleSecretPattern = /^[A-Za-z0-9_-]{43}$/;
 
-export async function resilientFetch(input, init = {}) {
+export async function resilientFetch(input, init = {}, preferredOrigin) {
   if (typeof fetch !== 'function') return fetch(input, init);
   const rawUrl = typeof input === 'string' ? input : (input instanceof URL ? input.href : (input?.url || ''));
   const matchedOrigin = fallbackOrigins.find(origin => rawUrl.startsWith(origin));
   const candidates = matchedOrigin
-    ? Array.from(new Set([activeApiOrigin, ...fallbackOrigins]))
+    ? Array.from(new Set([preferredOrigin ?? activeApiOrigin, activeApiOrigin, ...fallbackOrigins]))
     : [null];
   let lastErr = null;
   for (let i = 0; i < candidates.length; i++) {
@@ -29,7 +30,8 @@ export async function resilientFetch(input, init = {}) {
     const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
     try {
       const res = await fetch(targetInput, controller ? { ...init, signal: controller.signal } : init);
-      if ((res.status === 502 || res.status === 503 || res.status === 504) && i + 1 < candidates.length) {
+      const gatewayBlocked = res.status === 403 && targetOrigin === preferredOrigin;
+      if ((gatewayBlocked || res.status === 502 || res.status === 503 || res.status === 504) && i + 1 < candidates.length) {
         lastErr = new Error(`GATEWAY_HTTP_${res.status}`);
         continue;
       }
@@ -123,8 +125,7 @@ export async function signInWithGoogle() {
   // Check the existing Google readiness endpoint before leaving the app.
   const ready = await resilientFetch(`${googleOAuthUrl}/web-exchange`, {
     cache: 'no-store',
-    signal: AbortSignal.timeout(8000),
-  }).catch(() => null);
+  }, gatewayApiOrigin).catch(() => null);
   if (!ready?.ok) throw new Error('AUTH_SERVICE_UNAVAILABLE');
 
   const verifier = base64Url(window.crypto.getRandomValues(new Uint8Array(32)));
@@ -141,7 +142,9 @@ export async function signInWithGoogle() {
     nonce: nonceHash,
   });
   window.sessionStorage.setItem(googleAttemptKey, JSON.stringify({ state, verifier, nonce }));
-  window.location.assign(`${googleOAuthUrl}/web-start?${params}`);
+  const readyOrigin = new URL(ready.url).origin;
+  if (!fallbackOrigins.includes(readyOrigin)) throw new Error('AUTH_SERVICE_UNAVAILABLE');
+  window.location.assign(`${readyOrigin}${googleOAuthPath}/web-start?${params}`);
 }
 
 function base64Url(bytes) {
@@ -169,7 +172,7 @@ async function completeGoogleCallback(params) {
       headers: { apikey: publishableKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({ code, verifier: attempt.verifier, nonce: attempt.nonce }),
       redirect: 'error',
-    });
+    }, gatewayApiOrigin);
     if (!response.ok) throw new Error('Google code exchange failed');
     const { access_token, refresh_token } = await response.json();
     if (typeof access_token !== 'string' || !access_token ||
