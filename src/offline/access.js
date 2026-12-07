@@ -43,8 +43,8 @@ async function installation() {
   return encode(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret)));
 }
 
-async function readForInstallation(token, device) {
-  const license = await readLicense(publicKey, token);
+async function readForInstallation(token, device, options) {
+  const license = await readLicense(publicKey, token, Date.now(), options);
   if (license.device && license.device !== device) throw new Error('INVALID_CODE');
   return license;
 }
@@ -62,7 +62,7 @@ function storedKeys() {
 export function currentWallet() {
   const planEntitlements = licenses.filter(active);
   const vault = planEntitlements.some(item => item.system === 'vault');
-  return { planEntitlements, bankVault: vault, bankVaultLifetime: vault };
+  return { planEntitlements, purchasedPlans: licenses, bankVault: vault, bankVaultLifetime: vault };
 }
 
 export function currentKPPlan() {
@@ -83,8 +83,13 @@ export function clearKPAccess() {
 export async function restoreKPAccess() {
   const keys = storedKeys();
   const device = keys.length ? await installation() : null;
-  const results = await Promise.allSettled(keys.map(token => readForInstallation(token, device)));
-  licenses = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
+  const results = await Promise.allSettled(keys.map(token => readForInstallation(token, device, { allowExpired: true })));
+  const current = storedKeys();
+  if (current.length !== keys.length || current.some((token, index) => token !== keys[index])) {
+    return restoreKPAccess();
+  }
+  const verified = results.flatMap(result => result.status === 'fulfilled' ? [result.value] : []);
+  licenses = [...new Map(verified.map(license => [license.id, license])).values()];
   return hasKPAccess();
 }
 
