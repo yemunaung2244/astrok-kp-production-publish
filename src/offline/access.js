@@ -3,6 +3,7 @@ import { encode, readLicense } from './license.js';
 
 const storageKey = 'astrok.offline.licenses.v1';
 const installationKey = 'astrok.offline.installation.v1';
+const redeemedPrefix = 'astrok.offline.redeemed.v1.';
 const activationUrls = [
   'https://astrok-pro-auth-gateway.pages.dev/activate',
   'https://astrok-telegram-sales-bot.astrok-pro-mobile.workers.dev/activate',
@@ -34,13 +35,25 @@ async function activateCode(code, device) {
 }
 let licenses = [];
 
+async function digestText(value) {
+  return encode(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
+}
+
+function markRedeemed(marker) {
+  try {
+    localStorage.setItem(marker, '1');
+  } catch {
+    // The saved, signed license still prevents reactivating the same Plan.
+  }
+}
+
 async function installation() {
   let secret = localStorage.getItem(installationKey);
   if (!secret) {
     secret = encode(crypto.getRandomValues(new Uint8Array(32)));
     localStorage.setItem(installationKey, secret);
   }
-  return encode(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret)));
+  return digestText(secret);
 }
 
 async function readForInstallation(token, device, options) {
@@ -97,14 +110,22 @@ export async function verifyKPKey(rawKey) {
   const code = rawKey.trim();
   if (code.startsWith('AKO1.')) throw new Error('LEGACY_KEY');
   if (!/^AKR1-[A-Za-z0-9_-]{32}$/.test(code)) throw new Error('INVALID_CODE');
+  const marker = redeemedPrefix + await digestText(code);
+  if (localStorage.getItem(marker)) throw new Error('ALREADY_CLAIMED');
+
   const device = await installation();
   const result = await activateCode(code, device);
   if (result.error) throw new Error(result.error);
   const token = result.token;
   const license = await readForInstallation(token, device);
   if (license.device !== device) throw new Error('INVALID_CODE');
-  const keys = storedKeys();
-  if (!keys.includes(token)) localStorage.setItem(storageKey, JSON.stringify([...keys, token]));
-  if (!licenses.some(item => item.id === license.id)) licenses.push(license);
+  if (storedKeys().length && !licenses.some(item => item.id === license.id)) await restoreKPAccess();
+  if (licenses.some(item => item.id === license.id)) {
+    markRedeemed(marker);
+    throw new Error('ALREADY_CLAIMED');
+  }
+  localStorage.setItem(storageKey, JSON.stringify([...storedKeys(), token]));
+  markRedeemed(marker);
+  licenses.push(license);
   return license;
 }
