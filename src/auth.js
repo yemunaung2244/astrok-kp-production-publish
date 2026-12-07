@@ -1,9 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Use the published gateway so auth and Supabase requests share the production origin.
-const defaultApiOrigin = 'https://astrok-pro-auth-gateway.pages.dev';
+// Prefer direct Singapore Supabase (VPN-free in Myanmar & CORS-safe for Android WebView), with Cloudflare Pages gateway failover.
+const directApiOrigin = 'https://fcpthokvadwbgwtrdkvi.supabase.co';
+const gatewayApiOrigin = 'https://astrok-pro-auth-gateway.pages.dev';
 const authStorageProjectRef = 'fcpthokvadwbgwtrdkvi';
-export const apiOrigin = import.meta.env?.VITE_ASTROK_API_ORIGIN?.replace(/\/+$/, '') || defaultApiOrigin;
+export const apiOrigin = import.meta.env?.VITE_ASTROK_API_ORIGIN?.replace(/\/+$/, '') || directApiOrigin;
+const fallbackOrigins = Array.from(new Set([apiOrigin, directApiOrigin, gatewayApiOrigin]));
+let activeApiOrigin = apiOrigin;
 export const publishableKey = 'sb_publishable_IWZuEAcaNVpHzJ6cr7A0HA_g-xWUeEl';
 const googleOAuthUrl = `${apiOrigin}/functions/v1/mobile-google-oauth`;
 const googleAttemptKey = 'astrok-google-oauth-attempt';
@@ -11,24 +14,29 @@ const googleSecretPattern = /^[A-Za-z0-9_-]{43}$/;
 
 export async function resilientFetch(input, init = {}) {
   if (typeof fetch !== 'function') return fetch(input, init);
-  const maxAttempts = 2;
+  const rawUrl = typeof input === 'string' ? input : (input instanceof URL ? input.href : (input?.url || ''));
+  const matchedOrigin = fallbackOrigins.find(origin => rawUrl.startsWith(origin));
+  const candidates = matchedOrigin
+    ? Array.from(new Set([activeApiOrigin, ...fallbackOrigins]))
+    : [null];
   let lastErr = null;
-  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+  for (let i = 0; i < candidates.length; i++) {
+    const targetOrigin = candidates[i];
+    const targetInput = (targetOrigin && matchedOrigin)
+      ? rawUrl.replace(matchedOrigin, targetOrigin)
+      : input;
     const controller = typeof AbortController !== 'undefined' && !init?.signal ? new AbortController() : null;
-    const timer = controller ? setTimeout(() => controller.abort(), 18000) : null;
+    const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
     try {
-      const res = await fetch(input, controller ? { ...init, signal: controller.signal } : init);
-      if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt + 1 < maxAttempts) {
+      const res = await fetch(targetInput, controller ? { ...init, signal: controller.signal } : init);
+      if ((res.status === 502 || res.status === 503 || res.status === 504) && i + 1 < candidates.length) {
         lastErr = new Error(`GATEWAY_HTTP_${res.status}`);
-        await new Promise(r => setTimeout(r, 800));
         continue;
       }
+      if (targetOrigin) activeApiOrigin = targetOrigin;
       return res;
     } catch (err) {
       lastErr = err;
-      if (attempt + 1 < maxAttempts) {
-        await new Promise(r => setTimeout(r, 800));
-      }
     } finally {
       if (timer) clearTimeout(timer);
     }
