@@ -121,6 +121,11 @@ const questionTitle=mm=>{const row=state.questions.find(q=>q.titleMm===mm||q.tit
 function icon(name){const p={back:'<path d="M15 18l-6-6 6-6"/><path d="M9 12h10"/>',lock:'<path d="M7 10V7a5 5 0 0110 0v3"/><rect x=4 y=10 width=16 height=12 rx=2.5/><circle cx="12" cy="15" r="1"/><path d="M12 16v2"/>',doc:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h6"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/>',location:'<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1116 0z"/><circle cx="12" cy="10" r="2.5"/>',chevron:'<path d="M9 18l6-6-6-6"/>',book:'<path d="M4 5a3 3 0 013-3h5v18H7a3 3 0 00-3 3zM20 5a3 3 0 00-3-3h-5v18h5a3 3 0 013 3z"/>'};return`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${p[name]||''}</svg>`;}
 function navigate(screen,push=true){if(state.screen===screen)return;state.screen=screen;if(push)history.pushState({screen},'',`#${screen}`);render();}
 function goBack(){if(history.state?.screen&&history.state.screen!=='home')history.back();else{state.screen='home';history.replaceState({screen:'home'},'','#home');render();}}
+function canApplyWebUpdate() {
+  return state.screen === 'home' && !state.unlockBusy && !state.unlockOpen &&
+    !state.ebookBusy && !state.ebookAuthorChoice;
+}
+window.__astrokCanApplyWebUpdate = canApplyWebUpdate;
 if(typeof window!=='undefined'){window.__astrokGoBack=()=>{if(state.screen!=='home'){goBack();return true;}return false;};}
 window.addEventListener('popstate',event=>{state.screen=event.state?.screen||'home';render();});
 function appHeader(subtitle='',back=true){return`<header class="ios-header">${back?`<button class="round-button" data-back>${icon('back')}</button>`:'<span></span>'}<div class="header-title"><strong><img class="header-brand-mark" src="${import.meta.env?.BASE_URL || './'}icons/astrok-pro-mark-192.png" alt="">AstroK Pro</strong>${subtitle?`<small>${safe(subtitle)}</small>`:''}</div>${offlineEdition?`<button type="button" class="account-header-button" data-entry-tab="key">Key</button>`:`<button type="button" class="account-header-button" id="account-button" aria-label="${title('အကောင့်','Account')}">${account.user?safe((account.user.email||'A').slice(0,1).toUpperCase()) :title('ဝင်ရန်','Log in')}</button>`}</header>`;}

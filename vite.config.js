@@ -23,14 +23,21 @@ export default defineConfig(({ mode }) => ({
     closeBundle() {
       for (const folder of ['book-covers', 'sarodaya']) rmSync(`dist/${folder}`, { recursive: true, force: true });
       const files = readdirSync('dist', { recursive: true, withFileTypes: true })
-        .filter(entry => entry.isFile() && !['sw.js', '.nojekyll'].includes(entry.name))
+        .filter(entry => entry.isFile() && !['sw.js', '.nojekyll', 'android-update.json'].includes(entry.name))
         .map(entry => `${entry.parentPath.slice(4)}/${entry.name}`.replace(/^\//, ''))
         .sort();
       const hash = createHash('sha256');
-      for (const file of files) hash.update(file).update(readFileSync(`dist/${file}`));
+      const entries = files.map(path => {
+        const bytes = readFileSync(`dist/${path}`);
+        const sha256 = createHash('sha256').update(bytes).digest('hex');
+        hash.update(path).update(bytes);
+        return { path, sha256, size: bytes.length };
+      });
+      const version = hash.digest('hex').slice(0, 24);
+      writeFileSync('dist/android-update.json', JSON.stringify({ schema: 1, version, files: entries }));
       const template = readFileSync('src/offline/sw.js', 'utf8');
       writeFileSync('dist/sw.js', template
-        .replace('__CACHE_VERSION__', hash.digest('hex').slice(0, 24))
+        .replace('__CACHE_VERSION__', version)
         .replace('__ASSET_LIST__', JSON.stringify(files)));
     }
   }] : []), {
