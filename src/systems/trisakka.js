@@ -1,10 +1,11 @@
+import { offlineEdition } from '../offline/ui.js';
 import { calculate, normalize, SIGN_MM, LORDS } from '../kp-core.js';
 import { renderKPChart, CHART_STYLES, CHART_THEMES } from '../chart-renderers.js';
 import { dashaTimeline } from '../kp-dasha.js';
 import { FAVORITE_CITIES, displayCity, searchCities, offsetForCity, loadCityCatalog } from '../city-catalog.js';
 import { planetLabel } from '../locale.js';
 import { loadClassicScript, escHtml } from './script-loader.js';
-import { renderSystemPlansOnly, bindMultiSystemPlans } from './plans-wallet.js';
+import { renderSystemPlansOnly, bindMultiSystemPlans, hasSystemPremiumAccess } from './plans-wallet.js';
 import { trisakkaVargaLongitude, calculateTrisakkaFullBala, renderTrisakkaBalaPanel } from './trisakka-bala.js';
 
 const TRI_SAVED_KEY = 'astrok.web.trisakka.saved.v1';
@@ -687,7 +688,14 @@ export function renderTrisakkaScreen(appHeader, english, wallet) {
   if (triState.view === 'city') return renderCityPickerView(english);
   if (triState.view === 'saved') return renderSavedView(english);
   if (triState.view === 'result' && triState.result) return renderResultView(english);
-  if (triState.view === 'readings' && triState.result) return renderReadingsView(english);
+  if (triState.view === 'readings' && triState.result) {
+    if (offlineEdition && !hasSystemPremiumAccess(wallet, 'trisakka')) {
+      const label = english ? 'Enter a Trisakka Premium Key to view readings.' : 'ဟောစာတမ်းကြည့်ရန် တြိစက္က Premium Key ဖြည့်ပါ။';
+      return `<main class="entry-content"><p>${label}</p>${renderSystemPlansOnly('trisakka', english, wallet)}
+        <button type="button" data-tri-nav="result">${english ? 'Back to chart' : 'ဇာတာသို့ ပြန်သွားရန်'}</button></main>`;
+    }
+    return renderReadingsView(english);
+  }
   return renderEntryView(english, wallet);
 }
 
@@ -797,7 +805,12 @@ async function loadReadings(rerender, english) {
   }
 }
 
-export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false) {
+export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false, wallet) {
+  if (offlineEdition && triState.view === 'readings' &&
+      hasSystemPremiumAccess(wallet, 'trisakka') && !triState.readings && !triState.readingsLoading) {
+    void loadReadings(rerender, english);
+    return;
+  }
   document.querySelectorAll('[data-tri-entry]').forEach(btn => {
     btn.addEventListener('click', () => {
       triState.entryTab = btn.dataset.triEntry;
@@ -933,6 +946,7 @@ export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false) {
 
   document.querySelector('#tri-open-readings-btn')?.addEventListener('click', () => {
     goView('readings', rerender);
+    if (offlineEdition && !hasSystemPremiumAccess(wallet, 'trisakka')) return;
     if (!triState.readings && !triState.readingsLoading) {
       void loadReadings(rerender, english);
     }
