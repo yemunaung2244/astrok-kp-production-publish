@@ -72,6 +72,10 @@ export function refreshPurchasedPlans(english, wallet) {
 }
 
 const activationErrors = {
+  UPDATE_REQUIRED: [
+    'ဒီ Key အတွက် app ကို Home ပြန်သွားပြီး အပ်ဒိတ်ယူပါ။ Web မှာ စာမျက်နှာကို Refresh လုပ်ပါ။',
+    'Return to Home to update the app, or refresh the Web page, before entering this key.',
+  ],
   ALREADY_CLAIMED: [
     'ဒီ Key ကို အသုံးပြုပြီးသားဖြစ်လို့ ထပ်မံထည့်သွင်းလို့ မရပါ။',
     'This key has already been used and cannot be entered again.',
@@ -103,7 +107,8 @@ export function renderOfflineKeyResult(english, { license, error }) {
     'Once unlocked, your plan works offline on this device without a VPN.');
   const connection = t('Key ပထမဆုံးဖွင့်ဖို့ အင်တာနက်လိုပါတယ်။ Server ဆီ ချိတ်မရသေးရင် VPN နဲ့ ထပ်စမ်းနိုင်ပါတယ်။',
     'First activation needs an internet connection. If the server is still unreachable, you can retry with a VPN.');
-  const plan = success && [choose(english, names[license.system] ?? ['Plan', 'Plan']), license.plan === 'premium' ? 'Premium' : 'Standard'].join(' ');
+  const plans = success ? (Array.isArray(license) ? license : [license]).map(item =>
+    [choose(english, names[item.system] ?? ['Plan', 'Plan']), item.plan === 'premium' ? 'Premium' : 'Standard'].join(' ')) : [];
   const failure = choose(english, activationErrors[error] ?? [
     'Bot ပို့ထားတဲ့ Key ကို အပြည့်အစုံ ကူးထည့်ပြီး ထပ်စမ်းပါ။',
     'Paste the complete key from the bot and try again.',
@@ -112,8 +117,10 @@ export function renderOfflineKeyResult(english, { license, error }) {
     <div class="key-result-icon" aria-hidden="true">${success ? '✓' : '!'}</div>
     <h2 id="key-result-title">${heading}</h2>
     <div id="key-result-description">
-      ${success ? `<p><strong>${escapeHtml(plan)}</strong> ${t('ပွင့်သွားပါပြီ။', 'is unlocked.')}</p>`
-        : `<p>${failure}</p><p>${alreadyUsed ? newKey : connection}</p>`}
+      ${success ? (plans.length > 1
+        ? `<p>${t('အောက်ပါ Plan များ ပွင့်သွားပါပြီ။', 'These plans are unlocked.')}</p><ul>${plans.map(plan => `<li>${escapeHtml(plan)}</li>`).join('')}</ul>`
+        : `<p><strong>${escapeHtml(plans[0])}</strong> ${t('ပွင့်သွားပါပြီ။', 'is unlocked.')}</p>`)
+        : `<p>${failure}</p>${error === 'UPDATE_REQUIRED' ? '' : `<p>${alreadyUsed ? newKey : connection}</p>`}`}
       ${alreadyUsed ? '' : `<p>${offline}</p>`}
     </div>
     <form method="dialog"><button type="submit" class="key-submit" autofocus>${t('နားလည်ပါပြီ', 'OK')}</button></form>

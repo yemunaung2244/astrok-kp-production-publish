@@ -8,7 +8,7 @@ const activationUrls = [
   'https://astrok-pro-auth-gateway.pages.dev/activate',
   'https://astrok-telegram-sales-bot.astrok-pro-mobile.workers.dev/activate',
 ];
-const activationErrors = new Set(['INVALID_CODE', 'ALREADY_CLAIMED', 'EXPIRED']);
+const activationErrors = new Set(['INVALID_CODE', 'ALREADY_CLAIMED', 'EXPIRED', 'UPDATE_REQUIRED']);
 
 async function activateCode(code, device) {
   for (const url of activationUrls) {
@@ -18,12 +18,12 @@ async function activateCode(code, device) {
       const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, device }),
+        body: JSON.stringify({ code, device, bundleVersion: 1 }),
         redirect: 'error',
         signal: controller.signal,
       });
       const result = await response.json();
-      if (response.ok && typeof result.token === 'string') return result;
+      if (response.ok && (typeof result.token === 'string' || Array.isArray(result.tokens))) return result;
       if (activationErrors.has(result.error)) return result;
     } catch {
       // A failed route can be retried against the same activation records.
@@ -116,16 +116,23 @@ export async function verifyKPKey(rawKey) {
   const device = await installation();
   const result = await activateCode(code, device);
   if (result.error) throw new Error(result.error);
-  const token = result.token;
-  const license = await readForInstallation(token, device);
-  if (license.device !== device) throw new Error('INVALID_CODE');
-  if (storedKeys().length && !licenses.some(item => item.id === license.id)) await restoreKPAccess();
-  if (licenses.some(item => item.id === license.id)) {
+  const tokens = result.tokens ?? [result.token];
+  if (!tokens.length || tokens.length > 7 || tokens.some(token => typeof token !== 'string')) {
+    throw new Error('INVALID_CODE');
+  }
+  const granted = await Promise.all(tokens.map(token => readForInstallation(token, device)));
+  if (granted.some(license => license.device !== device) ||
+      new Set(granted.map(license => license.id)).size !== granted.length) throw new Error('INVALID_CODE');
+
+  if (storedKeys().length) await restoreKPAccess();
+  const existing = new Set(licenses.map(license => license.id));
+  if (granted.every(license => existing.has(license.id))) {
     markRedeemed(marker);
     throw new Error('ALREADY_CLAIMED');
   }
-  localStorage.setItem(storageKey, JSON.stringify([...storedKeys(), token]));
+  const newTokens = tokens.filter((_, index) => !existing.has(granted[index].id));
+  localStorage.setItem(storageKey, JSON.stringify([...storedKeys(), ...newTokens]));
   markRedeemed(marker);
-  licenses.push(license);
-  return license;
+  licenses.push(...granted.filter(license => !existing.has(license.id)));
+  return granted;
 }
