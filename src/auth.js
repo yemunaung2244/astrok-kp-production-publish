@@ -1,11 +1,11 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Prefer direct Singapore Supabase (VPN-free in Myanmar & CORS-safe for Android WebView), with Cloudflare Pages gateway failover.
+// Use Cloudflare for the public API, with direct Singapore Supabase as a fallback.
 const directApiOrigin = 'https://fcpthokvadwbgwtrdkvi.supabase.co';
 const gatewayApiOrigin = 'https://astrok-pro-auth-gateway.pages.dev';
 const authStorageProjectRef = 'fcpthokvadwbgwtrdkvi';
-export const apiOrigin = import.meta.env?.VITE_ASTROK_API_ORIGIN?.replace(/\/+$/, '') || directApiOrigin;
-const fallbackOrigins = Array.from(new Set([apiOrigin, directApiOrigin, gatewayApiOrigin]));
+export const apiOrigin = import.meta.env?.VITE_ASTROK_API_ORIGIN?.replace(/\/+$/, '') || gatewayApiOrigin;
+const fallbackOrigins = Array.from(new Set([apiOrigin, gatewayApiOrigin, directApiOrigin]));
 let activeApiOrigin = apiOrigin;
 export const publishableKey = 'sb_publishable_IWZuEAcaNVpHzJ6cr7A0HA_g-xWUeEl';
 const googleOAuthPath = '/functions/v1/mobile-google-oauth';
@@ -16,7 +16,7 @@ const googleSecretPattern = /^[A-Za-z0-9_-]{43}$/;
 export async function resilientFetch(input, init = {}, preferredOrigin) {
   if (typeof fetch !== 'function') return fetch(input, init);
   const rawUrl = typeof input === 'string' ? input : (input instanceof URL ? input.href : (input?.url || ''));
-  const matchedOrigin = fallbackOrigins.find(origin => rawUrl.startsWith(origin));
+  const matchedOrigin = fallbackOrigins.find(origin => rawUrl.startsWith(`${origin}/`));
   const candidates = matchedOrigin
     ? Array.from(new Set([preferredOrigin ?? activeApiOrigin, activeApiOrigin, ...fallbackOrigins]))
     : [null];
@@ -30,7 +30,8 @@ export async function resilientFetch(input, init = {}, preferredOrigin) {
     const timer = controller ? setTimeout(() => controller.abort(), 12000) : null;
     try {
       const res = await fetch(targetInput, controller ? { ...init, signal: controller.signal } : init);
-      const gatewayBlocked = res.status === 403 && targetOrigin === preferredOrigin;
+      const gatewayBlocked = res.status === 403 && targetOrigin === gatewayApiOrigin &&
+        /^(text\/html|text\/plain)\b/i.test(res.headers.get('content-type') || '');
       if ((gatewayBlocked || res.status === 502 || res.status === 503 || res.status === 504) && i + 1 < candidates.length) {
         lastErr = new Error(`GATEWAY_HTTP_${res.status}`);
         continue;
