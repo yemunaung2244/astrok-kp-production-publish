@@ -2153,7 +2153,7 @@
   background:var(--ak-page);color:var(--ak-ink)
 }
 .msann-module{overflow:auto;flex:1;min-height:0;padding:12px;overscroll-behavior:contain}
-.msann-module[data-ms-module="result"]{padding:6px 8px 24px;background:#ffffff}
+.msann-module[data-ms-module="result"]{padding:4px 6px 20px;background:#ffffff}
 .msann-module>*{max-width:640px;margin-left:auto;margin-right:auto}
 
 /* Floating 2-row rounded-pill Bottom Bar (main.xml) */
@@ -2261,34 +2261,34 @@
 .msann-return-btn{width:100%;min-height:50px;font-size:15px}
 
 /* 2. Sann Result Screen — Android aaa.xml 1-to-1 */
-.msann-result-android{display:flex;flex-direction:column;gap:6px;background:#fff;color:#000}
+.msann-result-android{display:flex;flex-direction:column;gap:4px;background:#fff;color:#000}
 .msann-lime-bar{
-  background:#cddc39;min-height:54px;padding:6px 10px;border-radius:8px;
-  display:flex;align-items:center;justify-content:space-between;gap:8px;position:relative
+  background:#cddc39;min-height:44px;padding:4px 8px;border-radius:8px;
+  display:flex;align-items:center;justify-content:space-between;gap:6px;position:relative
 }
 .msann-save-img-btn{
   background:#fff;color:#000;border:1px solid rgba(0,0,0,.16);border-radius:8px;
-  padding:8px 12px;font-size:12.5px;font-weight:800;cursor:pointer;white-space:nowrap;
+  padding:6px 10px;font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;
   box-shadow:0 1px 2px rgba(0,0,0,.1)
 }
 .msann-hide-switch{
-  background:#4a148c;color:#ffb300;border-radius:10px;padding:6px 10px;
-  display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:800;cursor:pointer;user-select:none
+  background:#4a148c;color:#ffb300;border-radius:10px;padding:4px 8px;
+  display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;cursor:pointer;user-select:none
 }
 .msann-hide-switch input{position:absolute;opacity:0;width:0;height:0}
 .msann-switch-track{
-  width:34px;height:18px;border-radius:999px;background:rgba(255,255,255,.32);position:relative;transition:background .18s
+  width:32px;height:17px;border-radius:999px;background:rgba(255,255,255,.32);position:relative;transition:background .18s
 }
 .msann-switch-track::after{
-  content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .18s
+  content:"";position:absolute;top:2px;left:2px;width:13px;height:13px;border-radius:50%;background:#fff;transition:transform .18s
 }
 .msann-hide-switch input:checked+.msann-switch-track{background:#ffb300}
-.msann-hide-switch input:checked+.msann-switch-track::after{transform:translateX(16px)}
+.msann-hide-switch input:checked+.msann-switch-track::after{transform:translateX(15px)}
 .msann-readings-menu{position:relative}
 .msann-menu-circle{
-  list-style:none;width:42px;height:42px;border-radius:50%;background:#fff;
-  border:3px solid #008dcd;color:#008dcd;display:grid;place-items:center;
-  font-size:19px;font-weight:800;cursor:pointer;box-sizing:border-box
+  list-style:none;width:36px;height:36px;border-radius:50%;background:#fff;
+  border:2.5px solid #008dcd;color:#008dcd;display:grid;place-items:center;
+  font-size:17px;font-weight:800;cursor:pointer;box-sizing:border-box
 }
 .msann-menu-circle::-webkit-details-marker{display:none}
 .msann-readings-dropdown{
@@ -2303,11 +2303,11 @@
 .msann-readings-dropdown button:hover{background:#f0ebff;color:#4f33c7}
 
 /* Amber Identity Info Rows */
-.msann-amber-info{background:#ffb300;padding:4px;border-radius:4px;display:flex;flex-direction:column;gap:3px}
+.msann-amber-info{background:#ffb300;padding:3px;border-radius:4px;display:flex;flex-direction:column;gap:2px}
 .msann-amber-info[hidden]{display:none}
-.msann-info-row{display:grid;grid-template-columns:38% 62%;gap:3px}
+.msann-info-row{display:grid;grid-template-columns:38% 62%;gap:2px}
 .msann-info-lbl,.msann-info-val{
-  background:#fff;padding:7px 9px;font-size:13px;font-weight:700;display:flex;align-items:center;min-height:32px;box-sizing:border-box
+  background:#fff;padding:4px 8px;font-size:12px;font-weight:700;display:flex;align-items:center;min-height:25px;box-sizing:border-box
 }
 .msann-info-lbl{color:#000}
 .msann-info-val.blue{color:#1976d2}
@@ -2316,54 +2316,65 @@
 
 /* Name & Age Header Bar */
 .msann-name-bar{
-  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;
-  background:#fff;padding:8px 10px;border-bottom:2px solid #9e9e9e;font-size:14.5px;font-weight:700;color:#000
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;
+  background:#fff;padding:4px 8px;border-bottom:1.5px solid #9e9e9e;font-size:13px;font-weight:700;color:#000
 }
-.msann-name-cell,.msann-age-cell{display:inline-flex;align-items:center;gap:6px}
+.msann-name-cell,.msann-age-cell{display:inline-flex;align-items:center;gap:5px}
 .msann-crimson{color:#b71c1c;font-weight:800}
 
-/* Maha Bote 2x2 Grid on #9E9E9E Grey Frame (fits phone screen without horizontal scroll) */
-.msann-mb-frame{background:#9e9e9e;padding:5px;border-radius:4px}
+/* Maha Bote 4-Chart Single-Row Strip on #9E9E9E Grey Frame (fits screen without scroll) */
+.msann-mb-frame{background:#9e9e9e;padding:3px;border-radius:4px}
 .msann-squares{
-  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 8px;
-  align-items:end;padding:10px 8px;background:#fff
+  display:grid;grid-template-columns:3fr 3fr 3fr 2.15fr;gap:5px;
+  align-items:start;justify-items:center;padding:5px 4px;background:#fff
 }
 .msann-mb-card{min-width:0;width:100%;margin:0;text-align:center}
-.msann-mb-card table{border-collapse:collapse;margin:0 auto;width:100%;max-width:150px;table-layout:fixed}
+.msann-mb-card table{border-collapse:collapse;margin:0 auto;width:100%;min-width:0!important;max-width:90px;table-layout:fixed}
 .msann-mb-card td{
-  height:39px;border:1.5px solid #000;text-align:center;color:#000;
-  font-size:15px;font-weight:700;padding:0;background:#fff
+  min-width:0;height:24px;border:1.25px solid #000;text-align:center;vertical-align:middle;color:#000;
+  font-size:13px;line-height:1;font-weight:700;padding:0;background:#fff;box-sizing:border-box
 }
-.msann-mb-card td.msann-mb-blank{border:0;background:transparent}
 .msann-mb-card td.msann-highlight,.msann-mb-card td.msann-highlight button{color:#d32f2f;font-weight:800}
-.msann-mb-card button{width:100%;height:37px;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit}
-.msann-mb-card figcaption{font-size:12.5px;font-weight:700;color:#000;margin-top:5px;line-height:1.3}
-.msann-name-col-card table{max-width:126px}
-.msann-name-col-card td{height:29px;font-size:13.5px}
+.msann-mb-card button{
+  width:100%;height:100%;display:grid;place-items:center;padding:0;
+  border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;line-height:1
+}
+.msann-mb-card figcaption{
+  font-size:clamp(9.5px,2.55vw,11px);font-weight:700;color:#000;
+  margin-top:3px;line-height:1.2;white-space:normal;word-break:keep-all;overflow-wrap:normal
+}
+.msann-name-pillar{width:100%;max-width:60px;margin:0 auto}
+.msann-name-top{
+  width:50%;height:18px;margin:0 auto;box-sizing:border-box;
+  border:1.25px solid #000;border-bottom:0;background:#fff;
+  display:grid;place-items:center;font-size:11.5px;line-height:1;font-weight:700;color:#000
+}
+.msann-name-pillar table{max-width:none;width:100%}
+.msann-name-pillar td{height:18px;font-size:11.5px;line-height:1}
 
 /* Traditional 7-Column Sann & Savatthi Tables (aaa.xml linear87/120) */
 .msann-sann-block{border:1.5px solid #9e9e9e;background:#fff;border-radius:4px;overflow:hidden}
 .msann-sann-grid.cols-7{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:#fff}
-.msann-col{display:flex;flex-direction:column;align-items:stretch;padding:4px 0}
+.msann-col{display:flex;flex-direction:column;align-items:stretch;padding:2px 0}
 .msann-col.has-vdiv{border-right:2px solid #000}
 .msann-col-cell{
-  min-height:33px;display:grid;place-items:center;text-align:center;
-  font-size:13px;font-weight:700;color:#000;padding:2px 2px
+  min-height:26px;display:grid;place-items:center;text-align:center;
+  font-size:12.5px;font-weight:700;color:#000;padding:1px 2px
 }
 .msann-col-btn{
-  width:100%;min-height:30px;border:0;background:transparent;color:#000;font:inherit;font-weight:700;cursor:pointer;border-radius:4px
+  width:100%;min-height:24px;border:0;background:transparent;color:#000;font:inherit;font-weight:700;cursor:pointer;border-radius:4px
 }
 .msann-col-btn:hover{background:#f0ebff;color:#4f33c7}
-.msann-hbar{height:2.5px;background:#000;margin:0 4px}
+.msann-hbar{height:2px;background:#000;margin:0 4px}
 .msann-sann-footer.cols-7{
   display:grid;grid-template-columns:repeat(7,minmax(0,1fr));
-  background:#9e9e9e;color:#000;font-size:12px;font-weight:800;text-align:center;padding:7px 0
+  background:#9e9e9e;color:#000;font-size:11.5px;font-weight:800;text-align:center;padding:5px 0
 }
 .msann-savatthi-bars{
   display:grid;grid-template-columns:3fr 4fr;gap:4px;background:#9e9e9e;padding:0 4px 4px
 }
 .msann-bar-red,.msann-bar-green{
-  color:#fff;font-size:13.5px;font-weight:800;text-align:center;padding:8px 6px;border-radius:4px
+  color:#fff;font-size:12.5px;font-weight:800;text-align:center;padding:6px 4px;border-radius:4px
 }
 .msann-bar-red{background:#d32f2f}
 .msann-bar-green{background:#689f38}

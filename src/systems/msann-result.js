@@ -186,8 +186,7 @@ function square(title, items, values, highlight, interactive) {
   return `<figure class="msann-mb-card"><table aria-label="${e(title)}"><tbody>${chartPositions(items).map(row=>`<tr>${row.map(key=>{
     const value = values[key] ?? '';
     const index = items.indexOf(key);
-    const isEmptyCorner = !key;
-    return `<td class="${isEmptyCorner ? 'msann-mb-blank' : ''}${key && value === highlight ? ' msann-highlight' : ''}">${interactive && index >= 0
+    return `<td class="${key && value === highlight ? 'msann-highlight' : ''}">${interactive && index >= 0
       ? `<button type="button" data-ms-action="house-${index}" aria-label="${houses[index][0]}">${e(value)}</button>` : e(value)}</td>`;
   }).join('')}</tr>`).join('')}</tbody></table><figcaption>${e(title)}</figcaption></figure>`;
 }
@@ -264,10 +263,12 @@ export function renderMSannResult(result, tr, days) {
       <div class="msann-squares">
         ${chartSpecs.map(([mm,en,spec],i)=>square(tr(mm,en),spec,values,i===2?values.aa:highlight,i===0)).join('')}
         <figure class="msann-mb-card msann-name-col-card">
-          <table aria-label="နာမက္ခရတိုင်"><tbody>
-            <tr><td colspan="2">${e(values.an1)}</td></tr>
-            ${[2,4,6].map(i=>`<tr><td>${e(values['an'+i])}</td><td>${e(values['an'+(i+1)])}</td></tr>`).join('')}
-          </tbody></table>
+          <div class="msann-name-pillar">
+            <div class="msann-name-top">${e(values.an1)}</div>
+            <table aria-label="နာမက္ခရတိုင်"><tbody>
+              ${[2,4,6].map(i=>`<tr><td>${e(values['an'+i])}</td><td>${e(values['an'+(i+1)])}</td></tr>`).join('')}
+            </tbody></table>
+          </div>
           <figcaption>${tr('နာမက္ခရတိုင်','Name column')}</figcaption>
         </figure>
       </div>
@@ -349,8 +350,8 @@ export async function exportMSannChart(result, tr, days) {
   ctx.fillText(tr('နာမက္ခရတိုင်','Name column'),680,boundary,180);
   const nameRows = [[1],[2,3],[4,5],[6,7]];
   nameRows.forEach((row,index)=>row.forEach((number,column)=>{
-    const width = 160 / row.length;
-    const x = 680 + column * width;
+    const width = 80;
+    const x = row.length === 1 ? 680 + 40 : 680 + column * width;
     const y = boundary + 20 + index * 45;
     ctx.strokeRect(x,y,width,45);
     ctx.fillText(result.values['an'+number] ?? '',x+12,y+30,width-24);

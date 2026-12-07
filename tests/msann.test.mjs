@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs';
 import {test} from 'node:test';
 import {runInNewContext} from 'node:vm';
 import {westernJulian,myanmarDate,fromMyanmar,monthOptions,thingyan} from '../src/systems/msann-calendar.js';
+import {renderMSannResult} from '../src/systems/msann-result.js';
 
 test('Android-derived Myanmar calendar dates and historical calendar cutover', () => {
   const cases = [
@@ -30,4 +31,30 @@ test('bundled Android rules produce result fields for Sann, seven Anga columns a
   assert.notEqual(functions.msannKala(5,11,20,false,1).chart,functions.msannKala(5,11,20,true,1).chart);
   assert.ok(functions.msannAngaArticle(6).html);
   assert.ok(functions.msannPartner(s.aa,1).reading);
+});
+
+test('M-Sann result renders compact single-row Mahabote and Name charts fitting screen width', () => {
+  const functions = runInNewContext(readFileSync(new URL('../public/engines/MSannAndroidRules.js',import.meta.url),'utf8') +
+    '\n({msannSann})');
+  const values = functions.msannSann([1990,1,1,1],[2026,12,7],37,11,20,1);
+  const days = ['တနင်္ဂနွေ','တနင်္လာ','အင်္ဂါ','ဗုဒ္ဓဟူး','ကြာသပတေး','သောကြာ','စနေ'];
+  const html = renderMSannResult({
+    name: 'မောင်အောင်',
+    birth: [1990,1,1,1],
+    reference: [2026,12,7,1],
+    age: [36,11,6],
+    at: new Date('2026-12-07T11:20:00Z'),
+    values
+  }, mm => mm, days);
+
+  for (const title of ['မူလမဟာဘုတ်','ကောဇာမဟာဘုတ်','အသက်မဟာဘုတ်','နာမက္ခရတိုင်']) {
+    assert.ok(html.includes(`<figcaption>${title}</figcaption>`), title);
+  }
+  assert.ok(html.includes('class="msann-name-pillar"'));
+  assert.ok(html.includes('class="msann-name-top"'));
+  assert.ok(!html.includes('msann-mb-blank'));
+
+  const css = readFileSync(new URL('../src/systems/systems.css',import.meta.url),'utf8');
+  assert.match(css, /\.msann-squares\{[^}]*grid-template-columns:3fr 3fr 3fr 2\.15fr/);
+  assert.match(css, /\.msann-mb-card table\{[^}]*min-width:0!important/);
 });
