@@ -55,3 +55,29 @@
 .key-plan-status.expired { color: #9d2938; }
 .key-plan p { margin: 5px 0 0; font-size: .875rem; }
 .key-plan-remaining { font-variant-numeric: tabular-nums; color: #5043ac; }
+
+.key-result-dialog {
+  width: min(420px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  border: 1px solid #e3e5f2;
+  border-radius: 18px;
+  box-sizing: border-box;
+  background: #fff;
+  color: #263171;
+}
+.key-result-dialog::backdrop { background: #14193480; }
+.key-result-dialog h2 { margin: 12px 0 14px; font-size: 1.2rem; line-height: 1.5; }
+.key-result-dialog p { margin: 0 0 10px; color: #454e6f; line-height: 1.65; }
+.key-result-dialog .key-submit { width: 100%; margin-top: 14px; }
+.key-result-icon {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #e5f7ed;
+  color: #106c52;
+  font-weight: 800;
+}
+.key-result-dialog.failure .key-result-icon { color: #9d2938; background: #fff1f2; }

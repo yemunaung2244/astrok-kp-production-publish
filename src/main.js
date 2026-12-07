@@ -1,5 +1,5 @@
 import './style.css';
-import { offlineEdition, offlinePlanPanel, setOfflineKeyBusy, refreshPurchasedPlans } from './offline/ui.js';
+import { offlineEdition, offlinePlanPanel, setOfflineKeyBusy, refreshPurchasedPlans, showOfflineKeyResult, dismissOfflineKeyResult } from './offline/ui.js';
 import './systems/systems.css';
 import './kp-ios-ui.css';
 import { planCards, entryNavigation } from './kp-plan-ui.js';
@@ -123,10 +123,10 @@ function navigate(screen,push=true){if(state.screen===screen)return;state.screen
 function goBack(){if(history.state?.screen&&history.state.screen!=='home')history.back();else{state.screen='home';history.replaceState({screen:'home'},'','#home');render();}}
 function canApplyWebUpdate() {
   return state.screen === 'home' && !state.unlockBusy && !state.unlockOpen &&
-    !state.ebookBusy && !state.ebookAuthorChoice;
+    !state.ebookBusy && !state.ebookAuthorChoice && !document.querySelector('#offline-key-result[open]');
 }
 window.__astrokCanApplyWebUpdate = canApplyWebUpdate;
-if(typeof window!=='undefined'){window.__astrokGoBack=()=>{if(state.screen!=='home'){goBack();return true;}return false;};}
+if(typeof window!=='undefined'){window.__astrokGoBack=()=>{if(offlineEdition&&dismissOfflineKeyResult())return true;if(state.screen!=='home'){goBack();return true;}return false;};}
 window.addEventListener('popstate',event=>{state.screen=event.state?.screen||'home';render();});
 function appHeader(subtitle='',back=true){return`<header class="ios-header">${back?`<button class="round-button" data-back>${icon('back')}</button>`:'<span></span>'}<div class="header-title"><strong><img class="header-brand-mark" src="${import.meta.env?.BASE_URL || './'}icons/astrok-pro-mark-192.png" alt="">AstroK Pro</strong>${subtitle?`<small>${safe(subtitle)}</small>`:''}</div>${offlineEdition?`<button type="button" class="account-header-button" data-entry-tab="key">Key</button>`:`<button type="button" class="account-header-button" id="account-button" aria-label="${title('အကောင့်','Account')}">${account.user?safe((account.user.email||'A').slice(0,1).toUpperCase()) :title('ဝင်ရန်','Log in')}</button>`}</header>`;}
 function accountDialog(){return`<div class="account-backdrop"><section class="account-dialog" role="dialog" aria-modal="true" aria-labelledby="account-heading"><button type="button" class="account-close" id="account-close" aria-label="${title('ပိတ်ရန်','Close')}">×</button>${account.user?`<h2 id="account-heading">${title('ကျွန်ုပ်၏အကောင့်','My account')}</h2><p class="account-email">${safe(account.user.email||'')}</p><p>${kpAccessActive()?title('KP Plan ကို ဤအကောင့်နှင့် ချိတ်ထားပြီးပါပြီ။','Your KP plan is linked to this account.'):title('KP Standard/Premium Key ထည့်ပြီး ဤအကောင့်နှင့် ချိတ်နိုင်ပါသည်။','Enter a KP Standard or Premium key to link it to this account.')}</p><button type="button" class="account-submit" id="account-signout">${title('အကောင့်မှထွက်ရန်','Sign out')}</button>`:`<h2 id="account-heading">${title(account.mode==='login'?'အကောင့်ဝင်ရန်':'အကောင့်ဖွင့်ရန်',account.mode==='login'?'Log in':'Sign up')}</h2><p>${title('App ထဲက ဇာတာနှင့် Plan များပြန်ရရန် AstroK Pro App မှာ အသုံးပြုထားသော Email အကောင့်ဖြင့် ဝင်ပါ။','Sign in with the same AstroK Pro account used in the app to restore charts and plans.')}</p><div class="account-tabs"><button type="button" data-account-mode="login" class="${account.mode==='login'?'selected':''}">${title('ဝင်ရန်','Log in')}</button><button type="button" data-account-mode="signup" class="${account.mode==='signup'?'selected':''}">${title('အကောင့်ဖွင့်ရန်','Sign up')}</button></div><form id="account-form"><label>Email<input name="email" type="email" autocomplete="email" required></label><label>${title('စကားဝှက်','Password')}<input name="password" type="password" autocomplete="${account.mode==='login'?'current-password':'new-password'}" minlength="6" required></label>${account.mode==='signup'?`<label>${title('စကားဝှက် ထပ်ရိုက်ရန်','Confirm password')}<input name="confirm" type="password" autocomplete="new-password" minlength="6" required></label>`:''}<button type="submit" class="account-submit" ${account.busy?'disabled':''}>${account.busy?title('လုပ်ဆောင်နေပါသည်…','Please wait…'):title(account.mode==='login'?'ဝင်ရန်':'အကောင့်ဖွင့်ရန်',account.mode==='login'?'Log in':'Sign up')}</button></form>`}${account.error?`<p class="form-error" role="alert">${safe(account.error)}</p>`:''}${account.notice?`<p class="account-notice" role="status">${safe(account.notice)}</p>`:''}</section></div>`;}
@@ -288,17 +288,21 @@ function bindCommon(){
     if(offlineEdition){setOfflineKeyBusy(form,true);form.querySelector('.key-error')?.remove();}
     else form.querySelector('button[type="submit"]').disabled=true;
     try{
-      await verifyKPKey(code);
-      state.kpAuthorized=true;state.unlockOpen=false;state.unlockError='';
+      const license=await verifyKPKey(code);
+      state.kpAuthorized=offlineEdition?hasKPAccess():true;state.unlockOpen=false;state.unlockError='';
       const target=state.unlockTarget;state.unlockBusy=false;render();
-      if(target==='readings'){navigate('readings');if(state.result?.profile.isHorary)void refreshHoraryReading();}
+      if(target==='readings'&&state.kpAuthorized){navigate('readings');if(state.result?.profile.isHorary)void refreshHoraryReading();}
+      if(offlineEdition)showOfflineKeyResult(state.english,{ license });
     }catch(error){
       const code=String(error.message||'');
-      state.unlockError=offlineEdition ? (code==='ALREADY_CLAIMED'?title('ဒီ Key ကို အခြားစက် သို့မဟုတ် browser မှာ ဖွင့်ထားပြီးပါပြီ။','This key is already activated on another device or browser.'):code==='NETWORK_REQUIRED'?title('Key ပထမဆုံးဖွင့်ဖို့ အင်တာနက်ချိတ်ပြီး ထပ်စမ်းပါ။','Connect to the internet to activate this key.'):code==='LEGACY_KEY'?title('မဖွင့်ရသေးတဲ့ Key အဟောင်းကို Admin ဆီက ပြန်ထုတ်ပေးဖို့ တောင်းပါ။','Ask the admin to reissue this unused legacy key.'):code==='EXPIRED'?title('Key သက်တမ်းကုန်သွားပါပြီ။','This key has expired.'):title('Offline Key ကို ဖွင့်မရပါ။ Bot ပို့ထားတဲ့ Key အပြည့်အစုံကို ကူးထည့်ပါ။','Could not activate this key. Paste the complete offline key.')) :code==='ALREADY_CLAIMED'?title('ဤ Key ကို အခြားအကောင့်နှင့် ချိတ်ထားပြီးပါပြီ။','This key is already linked to another account.'):code==='LOGIN_REQUIRED'?title('အရင် အကောင့်ဝင်ပါ။','Log in first.'):['INVALID_OR_EXPIRED_KEY','INVALID_CODE','EXPIRED','KEY_PLAN_MISMATCH','CODE_USED_OR_INVALID','INVALID_PLAN_SELECTION'].includes(code)?title('Plan Key မမှန်ပါ၊ အသုံးပြုပြီးသားဖြစ်ပါသည်၊ သို့မဟုတ် သက်တမ်းကုန်နေပါပြီ။','The plan key is invalid, already used, or expired.'):title('Key စစ်ဆေးမှု မအောင်မြင်ပါ။ အင်တာနက်ကိုစစ်ပြီး ထပ်စမ်းပါ။','Key verification failed. Check your connection and try again.');
+      state.unlockError=offlineEdition ? '' :code==='ALREADY_CLAIMED'?title('ဤ Key ကို အခြားအကောင့်နှင့် ချိတ်ထားပြီးပါပြီ။','This key is already linked to another account.'):code==='LOGIN_REQUIRED'?title('အရင် အကောင့်ဝင်ပါ။','Log in first.'):['INVALID_OR_EXPIRED_KEY','INVALID_CODE','EXPIRED','KEY_PLAN_MISMATCH','CODE_USED_OR_INVALID','INVALID_PLAN_SELECTION'].includes(code)?title('Plan Key မမှန်ပါ၊ အသုံးပြုပြီးသားဖြစ်ပါသည်၊ သို့မဟုတ် သက်တမ်းကုန်နေပါပြီ။','The plan key is invalid, already used, or expired.'):title('Key စစ်ဆေးမှု မအောင်မြင်ပါ။ အင်တာနက်ကိုစစ်ပြီး ထပ်စမ်းပါ။','Key verification failed. Check your connection and try again.');
       state.unlockBusy=false;
       render();
       const input=document.querySelector('#kp-key');
-      if(offlineEdition&&input)input.value=String(data.get('code')||'').trim();
+      if(offlineEdition){
+        if(input)input.value=String(data.get('code')||'').trim();
+        showOfflineKeyResult(state.english,{ error:code });
+      }
     }finally{state.unlockBusy=false;const submit=document.querySelector('#kp-unlock-form button[type="submit"]');if(submit)submit.disabled=false;}
   });
 }

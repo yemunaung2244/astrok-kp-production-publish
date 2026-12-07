@@ -106,5 +106,5 @@ export async function verifyKPKey(rawKey) {
   const keys = storedKeys();
   if (!keys.includes(token)) localStorage.setItem(storageKey, JSON.stringify([...keys, token]));
   if (!licenses.some(item => item.id === license.id)) licenses.push(license);
-  return true;
+  return license;
 }

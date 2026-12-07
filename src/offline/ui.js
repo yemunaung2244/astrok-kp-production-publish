@@ -71,6 +71,71 @@ export function refreshPurchasedPlans(english, wallet) {
   if (panel.innerHTML !== markup) panel.innerHTML = markup;
 }
 
+const activationErrors = {
+  ALREADY_CLAIMED: [
+    'ဒီ Key ကို အခြားစက် သို့မဟုတ် browser မှာ ဖွင့်ထားပြီးပါပြီ။',
+    'This key is already activated on another device or browser.',
+  ],
+  NETWORK_REQUIRED: [
+    'Key စစ်တဲ့ server ကို ချိတ်မရသေးပါ။',
+    'Could not connect to the activation server.',
+  ],
+  LEGACY_KEY: [
+    'မဖွင့်ရသေးတဲ့ Key အဟောင်းကို Admin ဆီက ပြန်ထုတ်ပေးဖို့ တောင်းပါ။',
+    'Ask the admin to reissue this unused legacy key.',
+  ],
+  EXPIRED: [
+    'ဒီ Key ရဲ့ သက်တမ်း ကုန်သွားပါပြီ။',
+    'This key has expired.',
+  ],
+};
+
+export function renderOfflineKeyResult(english, { license, error }) {
+  const t = (my, en) => english ? en : my;
+  const success = Boolean(license);
+  const heading = success ? t('Key ဖြည့်ခြင်း အောင်မြင်ပါပြီ', 'Key activated') : t('Key ဖြည့်ခြင်း မအောင်မြင်ပါ', 'Key activation failed');
+  const offline = t('ဖွင့်ပြီးတဲ့ Plan ကို ဒီစက်မှာ VPN မလိုဘဲ offline သုံးနိုင်ပါတယ်။',
+    'Once unlocked, your plan works offline on this device without a VPN.');
+  const connection = t('Key ပထမဆုံးဖွင့်ဖို့ အင်တာနက်လိုပါတယ်။ Server ဆီ ချိတ်မရသေးရင် VPN နဲ့ ထပ်စမ်းနိုင်ပါတယ်။',
+    'First activation needs an internet connection. If the server is still unreachable, you can retry with a VPN.');
+  const plan = success && [choose(english, names[license.system] ?? ['Plan', 'Plan']), license.plan === 'premium' ? 'Premium' : 'Standard'].join(' ');
+  const failure = choose(english, activationErrors[error] ?? [
+    'Bot ပို့ထားတဲ့ Key ကို အပြည့်အစုံ ကူးထည့်ပြီး ထပ်စမ်းပါ။',
+    'Paste the complete key from the bot and try again.',
+  ]);
+  return `<dialog id="offline-key-result" class="key-result-dialog ${success ? 'success' : 'failure'}" aria-labelledby="key-result-title" aria-describedby="key-result-description">
+    <div class="key-result-icon" aria-hidden="true">${success ? '✓' : '!'}</div>
+    <h2 id="key-result-title">${heading}</h2>
+    <div id="key-result-description">
+      ${success ? `<p><strong>${escapeHtml(plan)}</strong> ${t('ပွင့်သွားပါပြီ။', 'is unlocked.')}</p>`
+        : `<p>${failure}</p><p>${connection}</p>`}
+      <p>${offline}</p>
+    </div>
+    <form method="dialog"><button type="submit" class="key-submit" autofocus>${t('နားလည်ပါပြီ', 'OK')}</button></form>
+  </dialog>`;
+}
+
+export function showOfflineKeyResult(english, result) {
+  const originalFocus = document.querySelector('#kp-key') ?? document.activeElement;
+  document.querySelector('#offline-key-result')?.close();
+  const template = document.createElement('template');
+  template.innerHTML = renderOfflineKeyResult(english, result);
+  const dialog = template.content.firstElementChild;
+  document.body.append(dialog);
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    if (originalFocus?.isConnected && !result.license) originalFocus.focus({ preventScroll: true });
+  }, { once: true });
+  dialog.showModal();
+}
+
+export function dismissOfflineKeyResult() {
+  const dialog = document.querySelector('#offline-key-result[open]');
+  if (!dialog) return false;
+  dialog.close();
+  return true;
+}
+
 export function offlinePlanPanel(english, error, busy, wallet) {
   const t = (my, en) => english ? en : my;
   const idle = t('Key ဖြည့်မည်', 'Activate Key');
