@@ -14,6 +14,6 @@ Development: `npm install && npm run build`; static output `dist/`.
 
 GitHub Pages builds the Offline edition with `npm run build:offline`. Android packages the same Web output using `../astrok-web-android/sync-web.sh`. Web needs a first online load to cache the app. The APK has the assets built in.
 
-Activate a signed `AKO1` license from the Key screen. The app saves activated licenses and charts on the device. Existing account keys use a different format and require reissuance. Timed licenses expire from issuance. An offline license cannot be remotely revoked and can be copied to another installation.
+Activate a Telegram `AKR1` key from the Key screen while online. The first installation claims the key and saves its signed license for offline use. A retry on that installation preserves the original expiry. Already activated legacy licenses continue to work, and unused legacy keys require reissuance. Clearing app or browser data removes the local activation. Timed licenses expire from issuance.
 
 Owner-issued fallback after verifying a purchase: `node tools/issue-offline-license.mjs kp premium month`. Keep the signing file in `.offline-private/signing.jwk` on the owner's machine and back it up privately. Only its matching public key belongs in the app.

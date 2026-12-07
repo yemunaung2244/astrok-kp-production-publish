@@ -15,15 +15,16 @@ const algorithm = { name: 'ECDSA', namedCurve: 'P-256' };
 const signatureAlgorithm = { name: 'ECDSA', hash: 'SHA-256' };
 
 function claims(input) {
-  const { id, system, plan, term, issued } = input;
+  const { id, system, plan, term, issued, device } = input;
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(id ?? '') || !SYSTEMS.includes(system) ||
       !TERMS.includes(term) || !['standard', 'premium'].includes(plan) ||
       (plan === 'standard' && system !== 'kp') ||
       (system === 'vault' && term !== 'lifetime') ||
+      (device !== undefined && !/^[A-Za-z0-9_-]{43}$/.test(device)) ||
       !Number.isSafeInteger(issued) || issued <= 0 || issued > 253402300799000) {
     throw new Error('INVALID_CODE');
   }
-  return { id, system, plan, term, issued };
+  return { id, system, plan, term, issued, ...(device ? { device } : {}) };
 }
 
 export async function issueLicense(privateJwk, input) {

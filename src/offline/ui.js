@@ -8,10 +8,10 @@ export function offlinePlanPanel(english, error, busy, wallet) {
   }).join('');
   return `<section class="ios-key-hero">
     <h2>${t('Offline Plan Key ဖြည့်ရန်', 'Enter your offline Plan Key')}</h2>
-    <p>${t('Telegram Bot ပို့ထားတဲ့ Key ကို ဒီနေရာမှာ ကူးထည့်ပါ။', 'Paste the key delivered by the Telegram bot.')}</p>
+    <p>${t('Telegram က Key ကို ဒီမှာ ကူးထည့်ပါ။ ပထမဆုံးဖွင့်ချိန်မှာ အင်တာနက်လိုပြီး ဖွင့်ပြီးရင် offline သုံးနိုင်ပါတယ်။', 'Paste your Telegram key. First activation needs internet. You can use the Plan offline afterward.')}</p>
     <form id="kp-unlock-form">
       <label for="kp-key">Plan Key</label>
-      <input class="ios-key-input-card" id="kp-key" name="code" required maxlength="610" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="AKO1.…">
+      <input class="ios-key-input-card" id="kp-key" name="code" required maxlength="610" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="AKR1-…">
       <button class="ios-key-activate-btn" type="submit" ${busy ? 'disabled' : ''}>${t('Key ဖြည့်မည်', 'Activate Key')}</button>
     </form>
     ${error ? `<p role="alert">${error}</p>` : ''}
