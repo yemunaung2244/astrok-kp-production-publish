@@ -710,6 +710,9 @@
   cursor: pointer;
 }
 
+.ios-plan-buy-link { display: grid; place-items: center; text-decoration: none; }
+.ios-plan-term-prices { padding-inline-start: 1.25rem; line-height: 1.75; }
+
 /* Modal Sheet (PlanPriceDialog / Course Detail / Muhurat Help) */
 .ios-modal-backdrop {
   position: fixed;

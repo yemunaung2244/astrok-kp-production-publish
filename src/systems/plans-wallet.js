@@ -1,4 +1,5 @@
 import { offlineEdition } from '../offline/ui.js';
+import { SYSTEMS } from '../offline/license.js';
 import { authClient, apiOrigin, publishableKey } from '../auth.js';
 import { loadJson, escHtml, toMyDigits } from './script-loader.js';
 import { createTelegramTopUpUrl, createTelegramBankVaultUrl, createTelegramTrialUrl, fetchMobileTrialStatus } from './telegram.js';
@@ -53,6 +54,14 @@ export function isBankVaultActive(wallet, now = Date.now()) {
 function renderBankVault(english, wallet) {
   const t = (mm,en) => english ? en : mm;
   const active = isBankVaultActive(wallet);
+  if (offlineEdition) return `<section class="ios-plan-card ${active ? 'active' : ''}">
+    <div class="ios-plan-card-head"><h3>${t('ဘဏ်တိုက်', 'Bank Vault')}</h3>
+      ${active ? '<span class="ios-current-badge">Premium</span>' : ''}</div>
+    <p>${active ? 'ဂုဏ်ယူပါတယ်။သင်ဟာ လောကီပညာဘဏ်တိုက်တစ်ခုကို လက်ဝယ်ပိုင်ဆိုင်ထားပါပြီ။'
+      : t('ဗေဒင်စနစ်အားလုံးအတွက် Premium အသုံးပြုခွင့်', 'Premium access across all astrology systems.')}</p>
+    <p>${t('တစ်သက်တာ', 'Lifetime')} · ${fmtPrice(1500000, english)}</p>
+    ${active ? '' : telegramBuyLink('vault', 'Premium', t('ဝယ်ယူမည်', 'Buy Now'))}
+  </section>`;
   const expires = active && !wallet.bankVaultLifetime ? new Intl.DateTimeFormat(english ? 'en' : 'my', {
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Yangon'
   }).format(new Date(wallet.bankVaultExpiresAt)) : '';
@@ -93,7 +102,59 @@ export function hasSystemPremiumAccess(wallet, systemId) {
   return isPlanActive(wallet, systemId, 'Premium');
 }
 
+function telegramBuyLink(system, level, label) {
+  const start = 'plan_' + system + '_' + level.toLowerCase();
+  return `<a class="ios-plan-buy-btn ios-plan-buy-link" href="https://t.me/AstroKpro_bot?start=${encodeURIComponent(start)}">${label}</a>`;
+}
+
+function renderOfflinePlanCards(system, english, wallet) {
+  const t = (mm, en) => english ? en : mm;
+  const terms = [t('တစ်လစာ', '1 month'), t('တစ်နှစ်စာ', '1 year'), t('တစ်သက်တာ', 'Lifetime')];
+  return `<h2 class="ios-plans-heading">${escHtml(english ? system.titleEn : system.titleMm)} Plans</h2>
+    <div class="ak-section-stack">${system.plans.map(plan => {
+      const current = isPlanActive(wallet, system.id, plan.level);
+      const language = english ? 'en' : 'mm';
+      const included = plan.included?.[language] ?? [];
+      const locked = plan.locked?.[language] ?? [];
+      const prices = plan.prices.flatMap((amount, index) => amount > 0
+        ? [`<li>${terms[index]} · <strong>${fmtPrice(amount, english)}</strong></li>`] : []);
+      return `<section class="ios-plan-card ${current ? 'active' : ''}">
+        <div class="ios-plan-card-head"><h3>${escHtml(plan.level)}</h3>
+          ${current ? `<span class="ios-current-badge">${t('လက်ရှိ Plan', 'Current plan')}</span>` : ''}
+        </div>
+        <ul class="ios-plan-features">
+          ${included.map(item => `<li class="inc"><span>✓</span>${escHtml(item)}</li>`).join('')}
+          ${locked.length ? '<li class="div"></li>' : ''}
+          ${locked.map(item => `<li class="lck"><span>×</span>${escHtml(item)}</li>`).join('')}
+        </ul>
+        ${prices.length ? `<ul class="ios-plan-term-prices">${prices.join('')}</ul>
+          ${telegramBuyLink(system.id, plan.level, t('ဝယ်ယူမည်', 'Buy Now'))}`
+          : `<p>${t('အခမဲ့', 'Free')}</p>`}
+      </section>`;
+    }).join('')}</div>`;
+}
+
+function renderOfflinePlans(english, wallet, systemId) {
+  const t = (mm, en) => english ? en : mm;
+  const systems = (plansState.data?.systems ?? []).filter(system => SYSTEMS.includes(system.id));
+  const key = `<button type="button" class="ios-soft-action-btn" data-entry-tab="key">${t('Plan Key ဖြည့်ရန်', 'Enter Plan Key')}</button>`;
+  if (!systems.length) return `${key}<p role="status">${plansState.error
+    ? t('Plan စာရင်း ဖတ်မရသေးပါ။', 'Could not load plans.')
+    : t('Plan စာရင်း ဖတ်နေပါသည်…', 'Loading plans…')}</p>`;
+  if (systemId) {
+    const system = systems.find(item => item.id === systemId);
+    return system ? key + renderOfflinePlanCards(system, english, wallet) : key;
+  }
+  const active = systems.find(item => item.id === plansState.selectedSystem) || systems[0];
+  return `${key}${renderBankVault(english, wallet)}
+    <nav class="ios-plan-sys-tabs" aria-label="${t('စနစ်များ', 'Systems')}">
+      ${systems.map(system => `<button type="button" data-plan-sys="${escHtml(system.id)}" class="${system.id === active.id ? 'selected' : ''}">
+        ${escHtml(english ? system.titleEn : system.titleMm)}</button>`).join('')}
+    </nav>${renderOfflinePlanCards(active, english, wallet)}`;
+}
+
 export function renderMultiSystemPlans(english, wallet, { hideTopActions = false } = {}) {
+  if (offlineEdition) return renderOfflinePlans(english, wallet);
   const t = (mm, en) => (english ? en : mm);
   const systems = plansState.data?.systems || [];
   const activeSys = systems.find(s => s.id === plansState.selectedSystem) || systems[0];
@@ -166,7 +227,7 @@ export function renderMultiSystemPlans(english, wallet, { hideTopActions = false
 }
 
 export function renderSystemPlansOnly(systemId, english, wallet) {
-  if (offlineEdition) return `<button type="button" class="ios-key-activate-btn" data-entry-tab="key">${english ? 'Enter Plan Key' : 'Plan Key ဖြည့်ရန်'}</button>`;
+  if (offlineEdition) return renderOfflinePlans(english, wallet, systemId);
   const t = (mm, en) => (english ? en : mm);
   if (plansState.loading) {
     return `<div class="chart-pending">${t('Plan စာရင်း ဖတ်နေပါသည်…', 'Loading plans…')}</div>`;
@@ -363,7 +424,7 @@ function renderPlanPriceModal({ system, plan }, english) {
 }
 
 export function bindMultiSystemPlans(rerender, onRefreshWallet) {
-  if (!plansState.data && !plansState.loading) {
+  if (!plansState.data && !plansState.loading && !plansState.error) {
     plansState.loading = true;
     rerender();
     loadJson('data/subscription_plans.json')
@@ -371,6 +432,15 @@ export function bindMultiSystemPlans(rerender, onRefreshWallet) {
       .catch(err => { plansState.error = err?.message || ''; })
       .finally(() => { plansState.loading = false; rerender(); });
   }
+
+  document.querySelectorAll('[data-plan-sys]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      plansState.selectedSystem = btn.dataset.planSys;
+      rerender();
+    });
+  });
+
+  if (offlineEdition) return;
 
   document.querySelectorAll('[data-open-tg-topup]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -525,13 +595,6 @@ export function bindMultiSystemPlans(rerender, onRefreshWallet) {
       plansState.trialBusy = false;
       rerender();
     }
-  });
-
-  document.querySelectorAll('[data-plan-sys]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      plansState.selectedSystem = btn.dataset.planSys;
-      rerender();
-    });
   });
 
   document.querySelectorAll('[data-open-price-dialog]').forEach(btn => {

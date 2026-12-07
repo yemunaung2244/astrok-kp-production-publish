@@ -215,7 +215,13 @@ function requestReading() {
   if (shuffling || drawn.length !== limits[mode] || ((mode === 'question' || mode === 'yatra') && !question.value.trim())) return;
   const id = ++requestId;
   retry.hidden = true;
-  if (calendarPeriod || new URLSearchParams(location.search).get('offline') === '1') {
+  const offlineParams = new URLSearchParams(location.search);
+  if (offlineParams.get('offline') === '1' && !calendarPeriod && offlineParams.get('premium') !== '1') {
+    window.finishTarotReading(id, 'ဒီအဟောအတွက် တားရော့ Premium Key ဖြည့်ပါ။', false);
+    window.parent.postMessage({ type: 'astrok-tarot-plan' }, location.origin);
+    return;
+  }
+  if (calendarPeriod || offlineParams.get('offline') === '1') {
     const reading = offlineReading(mode, drawn, calendarPeriod ? '' : question.value.trim());
     window.finishTarotReading(id, reading || 'အဟော မရသေးပါ။', Boolean(reading));
     return;
