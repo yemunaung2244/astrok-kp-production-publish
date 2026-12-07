@@ -16,4 +16,4 @@ GitHub Pages builds the Offline edition with `npm run build:offline`. Android pa
 
 Activate a Telegram `AKR1` key from the Key screen while online. The first installation claims the key and saves its signed license for offline use. A retry on that installation preserves the original expiry. Already activated legacy licenses continue to work, and unused legacy keys require reissuance. Clearing app or browser data removes the local activation. Timed licenses expire from issuance.
 
-Owner-issued fallback after verifying a purchase: `node tools/issue-offline-license.mjs kp premium month`. Keep the signing file in `.offline-private/signing.jwk` on the owner's machine and back it up privately. Only its matching public key belongs in the app.
+Issue new keys through the Telegram admin’s `/key` command. The local `issue-offline-license.mjs` tool only produces legacy-format licenses for older builds. Keep the signing file in `.offline-private/signing.jwk` on the owner's machine and back it up privately. Only its matching public key belongs in the app.
