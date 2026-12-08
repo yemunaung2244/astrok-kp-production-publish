@@ -10,7 +10,7 @@ const activationUrls = [
 ];
 const activationErrors = new Set(['INVALID_CODE', 'ALREADY_CLAIMED', 'EXPIRED', 'UPDATE_REQUIRED']);
 
-async function activateCode(code, device) {
+async function activationRequest(payload, accepts, errors) {
   for (const url of activationUrls) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
@@ -18,13 +18,13 @@ async function activateCode(code, device) {
       const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code, device, bundleVersion: 1 }),
+        body: JSON.stringify(payload),
         redirect: 'error',
         signal: controller.signal,
       });
       const result = await response.json();
-      if (response.ok && (typeof result.token === 'string' || Array.isArray(result.tokens))) return result;
-      if (activationErrors.has(result.error)) return result;
+      if (response.ok && accepts(result)) return result;
+      if (errors.has(result.error)) return result;
     } catch {
       // A failed route can be retried against the same activation records.
     } finally {
@@ -34,6 +34,37 @@ async function activateCode(code, device) {
   throw new Error('NETWORK_REQUIRED');
 }
 let licenses = [];
+let kyatBalance = null;
+const walletProofKey = 'astrok.offline.wallet.v1';
+const walletErrors = new Set(['INVALID_CODE', 'ALREADY_CLAIMED', 'INSUFFICIENT_FUNDS',
+  'ACTIVE_PLAN', 'PRICE_CHANGED', 'WRONG_DEVICE', 'BALANCE_LIMIT', 'INVALID_REQUEST']);
+
+export function hasOfflineWallet() {
+  return Boolean(localStorage.getItem(walletProofKey));
+}
+
+export async function offlineWalletAction(walletAction, fields = {}) {
+  let proof = localStorage.getItem(walletProofKey);
+  if (!proof) {
+    proof = encode(crypto.getRandomValues(new Uint8Array(32)));
+    localStorage.setItem(walletProofKey, proof);
+  }
+  const device = await installation();
+  const result = await activationRequest({ walletAction, proof, device, ...fields },
+    item => Number.isSafeInteger(item.balance) && item.balance >= 0 && Array.isArray(item.tokens), walletErrors);
+  if (result.error) throw new Error(result.error);
+
+  const stored = new Set(storedKeys());
+  const verified = await Promise.all(result.tokens.filter(token => !stored.has(token))
+    .map(async token => ({ token, license: await readForInstallation(token, device, { allowExpired: true }) })));
+  if (verified.some(({ license }) => license.device !== device)) throw new Error('INVALID_CODE');
+  if (verified.length) {
+    localStorage.setItem(storageKey, JSON.stringify([...new Set([...storedKeys(), ...verified.map(({ token }) => token)])]));
+    await restoreKPAccess();
+  }
+  kyatBalance = result.balance;
+  return result;
+}
 
 async function digestText(value) {
   return encode(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value)));
@@ -75,7 +106,7 @@ function storedKeys() {
 export function currentWallet() {
   const planEntitlements = licenses.filter(active);
   const vault = planEntitlements.some(item => item.system === 'vault');
-  return { planEntitlements, purchasedPlans: licenses, bankVault: vault, bankVaultLifetime: vault };
+  return { planEntitlements, purchasedPlans: licenses, bankVault: vault, bankVaultLifetime: vault, kyatBalance };
 }
 
 export function currentKPPlan() {
@@ -114,7 +145,8 @@ export async function verifyKPKey(rawKey) {
   if (localStorage.getItem(marker)) throw new Error('ALREADY_CLAIMED');
 
   const device = await installation();
-  const result = await activateCode(code, device);
+  const result = await activationRequest({ code, device, bundleVersion: 1 },
+    item => typeof item.token === 'string' || Array.isArray(item.tokens), activationErrors);
   if (result.error) throw new Error(result.error);
   const tokens = result.tokens ?? [result.token];
   if (!tokens.length || tokens.length > 7 || tokens.some(token => typeof token !== 'string')) {

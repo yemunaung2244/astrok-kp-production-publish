@@ -81,3 +81,13 @@
   font-weight: 800;
 }
 .key-result-dialog.failure .key-result-icon { color: #9d2938; background: #fff1f2; }
+
+.offline-wallet-balance { margin: 0 0 12px; color: #263171; font-size: 1.5rem; font-weight: 750; }
+.offline-wallet-note { color: #4b5574; font-size: .875rem; line-height: 1.6; }
+.offline-wallet .ios-soft-action-btn, .offline-wallet .ios-plan-buy-link { margin-top: 8px; }
+.offline-wallet-summary { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.offline-wallet-summary > div { flex: 1 0 100%; }
+.offline-wallet-summary > p { flex-basis: 100%; }
+[data-wallet-status]:empty { display: none; }
+.ios-plan-term-prices li:has([data-wallet-buy]) { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+[data-wallet-buy] { margin: 4px 0; }

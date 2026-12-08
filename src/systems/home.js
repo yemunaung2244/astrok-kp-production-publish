@@ -1,3 +1,4 @@
+import { renderOfflineBalance } from '../offline/wallet-ui.js';
 import { offlineEdition } from '../offline/ui.js';
 import { escHtml, toMyDigits } from './script-loader.js';
 import { getSavedProfileName, getSavedProfilePhoto } from './profile.js';
@@ -86,7 +87,10 @@ export function renderHomeScreen({ english, user, wallet, base }) {
             </button>
           </div>
 
-${offlineEdition ? `<button type="button" class="ios-kyat-capsule" data-entry-tab="key">Key</button>` : `          <div class="ios-top-right-pills">
+${offlineEdition ? `<button type="button" class="ios-kyat-capsule" data-entry-tab="wallet" aria-label="${t('ငွေဖြည့်ရန်','Top Up')}">
+              <span class="ios-kyat-icon" aria-hidden="true">💵</span>
+              <strong data-offline-wallet-balance>${renderOfflineBalance(english)}</strong>
+            </button>` : `          <div class="ios-top-right-pills">
             ${isPlayStoreBuild ? '' : `<button type="button" class="ios-kyat-capsule" data-entry-tab="wallet">
               <span class="ios-kyat-icon" aria-hidden="true">💵</span>
               <strong>${escHtml(compactKyat(kyat, english))}</strong>

@@ -1,5 +1,6 @@
 import { offlineEdition } from '../offline/ui.js';
-import { SYSTEMS } from '../offline/license.js';
+import { offlineBuyButton, renderOfflineBalance } from '../offline/wallet-ui.js';
+import { SYSTEMS, TERMS } from '../offline/license.js';
 import { authClient, apiOrigin, publishableKey } from '../auth.js';
 import { loadJson, escHtml, toMyDigits } from './script-loader.js';
 import { createTelegramTopUpUrl, createTelegramBankVaultUrl, createTelegramTrialUrl, fetchMobileTrialStatus } from './telegram.js';
@@ -60,7 +61,8 @@ function renderBankVault(english, wallet) {
     <p>${active ? 'ဂုဏ်ယူပါတယ်။သင်ဟာ လောကီပညာဘဏ်တိုက်တစ်ခုကို လက်ဝယ်ပိုင်ဆိုင်ထားပါပြီ။'
       : t('ဗေဒင်စနစ်အားလုံးအတွက် Premium အသုံးပြုခွင့်', 'Premium access across all astrology systems.')}</p>
     <p>${t('တစ်သက်တာ', 'Lifetime')} · ${fmtPrice(1500000, english)}</p>
-    ${active ? '' : telegramBuyLink('vault', 'Premium', t('ဝယ်ယူမည်', 'Buy Now'))}
+    ${active ? '' : offlineBuyButton({ system: 'vault', level: 'Premium', term: 'lifetime', price: 1500000, english }) +
+      telegramBuyLink('vault', 'Premium', t('Telegram မှ ဝယ်မည်', 'Buy on Telegram'))}
   </section>`;
   const expires = active && !wallet.bankVaultLifetime ? new Intl.DateTimeFormat(english ? 'en' : 'my', {
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Yangon'
@@ -117,7 +119,8 @@ function renderOfflinePlanCards(system, english, wallet) {
       const included = plan.included?.[language] ?? [];
       const locked = plan.locked?.[language] ?? [];
       const prices = plan.prices.flatMap((amount, index) => amount > 0
-        ? [`<li>${terms[index]} · <strong>${fmtPrice(amount, english)}</strong></li>`] : []);
+        ? [`<li><span>${terms[index]} · <strong>${fmtPrice(amount, english)}</strong></span>
+            ${offlineBuyButton({ system: system.id, level: plan.level, term: TERMS[index], price: amount, english })}</li>`] : []);
       return `<section class="ios-plan-card ${current ? 'active' : ''}">
         <div class="ios-plan-card-head"><h3>${escHtml(plan.level)}</h3>
           ${current ? `<span class="ios-current-badge">${t('လက်ရှိ Plan', 'Current plan')}</span>` : ''}
@@ -128,7 +131,7 @@ function renderOfflinePlanCards(system, english, wallet) {
           ${locked.map(item => `<li class="lck"><span>×</span>${escHtml(item)}</li>`).join('')}
         </ul>
         ${prices.length ? `<ul class="ios-plan-term-prices">${prices.join('')}</ul>
-          ${telegramBuyLink(system.id, plan.level, t('ဝယ်ယူမည်', 'Buy Now'))}`
+          ${telegramBuyLink(system.id, plan.level, t('Telegram မှ ဝယ်မည်', 'Buy on Telegram'))}`
           : `<p>${t('အခမဲ့', 'Free')}</p>`}
       </section>`;
     }).join('')}</div>`;
@@ -137,7 +140,12 @@ function renderOfflinePlanCards(system, english, wallet) {
 function renderOfflinePlans(english, wallet, systemId) {
   const t = (mm, en) => english ? en : mm;
   const systems = (plansState.data?.systems ?? []).filter(system => SYSTEMS.includes(system.id));
-  const key = `<button type="button" class="ios-soft-action-btn" data-entry-tab="key">${t('Plan Key ဖြည့်ရန်', 'Enter Plan Key')}</button>`;
+  const key = `<section class="ios-plan-card offline-wallet-summary">
+    <div><h3>${t('လက်ကျန်ကျပ်ငွေ', 'Kyat balance')}</h3><strong data-offline-wallet-balance>${renderOfflineBalance(english)}</strong></div>
+    <button type="button" class="ios-soft-action-btn" data-entry-tab="wallet">${t('ငွေဖြည့်ရန်', 'Top Up')}</button>
+    <button type="button" class="ios-soft-action-btn" data-entry-tab="key">${t('Plan Key ဖြည့်ရန်', 'Enter Plan Key')}</button>
+    <p data-wallet-status role="status"></p>
+  </section>`;
   if (!systems.length) return `${key}<p role="status">${plansState.error
     ? t('Plan စာရင်း ဖတ်မရသေးပါ။', 'Could not load plans.')
     : t('Plan စာရင်း ဖတ်နေပါသည်…', 'Loading plans…')}</p>`;
