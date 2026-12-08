@@ -1,3 +1,4 @@
+import { professionalPlanName } from '../plan-labels.js';
 import './key.css';
 
 export const offlineEdition = import.meta.env.MODE === 'offline';
@@ -39,9 +40,8 @@ export function renderPurchasedPlans(english, wallet, now = Date.now()) {
   });
   const plans = wallet.purchasedPlans ?? wallet.planEntitlements ?? [];
   if (!plans.length) return `<p class="key-plans-empty">${t('ဖွင့်ထားတဲ့ Plan မရှိသေးပါ။', 'No plans activated yet.')}</p>`;
-  return `<ul class="key-plan-list">${plans.map(({ system, plan, term, lifetime, expiresAt }) => {
+  return `<ul class="key-plan-list">${plans.map(({ system, term, lifetime, expiresAt }) => {
     const name = choose(english, names[system] ?? ['', '']);
-    const title = plan === 'premium' ? 'Premium' : 'Standard';
     const expiry = Date.parse(expiresAt);
     const expired = !lifetime && expiry <= now;
     const status = expired ? t('သက်တမ်းကုန်', 'Expired') : t('အသုံးပြုနိုင်', 'Active');
@@ -49,7 +49,7 @@ export function renderPurchasedPlans(english, wallet, now = Date.now()) {
     const time = lifetime ? t('သက်တမ်းကုန်ဆုံးရက် မရှိပါ။', 'No expiry date.')
       : `${t('ကုန်ဆုံးချိန်', 'Expires')} · ${date.format(expiry)}`;
     return `<li class="key-plan">
-      <div class="key-plan-title"><strong>${name} · ${title}</strong><span class="key-plan-status${expired ? ' expired' : ''}">${status}</span></div>
+      <div class="key-plan-title"><strong>${name} · ${professionalPlanName}</strong><span class="key-plan-status${expired ? ' expired' : ''}">${status}</span></div>
       <p>${termLabel} · ${time}</p>
       ${!lifetime && !expired ? `<p class="key-plan-remaining">${t('ကျန်သက်တမ်း', 'Time left')} · ${remainingTime(Math.ceil((expiry - now) / 1000), english, number)}</p>` : ''}
     </li>`;
@@ -101,14 +101,14 @@ export function renderOfflineKeyResult(english, { license, error }) {
   const heading = success ? t('Key ဖြည့်ခြင်း အောင်မြင်ပါပြီ', 'Key activated')
     : alreadyUsed ? t('အသုံးပြုပြီးသား Key', 'Key already used')
     : t('Key ဖြည့်ခြင်း မအောင်မြင်ပါ', 'Key activation failed');
-  const newKey = t('Premium ဖွင့်ဖို့ အသုံးမပြုရသေးတဲ့ Key အသစ် လိုအပ်ပါတယ်။',
-    'You need a new, unused key to unlock Premium.');
+  const newKey = t('ပညာရှင်အဆင့် ဖွင့်ဖို့ အသုံးမပြုရသေးတဲ့ Key အသစ် လိုအပ်ပါတယ်။',
+    'You need a new, unused key to unlock ပညာရှင်အဆင့်.');
   const offline = t('ဖွင့်ပြီးတဲ့ Plan ကို ဒီစက်မှာ VPN မလိုဘဲ offline သုံးနိုင်ပါတယ်။',
     'Once unlocked, your plan works offline on this device without a VPN.');
   const connection = t('Key ပထမဆုံးဖွင့်ဖို့ အင်တာနက်လိုပါတယ်။ Server ဆီ ချိတ်မရသေးရင် VPN နဲ့ ထပ်စမ်းနိုင်ပါတယ်။',
     'First activation needs an internet connection. If the server is still unreachable, you can retry with a VPN.');
   const plans = success ? (Array.isArray(license) ? license : [license]).map(item =>
-    [choose(english, names[item.system] ?? ['Plan', 'Plan']), item.plan === 'premium' ? 'Premium' : 'Standard'].join(' ')) : [];
+    [choose(english, names[item.system] ?? ['Plan', 'Plan']), professionalPlanName].join(' ')) : [];
   const failure = choose(english, activationErrors[error] ?? [
     'Bot ပို့ထားတဲ့ Key ကို အပြည့်အစုံ ကူးထည့်ပြီး ထပ်စမ်းပါ။',
     'Paste the complete key from the bot and try again.',

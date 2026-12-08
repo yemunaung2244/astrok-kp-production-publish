@@ -1,3 +1,4 @@
+import { planDisplayName, professionalPlanName } from '../plan-labels.js';
 import { offlineEdition } from '../offline/ui.js';
 import { offlineBuyButton, renderOfflineBalance } from '../offline/wallet-ui.js';
 import { SYSTEMS, TERMS } from '../offline/license.js';
@@ -57,9 +58,9 @@ function renderBankVault(english, wallet) {
   const active = isBankVaultActive(wallet);
   if (offlineEdition) return `<section class="ios-plan-card ${active ? 'active' : ''}">
     <div class="ios-plan-card-head"><h3>${t('ဘဏ်တိုက်', 'Bank Vault')}</h3>
-      ${active ? '<span class="ios-current-badge">Premium</span>' : ''}</div>
+      ${active ? `<span class="ios-current-badge">${professionalPlanName}</span>` : ''}</div>
     <p>${active ? 'ဂုဏ်ယူပါတယ်။သင်ဟာ လောကီပညာဘဏ်တိုက်တစ်ခုကို လက်ဝယ်ပိုင်ဆိုင်ထားပါပြီ။'
-      : t('ဗေဒင်စနစ်အားလုံးအတွက် Premium အသုံးပြုခွင့်', 'Premium access across all astrology systems.')}</p>
+      : t('ဗေဒင်စနစ်အားလုံးအတွက် ပညာရှင်အဆင့် အသုံးပြုခွင့်', 'ပညာရှင်အဆင့် access across all astrology systems.')}</p>
     <p>${t('တစ်သက်တာ', 'Lifetime')} · ${fmtPrice(1500000, english)}</p>
     ${active ? '' : offlineBuyButton({ system: 'vault', level: 'Premium', term: 'lifetime', price: 1500000, english }) +
       telegramBuyLink('vault', 'Premium', t('Telegram မှ ဝယ်မည်', 'Buy on Telegram'))}
@@ -69,12 +70,12 @@ function renderBankVault(english, wallet) {
   }).format(new Date(wallet.bankVaultExpiresAt)) : '';
   return `<section class="ios-plan-card ${active ? 'active' : ''}">
     <div class="ios-plan-card-head"><h3>${t('ဘဏ်တိုက်','Bank Vault')}</h3>
-      ${active ? '<span class="ios-current-badge">Premium</span>' : ''}
+      ${active ? `<span class="ios-current-badge">${professionalPlanName}</span>` : ''}
       ${expires ? `<small>${t('သက်တမ်းကုန်ချိန်','Expires')} · ${escHtml(expires)}</small>` : ''}
     </div>
     <p>${active
       ? 'ဂုဏ်ယူပါတယ်။သင်ဟာ လောကီပညာဘဏ်တိုက်တစ်ခုကို လက်ဝယ်ပိုင်ဆိုင်ထားပါပြီ။'
-      : t('ဗေဒင်စနစ်အားလုံးအတွက် Premium အသုံးပြုခွင့်','Premium access across all astrology systems.')}</p>
+      : t('ဗေဒင်စနစ်အားလုံးအတွက် ပညာရှင်အဆင့် အသုံးပြုခွင့်','ပညာရှင်အဆင့် access across all astrology systems.')}</p>
     ${wallet?.bankVaultLifetime && active ? '' : isPlayStoreBuild ? `<p class="ios-muted-note">${t('သင့် AstroK Pro အကောင့်ဖြင့် ဝင်ရောက်ပါက ဝယ်ယူထားသော Plan များ အလိုအလျောက် ပွင့်လာပါမည်။','Sign in with your AstroK Pro account to sync your active plans.')}</p>` : `<p>${t('တစ်သက်တာ','Lifetime')} · ${fmtPrice(1500000,english)}</p>
       <button type="button" class="ios-violet-action-btn" data-vault-checkout data-english="${english}">
         ${active ? t('Telegram ဖြင့် တစ်သက်တာသို့ ပြောင်းရန်','Upgrade to Lifetime through Telegram') : t('Telegram ဖြင့် ဘဏ်တိုက်ဖွင့်ရန်','Activate Bank Vault through Telegram')}
@@ -122,7 +123,7 @@ function renderOfflinePlanCards(system, english, wallet) {
         ? [`<li><span>${terms[index]} · <strong>${fmtPrice(amount, english)}</strong></span>
             ${offlineBuyButton({ system: system.id, level: plan.level, term: TERMS[index], price: amount, english })}</li>`] : []);
       return `<section class="ios-plan-card ${current ? 'active' : ''}">
-        <div class="ios-plan-card-head"><h3>${escHtml(plan.level)}</h3>
+        <div class="ios-plan-card-head"><h3>${escHtml(planDisplayName(plan.level))}</h3>
           ${current ? `<span class="ios-current-badge">${t('လက်ရှိ Plan', 'Current plan')}</span>` : ''}
         </div>
         <ul class="ios-plan-features">
@@ -211,7 +212,7 @@ export function renderMultiSystemPlans(english, wallet, { hideTopActions = false
         return `
           <section class="ios-plan-card ${current ? 'active' : ''}">
             <div class="ios-plan-card-head">
-              <h3>${escHtml(plan.level)}</h3>
+              <h3>${escHtml(planDisplayName(plan.level))}</h3>
               ${current ? `<span class="ios-current-badge">✓ ${t('လက်ရှိအသုံးပြုနေသော Plan', 'Current plan')}</span>` : ''}
             </div>
             <ul class="ios-plan-features">
@@ -258,7 +259,7 @@ export function renderSystemPlansOnly(systemId, english, wallet) {
         return `
           <section class="ios-plan-card ${current ? 'active' : ''}">
             <div class="ios-plan-card-head">
-              <h3>${escHtml(plan.level)}</h3>
+              <h3>${escHtml(planDisplayName(plan.level))}</h3>
               ${current ? `<span class="ios-current-badge">✓ ${t('လက်ရှိအသုံးပြုနေသော Plan', 'Current plan')}</span>` : ''}
             </div>
             <ul class="ios-plan-features">
@@ -286,15 +287,15 @@ export function renderKyatTopUpScreen(appHeader, english, wallet, base) {
   const hasVault = isBankVaultActive(wallet, now);
   const hasKP = Boolean(wallet?.kpSubscriptionLifetime || (wallet?.kpSubscriptionActive && wallet?.kpSubscriptionExpiresAt && Date.parse(wallet.kpSubscriptionExpiresAt) > now));
   const kpLabel = wallet?.kpSubscriptionLifetime
-    ? t('Standard · KP တစ်သက်တာ', 'Standard · KP Lifetime')
-    : t('Standard · KP အသုံးပြုနေသည်', 'Standard · KP active');
+    ? professionalPlanName + ' · ' + t('KP တစ်သက်တာ', 'KP Lifetime')
+    : professionalPlanName + ' · ' + t('KP အသုံးပြုနေသည်', 'KP active');
 
   return `
     ${appHeader(t('ငွေဖြည့်ရန်', 'Top Up'), true)}
     <main class="ak-sys-main">
       <section class="ios-wallet-hero" style="background-image:linear-gradient(90deg,rgba(0,0,0,0.42),rgba(0,0,0,0.08)),url('${escHtml(base)}ios-assets/KyatTopUpHero.png');background-size:cover;background-position:center;border-radius:24px;padding:26px 22px;color:#fff;margin-bottom:14px">
         <div style="font-size:13px;font-weight:600;opacity:0.9">${t('လက်ကျန် ကျပ်', 'AVAILABLE KYAT')}</div>
-        <div style="font-size:34px;font-weight:800;margin:8px 0">${hasVault ? 'Premium' : escHtml(fmtPrice(kyat, english))}</div>
+        <div style="font-size:34px;font-weight:800;margin:8px 0">${hasVault ? professionalPlanName : escHtml(fmtPrice(kyat, english))}</div>
         ${!hasVault && hasKP ? `<div style="font-size:13px;font-weight:600;margin-bottom:6px">✦ ${escHtml(kpLabel)}</div>` : ''}
         <div style="font-size:12.5px;opacity:0.86">${t('ကျပ်မကုန်ခင် · ကျပ်ဝန်ဆောင်မှု အသုံးပြုပါ', 'Kyat balance · use premium services')}</div>
       </section>
@@ -408,7 +409,7 @@ function renderPlanPriceModal({ system, plan }, english) {
     <div class="ios-modal-backdrop" id="plan-price-backdrop">
       <section class="ios-modal-sheet" role="dialog" aria-modal="true">
         <header class="ios-modal-head">
-          <strong>${escHtml((english ? system.titleEn : system.titleMm) + ' · ' + plan.level)}</strong>
+          <strong>${escHtml((english ? system.titleEn : system.titleMm) + ' · ' + planDisplayName(plan.level))}</strong>
           <button type="button" id="plan-price-close" aria-label="Close">×</button>
         </header>
         <div class="ios-price-list">
@@ -587,7 +588,7 @@ export function bindMultiSystemPlans(rerender, onRefreshWallet) {
               markDeviceTrialClaimed();
               if (onRefreshWallet) await onRefreshWallet();
               plansState.trialOk = true;
-              plansState.trialMsg = '၁ နာရီအစမ်းသုံးခွင့် ဖွင့်ပြီးပါပြီ။ Premium စနစ်များကို အသုံးပြုနိုင်ပါပြီ။';
+              plansState.trialMsg = '၁ နာရီအစမ်းသုံးခွင့် ဖွင့်ပြီးပါပြီ။ ပညာရှင်အဆင့် စနစ်များကို အသုံးပြုနိုင်ပါပြီ။';
               rerender();
             }
           } catch {}

@@ -309,7 +309,7 @@ export function renderMuhuratScreen(appHeader, english, wallet) {
 
   if (muhuratState.mode === 'plans') {
     return `
-      ${appHeader(t('မုဟုတ္တ Premium', 'Muhurat Premium'), true)}
+      ${appHeader(t('မုဟုတ္တ ပညာရှင်အဆင့်', 'Muhurat ပညာရှင်အဆင့်'), true)}
       <main class="ak-sys-main">
         ${hasAccess ? `
           <button type="button" id="muh-open-panchang" class="ios-muh-gold-btn" style="width:100%;margin-bottom:14px">

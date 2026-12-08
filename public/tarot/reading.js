@@ -217,7 +217,7 @@ function requestReading() {
   retry.hidden = true;
   const offlineParams = new URLSearchParams(location.search);
   if (offlineParams.get('offline') === '1' && !calendarPeriod && offlineParams.get('premium') !== '1') {
-    window.finishTarotReading(id, 'ဒီအဟောအတွက် တားရော့ Premium Key ဖြည့်ပါ။', false);
+    window.finishTarotReading(id, 'ဒီအဟောအတွက် တားရော့ ပညာရှင်အဆင့် Key ဖြည့်ပါ။', false);
     window.parent.postMessage({ type: 'astrok-tarot-plan' }, location.origin);
     return;
   }

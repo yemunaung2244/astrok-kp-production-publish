@@ -399,9 +399,9 @@ export function renderNumerologyScreen(appHeader, english, wallet) {
   const showingResult = numState.entryTab === 'calc' && numState.result && numState.data;
 
   const accessBanner = premium
-    ? `<div class="ios-num-access-pill active">✓ ${t('Numerology Premium အသုံးပြုနေပါသည် (အကန့်အသတ်မရှိ)', 'Numerology Premium active (unlimited)')}</div>`
+    ? `<div class="ios-num-access-pill active">✓ ${t('Numerology ပညာရှင်အဆင့် အသုံးပြုနေပါသည် (အကန့်အသတ်မရှိ)', 'Numerology ပညာရှင်အဆင့် active (unlimited)')}</div>`
     : `<div class="ios-num-access-pill">
-        <span>✦ ${t('၁ ကြိမ်တွက်လျှင် ၅၀၀ ကျပ် (သို့) Numerology Premium Plan', '500 Kyat per calculation or Numerology Premium Plan')}</span>
+        <span>✦ ${t('၁ ကြိမ်တွက်လျှင် ၅၀၀ ကျပ် (သို့) Numerology ပညာရှင်အဆင့် Plan', '500 Kyat per calculation or Numerology ပညာရှင်အဆင့် Plan')}</span>
         <button type="button" data-num-entry="plans" class="ios-num-inline-plan-btn">Plans ›</button>
       </div>`;
 
@@ -516,7 +516,7 @@ export function bindNumerologyScreen(rerender, onRefreshWallet, wallet) {
     try {
       if (offlineEdition && !hasNumerologyPremium(wallet)) {
         numState.needsPlan = true;
-        numState.error = 'တွက်ချက်ရန် Numerology Premium Key ဖြည့်ပါ။';
+        numState.error = 'တွက်ချက်ရန် Numerology ပညာရှင်အဆင့် Key ဖြည့်ပါ။';
         return;
       }
       if (!offlineEdition) {
@@ -532,7 +532,7 @@ export function bindNumerologyScreen(rerender, onRefreshWallet, wallet) {
         const balance = Number(wallet?.kyatBalance ?? 0);
         if (balance < 500) {
           numState.needsPlan = true;
-          numState.error = 'တွက်ချက်ရန် ၅၀၀ ကျပ် သို့မဟုတ် Numerology Premium Plan လိုအပ်ပါသည်။';
+          numState.error = 'တွက်ချက်ရန် ၅၀၀ ကျပ် သို့မဟုတ် Numerology ပညာရှင်အဆင့် Plan လိုအပ်ပါသည်။';
           return;
         }
         const consumeRes = await fetch(`${apiOrigin}/functions/v1/consume-points`, {
@@ -553,8 +553,8 @@ export function bindNumerologyScreen(rerender, onRefreshWallet, wallet) {
           const raw = String(errBody?.error || errBody?.message || '');
           numState.needsPlan = true;
           numState.error = raw.toLowerCase().includes('insufficient')
-            ? 'ကျပ်လက်ကျန် မလုံလောက်ပါ။ တွက်ချက်ရန် ၅၀၀ ကျပ် သို့မဟုတ် Numerology Premium Plan လိုအပ်ပါသည်။'
-            : 'တွက်ချက်ရန် ၅၀၀ ကျပ် သို့မဟုတ် Numerology Premium Plan လိုအပ်ပါသည်။';
+            ? 'ကျပ်လက်ကျန် မလုံလောက်ပါ။ တွက်ချက်ရန် ၅၀၀ ကျပ် သို့မဟုတ် Numerology ပညာရှင်အဆင့် Plan လိုအပ်ပါသည်။'
+            : 'တွက်ချက်ရန် ၅၀၀ ကျပ် သို့မဟုတ် Numerology ပညာရှင်အဆင့် Plan လိုအပ်ပါသည်။';
           return;
         }
         if (onRefreshWallet) await onRefreshWallet();

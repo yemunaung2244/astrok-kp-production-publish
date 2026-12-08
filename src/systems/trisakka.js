@@ -690,7 +690,7 @@ export function renderTrisakkaScreen(appHeader, english, wallet) {
   if (triState.view === 'result' && triState.result) return renderResultView(english);
   if (triState.view === 'readings' && triState.result) {
     if (offlineEdition && !hasSystemPremiumAccess(wallet, 'trisakka')) {
-      const label = english ? 'Enter a Trisakka Premium Key to view readings.' : 'ဟောစာတမ်းကြည့်ရန် တြိစက္က Premium Key ဖြည့်ပါ။';
+      const label = english ? 'Enter a Trisakka ပညာရှင်အဆင့် Key to view readings.' : 'ဟောစာတမ်းကြည့်ရန် တြိစက္က ပညာရှင်အဆင့် Key ဖြည့်ပါ။';
       return `<main class="entry-content"><p>${label}</p>${renderSystemPlansOnly('trisakka', english, wallet)}
         <button type="button" data-tri-nav="result">${english ? 'Back to chart' : 'ဇာတာသို့ ပြန်သွားရန်'}</button></main>`;
     }

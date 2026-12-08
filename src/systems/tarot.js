@@ -47,7 +47,7 @@ function ensureTarotBridge() {
       if (res.ok && text) {
         target?.postMessage({ type: 'astrok-tarot-result', id, ok: true, message: text }, '*');
       } else if (body?.error === 'TAROT_PLAN_REQUIRED' || res.status === 402 || res.status === 403) {
-        target?.postMessage({ type: 'astrok-tarot-result', id, ok: false, message: 'အဟောဖတ်ရန် တားရော့ Premium Plan လိုအပ်ပါသည်။' }, '*');
+        target?.postMessage({ type: 'astrok-tarot-result', id, ok: false, message: 'အဟောဖတ်ရန် တားရော့ ပညာရှင်အဆင့် Plan လိုအပ်ပါသည်။' }, '*');
         tarotPlansModalOpen = true;
         if (tarotRerenderCb) tarotRerenderCb();
       } else {
@@ -75,7 +75,7 @@ export function renderTarotScreen(appHeader, english, base, wallet) {
       <div class="ios-modal-backdrop" id="tarot-plans-backdrop">
         <section class="ios-modal-sheet" role="dialog" aria-modal="true" style="max-height:85vh;overflow:auto">
           <header class="ios-modal-head">
-            <strong>${t('တားရော့ Premium', 'Tarot Premium')}</strong>
+            <strong>${t('တားရော့ ပညာရှင်အဆင့်', 'Tarot ပညာရှင်အဆင့်')}</strong>
             <button type="button" id="tarot-plans-close">×</button>
           </header>
           <div style="margin-top:12px">

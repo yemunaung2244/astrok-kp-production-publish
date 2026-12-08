@@ -354,7 +354,7 @@ const pendingCharges = new Map();
 async function authorizeCalculation(form, request) {
   if (offlineEdition) {
     if (!hasSystemPremiumAccess(currentWallet(), 'myanmar')) {
-      throw new Error(tr('တွက်ချက်ရန် မြန်မာ့ရိုးရာ Premium Key ဖြည့်ပါ။','Enter a Myanmar Premium Key to calculate.'));
+      throw new Error(tr('တွက်ချက်ရန် မြန်မာ့ရိုးရာ ပညာရှင်အဆင့် Key ဖြည့်ပါ။','Enter a Myanmar ပညာရှင်အဆင့် Key to calculate.'));
     }
     return true;
   }
