@@ -91,3 +91,16 @@
 [data-wallet-status]:empty { display: none; }
 .ios-plan-term-prices li:has([data-wallet-buy]) { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 [data-wallet-buy] { margin: 4px 0; }
+
+.saved-chart-folder {
+  display: grid;
+  gap: 6px;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid #e3e5f2;
+  border-radius: 12px;
+  background: #fff;
+  color: #263171;
+}
+.saved-chart-folder > p { margin: 0; font-size: .875rem; line-height: 1.55; }
+.saved-chart-folder > p:empty { display: none; }

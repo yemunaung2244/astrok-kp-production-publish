@@ -1,3 +1,4 @@
+import { renderSavedChartBackup } from '../offline/saved-charts.js';
 import { renderOfflineBalance } from '../offline/wallet-ui.js';
 import { offlineEdition } from '../offline/ui.js';
 import { escHtml, toMyDigits } from './script-loader.js';
@@ -121,6 +122,7 @@ ${offlineEdition ? '' : `        <section class="ios-profile-hero" data-entry-ta
           </div>
         </section>`}
 
+        ${renderSavedChartBackup(english)}
         <h1 class="ios-section-heading">${t('ဗေဒင်စနစ်များ', 'Astrology Systems')}</h1>
 
         <div class="ios-gold-grid">

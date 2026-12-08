@@ -1,3 +1,4 @@
+import { queueSavedChartBackup, renderSavedChartBackup, savedChartKeys } from '../offline/saved-charts.js';
 import { offlineEdition } from '../offline/ui.js';
 import { calculate, normalize, SIGN_MM, LORDS } from '../kp-core.js';
 import { renderKPChart, CHART_STYLES, CHART_THEMES } from '../chart-renderers.js';
@@ -8,7 +9,7 @@ import { loadClassicScript, escHtml } from './script-loader.js';
 import { renderSystemPlansOnly, bindMultiSystemPlans, hasSystemPremiumAccess } from './plans-wallet.js';
 import { trisakkaVargaLongitude, calculateTrisakkaFullBala, renderTrisakkaBalaPanel } from './trisakka-bala.js';
 
-const TRI_SAVED_KEY = 'astrok.web.trisakka.saved.v1';
+const TRI_SAVED_KEY = savedChartKeys.trisakka;
 const TRI_STYLE_KEY = 'astrok.web.trisakka.style.v1';
 const TRI_THEME_KEY = 'astrok.web.trisakka.theme.v1';
 const AYANAMSA_OPTIONS = ['KP New', 'Lahiri (Vedic)', 'KP Old', 'Raman'];
@@ -21,7 +22,10 @@ function loadSavedTri() {
   } catch { return []; }
 }
 function persistSavedTri(list) {
-  try { localStorage.setItem(TRI_SAVED_KEY, JSON.stringify(list.slice(0, 50))); } catch {}
+  try {
+    localStorage.setItem(TRI_SAVED_KEY, JSON.stringify(list));
+    queueSavedChartBackup();
+  } catch {}
 }
 function loadPref(key, fallback, allowed) {
   try {
@@ -394,6 +398,10 @@ function renderCityPickerView(english) {
   `;
 }
 
+export function reloadTrisakkaSavedCharts() {
+  triState.saved = loadSavedTri();
+}
+
 function renderSavedView(english) {
   const t = (mm, en) => (english ? en : mm);
   return `
@@ -403,6 +411,7 @@ function renderSavedView(english) {
       <button type="button" class="tri-nav-icon-btn" data-tri-nav="entry" aria-label="${t('ဇာတာအသစ်', 'New chart')}">+</button>
     </header>
     <main class="ak-sys-main tri-main">
+      ${renderSavedChartBackup(english)}
       ${triState.saved.length ? `<div class="tri-saved-list">
         ${triState.saved.map((item, idx) => {
           const fallbackCity = FAVORITE_CITIES[item.cityIndex || 0] || FAVORITE_CITIES[0];

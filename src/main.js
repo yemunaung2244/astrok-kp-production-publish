@@ -1,3 +1,4 @@
+import { bindSavedChartBackup, initializeSavedChartBackup, isSavedChartBackupBusy, queueSavedChartBackup, renderSavedChartBackup, savedChartKeys } from './offline/saved-charts.js';
 import { bindOfflineWallet, renderOfflineTopUp } from './offline/wallet-ui.js';
 import './style.css';
 import { offlineEdition, offlinePlanPanel, setOfflineKeyBusy, refreshPurchasedPlans, showOfflineKeyResult, dismissOfflineKeyResult } from './offline/ui.js';
@@ -22,7 +23,7 @@ import { renderHomeScreen, bindHomeScreen, renderIOSFloatingTabBar } from './sys
 import { renderProfileScreen, bindProfileScreen, enterPasswordRecoveryMode, setAuthErrorBanner, loadCloudProfile, clearCachedProfile } from './systems/profile.js';
 import { renderNotificationsScreen, bindNotificationsScreen, refreshUnreadNotifications } from './systems/notifications.js';
 import { renderNumerologyScreen, bindNumerologyScreen } from './systems/numerology.js';
-import { renderTrisakkaScreen, bindTrisakkaScreen } from './systems/trisakka.js';
+import { reloadTrisakkaSavedCharts, renderTrisakkaScreen, bindTrisakkaScreen } from './systems/trisakka.js';
 import { renderMSannScreen, bindMSannScreen } from './systems/msann.js';
 import { renderMuhuratScreen, bindMuhuratScreen } from './systems/muhurat.js';
 import { renderTarotScreen, bindTarotScreen } from './systems/tarot.js';
@@ -36,7 +37,7 @@ import { renderIOSDashaTab, renderIOSRulingTab, renderIOSSignificatorTab, render
 import { chartKey, mergeKPCharts, fetchSavedKPCharts, writeSavedKPCharts } from './chart-sync.js';
 import { isPlayStoreBuild, hasAndroidBridge, sharePdfViaAndroidBridge } from './systems/play-mode.js';
 
-const STORAGE_KEY = 'astrok.kp.web.charts.v2';
+const STORAGE_KEY = savedChartKeys.kp;
 const CHART_DISPLAY_KEY = 'astrok.kp.web.chart.display.v1';
 function savedChartDisplay(){try{const value=JSON.parse(localStorage.getItem(CHART_DISPLAY_KEY)||'{}');return{style:CHART_STYLES.includes(value.style)?value.style:CHART_STYLES[0],theme:CHART_THEMES.includes(value.theme)?value.theme:'Classic',layer:value.layer==='overlay'?'overlay':'natal',house:Number.isInteger(value.house)&&value.house>=1&&value.house<=12?value.house:1};}catch{return{style:CHART_STYLES[0],theme:'Classic',layer:'natal',house:1};}}
 const today = new Date();
@@ -92,6 +93,7 @@ function persistSavedCharts(){
   const userId=account.user?.id;
   localStorage.setItem(userId?accountChartsKey(userId):STORAGE_KEY,JSON.stringify(state.saved));
   if(userId)void queueChartSync(userId);
+  else queueSavedChartBackup();
 }
 function restoreAccountCharts(userId){
   const accountLocal=storedArray(accountChartsKey(userId));
@@ -123,7 +125,7 @@ function icon(name){const p={back:'<path d="M15 18l-6-6 6-6"/><path d="M9 12h10"
 function navigate(screen,push=true){if(state.screen===screen)return;state.screen=screen;if(push)history.pushState({screen},'',`#${screen}`);render();}
 function goBack(){if(history.state?.screen&&history.state.screen!=='home')history.back();else{state.screen='home';history.replaceState({screen:'home'},'','#home');render();}}
 function canApplyWebUpdate() {
-  return state.screen === 'home' && !state.unlockBusy && !state.unlockOpen &&
+  return state.screen === 'home' && !isSavedChartBackupBusy() && !state.unlockBusy && !state.unlockOpen &&
     !state.ebookBusy && !state.ebookAuthorChoice && !document.querySelector('#offline-key-result[open]');
 }
 window.__astrokCanApplyWebUpdate = canApplyWebUpdate;
@@ -204,7 +206,7 @@ function entryScreen(){const p=state.draft,h=state.mode==='horary';return`${appH
 function coordinateField(name,value,suffix,toggle=true){return`<label class="coordinate-field"><input name="${name}" value="${safe(value)}" inputmode="decimal" required><button type="button" ${toggle?`data-hemi="${name}"`:'disabled'}>${suffix}</button></label>`;}
 function questionScreen(){const query=state.questionSearch.trim().toLowerCase(),filtered=state.questions.filter(q=>!query||`${q.groupMm} ${q.groupEn} ${q.titleMm} ${q.titleEn}`.toLowerCase().includes(query)),groups=new Map();filtered.forEach(q=>{const group=title(q.groupMm,q.groupEn);groups.set(group,[...(groups.get(group)||[]),q]);});return`${appHeader(title('ဟူးရားမေးခွန်းများ','Horary Questions'))}<main class="list-screen"><div class="search-box">${icon('search')}<input id="question-search" value="${safe(state.questionSearch)}" placeholder="${title('မေးခွန်းကို ရိုက်ရှာပါ','Search questions')}"></div><p class="list-count">${title(`မေးခွန်း ${filtered.length} ခု`,`${filtered.length} questions`)}</p>${[...groups].map(([g,items])=>`<section class="question-group"><h2>${safe(g)}</h2>${items.map(item=>`<button class="question-row" data-question="${safe(item.titleMm)}"><span>${safe(title(item.titleMm,item.titleEn))}</span>${icon('chevron')}</button>`).join('')}</section>`).join('')||`<div class="empty-card">${title('ကိုက်ညီသောမေးခွန်း မတွေ့ပါ။','No matching question.')}</div>`}</main>`;}
 function profileID(p){return chartKey(p);}
-function savedScreen(){const wanted=state.mode==='horary',rows=state.saved.filter(p=>Boolean(p.isHorary)===wanted);return`${appHeader(title(wanted?'သိမ်းထားသောဟူးရားဇာတာများ':'သိမ်းထားသောမူလဇာတာများ',wanted?'Saved Horary Charts':'Saved Natal Charts'))}<main class="list-screen">${rows.length?rows.map(p=>`<article class="saved-row"><div class="avatar">${safe((p.name||'A').slice(0,1))}</div><button data-open-saved="${safe(profileID(p))}"><strong>${safe(questionTitle(p.name)||title('အမည်မရှိ','Untitled'))}</strong><span>${safe(p.day)}/${safe(p.month)}/${safe(p.year)} · ${safe(p.cityName)}</span></button><button class="delete-button" data-delete-saved="${safe(profileID(p))}">×</button></article>`).join(''):`<div class="empty-card">${title(wanted?'သိမ်းထားသောဟူးရားဇာတာ မရှိသေးပါ':'သိမ်းထားသောမူလဇာတာ မရှိသေးပါ','No saved charts yet')}</div>`}</main>`;}
+function savedScreen(){const wanted=state.mode==='horary',rows=state.saved.filter(p=>Boolean(p.isHorary)===wanted);return`${appHeader(title(wanted?'သိမ်းထားသောဟူးရားဇာတာများ':'သိမ်းထားသောမူလဇာတာများ',wanted?'Saved Horary Charts':'Saved Natal Charts'))}<main class="list-screen">${renderSavedChartBackup(state.english)}${rows.length?rows.map(p=>`<article class="saved-row"><div class="avatar">${safe((p.name||'A').slice(0,1))}</div><button data-open-saved="${safe(profileID(p))}"><strong>${safe(questionTitle(p.name)||title('အမည်မရှိ','Untitled'))}</strong><span>${safe(p.day)}/${safe(p.month)}/${safe(p.year)} · ${safe(p.cityName)}</span></button><button class="delete-button" data-delete-saved="${safe(profileID(p))}">×</button></article>`).join(''):`<div class="empty-card">${title(wanted?'သိမ်းထားသောဟူးရားဇာတာ မရှိသေးပါ':'သိမ်းထားသောမူလဇာတာ မရှိသေးပါ','No saved charts yet')}</div>`}</main>`;}
 function calculatingScreen(){return`${appHeader(title('ဇာတာရလဒ်','Chart Results'))}<main class="calculating"><div class="spinner"></div><h2>${title('Swiss Ephemeris ဖြင့် ဇာတာတွက်နေပါသည်…','Calculating with Swiss Ephemeris…')}</h2><p>${safe(questionTitle(state.draft.name||state.selectedQuestion))}</p></main>`;}
 function resultScreen(){if(!state.result)return calculatingScreen();const desktop=false;return`${appHeader('Chart Results')}${desktop?'':`<nav class="result-tabs">${resultTabs.map(([key,mm,en])=>`<button data-tab="${key}" class="${state.resultTab===key?'selected':''}">${title(mm,en)}</button>`).join('')}</nav>`}<main class="result-body ${desktop?'desktop-result-body':''}">${desktop?desktopResult(state.result):renderResultTab()}</main><button id="readings-button" class="floating-report">${kpAccessActive()?icon('book'):icon('lock')}<span>${title(state.result.profile.isHorary?'ဟူးရားဇာတာအဟောများကြည့်ရန်':'မူလဇာတာအဟောများကြည့်ရန်',state.result.profile.isHorary?'View Horary Readings':'View Natal Readings')}</span></button>`;}
 function renderResultTab(){const r=state.result;switch(state.resultTab){case'chart':return chartTab(r);case'chartData':return chartDataTab(r);case'planets':return`<section class="ios-table-card"><div class="table-scroll">${planetTable(r,true)}</div></section>`;case'cusps':return`<section class="ios-table-card"><div class="table-scroll">${cuspTable(r,true)}</div></section>`;case'dasha':return dashaTab(r);case'ruling':return rulingTab(r);case'planetSig':return significatorTab(r,false);case'houseSig':return significatorTab(r,true);case'methods':return methodsTab(r);case'eastAspect':return aspectTab(r,true);case'westAspect':return aspectTab(r,false);case'misc':return miscTab(r);case'transit':return transitTab(r);default:return'';}}
@@ -264,6 +266,7 @@ function cityResultsMarkup(){const rows=searchCities(cities,state.cityQuery),has
 
 function closeChannelInvite(){channelInviteOpen=false;render();}
 function bindCommon(){
+  bindSavedChartBackup(state.english);
   if(offlineEdition)bindOfflineWallet(state.english, render);
   document.querySelectorAll('[data-entry-tab]').forEach(button=>button.addEventListener('click',()=>{
     if(state.screen==='entry')state.draft=readProfile(false);
@@ -382,6 +385,11 @@ const hasAuthCallback=/[?&#](access_token|refresh_token|code|type=recovery|error
 if(!offlineEdition)authClient.auth.onAuthStateChange((event,session)=>{const previousUser=account.user?.id;account.user=session?.user||null;account.busy=false;if(session)account.open=false;if(event==='PASSWORD_RECOVERY'){enterPasswordRecoveryMode();state.screen='profile';history.replaceState({screen:'profile'},'','#profile');}else if(event==='SIGNED_IN'&&/[?&#](access_token|code)=/.test(location.href)){history.replaceState({screen:state.screen},'',`${location.pathname}#${state.screen}`);}if(previousUser!==account.user?.id){clearKPAccess();state.kpAuthorized=false;if(account.user){const userId=account.user.id;restoreAccountCharts(userId);setTimeout(async()=>{const [active]=await Promise.all([restoreKPAccess(),loadCloudProfile(userId),refreshUnreadNotifications(userId)]);if(userId===account.user?.id){state.kpAuthorized=active;render();}},0);}else{clearCachedProfile();state.saved=localCharts();}}render();});
 const initialHash=location.hash.slice(1);state.screen=['home','wallet','profile','notifications','entry','plans','key','numerology','trisakka','msann','muhurat','tarot','destiny-matrix','vargas','courses'].includes(initialHash)?initialHash:'home';channelInviteOpen=false;if(offlineEdition||!hasAuthCallback)history.replaceState({screen:state.screen},'',`#${state.screen}`);render();
 if(offlineEdition){
+  initializeSavedChartBackup(()=>{
+    state.saved=localCharts();
+    reloadTrisakkaSavedCharts();
+    if(['saved','msann','trisakka','home'].includes(state.screen))render();
+  });
   void refreshWallet();
   const updateKeyPlans=()=>refreshPurchasedPlans(state.english,currentWallet());
   setInterval(updateKeyPlans,1000);

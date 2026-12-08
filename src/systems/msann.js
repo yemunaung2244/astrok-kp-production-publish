@@ -1,3 +1,4 @@
+import { queueSavedChartBackup, renderSavedChartBackup, savedChartKeys } from '../offline/saved-charts.js';
 import { offlineEdition } from '../offline/ui.js';
 import { currentWallet } from '../kp-access.js';
 import { hasSystemPremiumAccess } from './plans-wallet.js';
@@ -15,12 +16,15 @@ const questions = [
   ['သတင်းစကား မှန်/မမှန်','Whether news is true'], ['လူနာသေ/မသေ','Patient outcome']
 ];
 const studyNames = ['တိုင်ထိပ်','ပြ ဌာန','တန်းစီး','တန်းကပ်','နိစ်လေး','နိစ်ကြီး','တိုင်ခြေ'];
-const key = 'astrok.web.msann.saved.v1';
+const key = savedChartKeys.msann;
 const parseJson = (storageKey, fallback) => {
   try { return JSON.parse(localStorage.getItem(storageKey)) ?? fallback; } catch { return fallback; }
 };
 const store = (storageKey, value) => {
-  try { localStorage.setItem(storageKey, JSON.stringify(value)); } catch { /* Direct use remains available. */ }
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(value));
+    if (storageKey === key) queueSavedChartBackup();
+  } catch { /* Direct use remains available. */ }
 };
 const today = new Date();
 const dateParts = date => [date.getFullYear(), date.getMonth() + 1, date.getDate(), date.getDay()];
@@ -195,6 +199,7 @@ function savedCharts() {
       ${s.owner ? `<button type="button" class="msann-saved-sync-btn" data-ms-action="sync">${tr('ချိတ်ဆက်ရန်','Sync')}</button>` : ''}
     </div>
     ${s.syncStatus ? `<p class="msann-sync-note" role="status">${e(s.syncStatus)}</p>` : ''}
+    ${renderSavedChartBackup(languageEnglish)}
     <div class="ak-card msann-saved-list-card">
       ${records.length ? records.map(({payload,record_id})=>`<div class="msann-saved-row">
           <button type="button" class="msann-saved-item-btn" data-ms-saved="${e(record_id)}">
