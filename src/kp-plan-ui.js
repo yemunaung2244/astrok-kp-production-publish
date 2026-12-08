@@ -1,4 +1,4 @@
-import { professionalPlanName } from './plan-labels.js';
+import { learnerPlanName, professionalPlanName } from './plan-labels.js';
 const features = [
   ['မူလဇာတာ/ဟူးရားဇာတာတွက်ကိန်းများ','Natal and horary chart calculations'],
   ['Chart Design','Chart designs'],
@@ -13,7 +13,7 @@ const features = [
 ];
 
 export function planCards(english, active = 'free') {
-  return [['free','Free',8,'၀','0'],['standard',professionalPlanName,12,'၃၀၀၀၀','30,000'],['premium',professionalPlanName,16,'၅၀၀၀၀','50,000']].map(([id,name,count,mmPrice,enPrice])=>`
+  return [['free','Free',8,'၀','0'],['standard',learnerPlanName,12,'၃၀၀၀၀','30,000'],['premium',professionalPlanName,16,'၅၀၀၀၀','50,000']].map(([id,name,count,mmPrice,enPrice])=>`
     <section class="kp-plan-card ${id}">
       <h2>${name}${active===id?`<span class="current-plan">✓ ${english?'Current plan':'လက်ရှိအသုံးပြုနေသော Plan'}</span>`:''}</h2>
       <ul>${features.map((feature,index)=>`<li class="${index<count?'included':'excluded'}"><span aria-label="${index<count?'Included':'Not included'}">${index<count?'✓':'×'}</span>${feature[english?1:0]}</li>`).join('')}</ul>

@@ -1,4 +1,4 @@
-import { planDisplayName, professionalPlanName } from '../plan-labels.js';
+import { learnerPlanName, planDisplayName, professionalPlanName } from '../plan-labels.js';
 import { offlineEdition } from '../offline/ui.js';
 import { offlineBuyButton, renderOfflineBalance } from '../offline/wallet-ui.js';
 import { SYSTEMS, TERMS } from '../offline/license.js';
@@ -287,8 +287,8 @@ export function renderKyatTopUpScreen(appHeader, english, wallet, base) {
   const hasVault = isBankVaultActive(wallet, now);
   const hasKP = Boolean(wallet?.kpSubscriptionLifetime || (wallet?.kpSubscriptionActive && wallet?.kpSubscriptionExpiresAt && Date.parse(wallet.kpSubscriptionExpiresAt) > now));
   const kpLabel = wallet?.kpSubscriptionLifetime
-    ? professionalPlanName + ' · ' + t('KP တစ်သက်တာ', 'KP Lifetime')
-    : professionalPlanName + ' · ' + t('KP အသုံးပြုနေသည်', 'KP active');
+    ? learnerPlanName + ' · ' + t('KP တစ်သက်တာ', 'KP Lifetime')
+    : learnerPlanName + ' · ' + t('KP အသုံးပြုနေသည်', 'KP active');
 
   return `
     ${appHeader(t('ငွေဖြည့်ရန်', 'Top Up'), true)}
