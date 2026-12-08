@@ -1,5 +1,5 @@
 import { bindSavedChartBackup, initializeSavedChartBackup, isSavedChartBackupBusy, queueSavedChartBackup, renderSavedChartBackup, savedChartKeys } from './offline/saved-charts.js';
-import { bindOfflineWallet, renderOfflineTopUp } from './offline/wallet-ui.js';
+import { bindOfflineWallet, initOfflineWalletConnection, renderOfflineTopUp } from './offline/wallet-ui.js';
 import './style.css';
 import { offlineEdition, offlinePlanPanel, setOfflineKeyBusy, refreshPurchasedPlans, showOfflineKeyResult, dismissOfflineKeyResult } from './offline/ui.js';
 import './systems/systems.css';
@@ -385,6 +385,7 @@ const hasAuthCallback=/[?&#](access_token|refresh_token|code|type=recovery|error
 if(!offlineEdition)authClient.auth.onAuthStateChange((event,session)=>{const previousUser=account.user?.id;account.user=session?.user||null;account.busy=false;if(session)account.open=false;if(event==='PASSWORD_RECOVERY'){enterPasswordRecoveryMode();state.screen='profile';history.replaceState({screen:'profile'},'','#profile');}else if(event==='SIGNED_IN'&&/[?&#](access_token|code)=/.test(location.href)){history.replaceState({screen:state.screen},'',`${location.pathname}#${state.screen}`);}if(previousUser!==account.user?.id){clearKPAccess();state.kpAuthorized=false;if(account.user){const userId=account.user.id;restoreAccountCharts(userId);setTimeout(async()=>{const [active]=await Promise.all([restoreKPAccess(),loadCloudProfile(userId),refreshUnreadNotifications(userId)]);if(userId===account.user?.id){state.kpAuthorized=active;render();}},0);}else{clearCachedProfile();state.saved=localCharts();}}render();});
 const initialHash=location.hash.slice(1);state.screen=['home','wallet','profile','notifications','entry','plans','key','numerology','trisakka','msann','muhurat','tarot','destiny-matrix','vargas','courses'].includes(initialHash)?initialHash:'home';channelInviteOpen=false;if(offlineEdition||!hasAuthCallback)history.replaceState({screen:state.screen},'',`#${state.screen}`);render();
 if(offlineEdition){
+  initOfflineWalletConnection();
   initializeSavedChartBackup(()=>{
     state.saved=localCharts();
     reloadTrisakkaSavedCharts();

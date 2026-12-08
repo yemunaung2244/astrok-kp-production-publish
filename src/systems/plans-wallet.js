@@ -145,6 +145,7 @@ function renderOfflinePlans(english, wallet, systemId) {
     <div><h3>${t('လက်ကျန်ကျပ်ငွေ', 'Kyat balance')}</h3><strong data-offline-wallet-balance>${renderOfflineBalance(english)}</strong></div>
     <button type="button" class="ios-soft-action-btn" data-entry-tab="wallet">${t('ငွေဖြည့်ရန်', 'Top Up')}</button>
     <button type="button" class="ios-soft-action-btn" data-entry-tab="key">${t('Plan Key ဖြည့်ရန်', 'Enter Plan Key')}</button>
+    <p data-wallet-pending class="offline-wallet-note" role="status" hidden></p>
     <p data-wallet-status role="status"></p>
   </section>`;
   if (!systems.length) return `${key}<p role="status">${plansState.error

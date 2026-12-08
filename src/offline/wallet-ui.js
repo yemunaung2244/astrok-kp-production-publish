@@ -1,8 +1,32 @@
 import { currentWallet, hasOfflineWallet, offlineWalletAction } from './access.js';
-import { encode } from './license.js';
+import { encode, SYSTEMS, TERMS } from './license.js';
+import { planDisplayName } from '../plan-labels.js';
 import { showOfflineKeyResult } from './ui.js';
 
 const status = { busy: false, synced: false, message: '', error: false };
+const pendingPurchaseKey = 'astrok.offline.wallet-purchase.v1';
+let latestBinding;
+
+function pendingPurchase() {
+  try {
+    if (!hasOfflineWallet()) return null;
+    const stored = JSON.parse(localStorage.getItem(pendingPurchaseKey));
+    if (stored && SYSTEMS.includes(stored.system) && TERMS.includes(stored.term) &&
+        ['standard', 'premium'].includes(stored.plan) && Number.isSafeInteger(stored.price) &&
+        stored.price > 0 && typeof stored.requestId === 'string' && /^[A-Za-z0-9_-]{22}$/.test(stored.requestId)) return stored;
+  } catch {
+    // Ignore unavailable or invalid local data.
+  }
+  return null;
+}
+
+export function initOfflineWalletConnection() {
+  window.addEventListener('online', () => latestBinding?.sync());
+  window.addEventListener('offline', () => latestBinding?.updateStatus());
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && pendingPurchase()) latestBinding?.sync();
+  });
+}
 
 const formatMoney = (amount, english) => {
   const formatted = new Intl.NumberFormat(english ? 'en' : 'my-MM-u-nu-mymr').format(amount);
@@ -10,6 +34,7 @@ const formatMoney = (amount, english) => {
 };
 const telegram = 'https://t.me/AstroKpro_bot?start=topup';
 const messages = {
+  INVALID_REQUEST: ['ဝယ်ယူမှု အချက်အလက် မမှန်ပါ။ ပြန်ရွေးပေးပါ။', 'Purchase details are invalid. Select the plan again.'],
   INVALID_CODE: ['ကျပ်ငွေ Key မတွေ့ပါ။ Key အပြည့်အစုံကို ကူးထည့်ပါ။', 'Kyat Key not found. Paste the complete key.'],
   ALREADY_CLAIMED: ['ဒီကျပ်ငွေ Key ကို သုံးပြီးသားပါ။', 'This Kyat Key has already been used.'],
   INSUFFICIENT_FUNDS: ['လက်ကျန်ကျပ်ငွေ မလုံလောက်ပါ။ ငွေဖြည့်ပြီး ပြန်ဝယ်ပါ။', 'Insufficient kyat balance. Top up and try again.'],
@@ -21,8 +46,10 @@ const messages = {
 };
 
 export function renderOfflineBalance(english) {
-  const balance = currentWallet().kyatBalance;
-  return balance === null ? '—' : formatMoney(balance, english);
+  const { kyatBalance, kyatBalanceFresh } = currentWallet();
+  if (kyatBalance === null) return '—';
+  const amount = formatMoney(kyatBalance, english);
+  return kyatBalanceFresh && navigator.onLine !== false ? amount : `${amount} · ${english ? 'Last synced' : 'နောက်ဆုံးလက်ကျန်'}`;
 }
 
 export function renderOfflineTopUp(appHeader, english) {
@@ -33,6 +60,7 @@ export function renderOfflineTopUp(appHeader, english) {
         <h2>${t('လက်ကျန်ကျပ်ငွေ', 'Kyat balance')}</h2>
         <p class="offline-wallet-balance" data-offline-wallet-balance>${renderOfflineBalance(english)}</p>
         <button type="button" class="ios-soft-action-btn" data-wallet-refresh>${t('လက်ကျန်ပြန်စစ်ရန်', 'Refresh balance')}</button>
+        <p data-wallet-pending class="offline-wallet-note" role="status" hidden></p>
       </section>
       <section class="key-entry-card">
         <h2>${t('ကျပ်ငွေ Key ဖြည့်ရန်', 'Enter Kyat Key')}</h2>
@@ -67,19 +95,30 @@ export function bindOfflineWallet(english, rerender) {
   const walletForm = document.querySelector('#offline-wallet-form');
   const refresh = document.querySelector('[data-wallet-refresh]');
   const buyButtons = [...document.querySelectorAll('[data-wallet-buy]')];
+  const termNames = {
+    month: t('တစ်လစာ', '1 month'), year: t('တစ်နှစ်စာ', '1 year'), lifetime: t('တစ်သက်တာ', 'Lifetime'),
+  };
   function updateStatus() {
     for (const node of document.querySelectorAll('[data-wallet-status]')) {
       node.textContent = status.busy ? t('လုပ်ဆောင်နေပါသည်…', 'Working…') : status.message;
       node.classList.toggle('key-error', status.error);
     }
     for (const node of document.querySelectorAll('[data-offline-wallet-balance]')) node.textContent = renderOfflineBalance(english);
+    const pending = pendingPurchase();
+    for (const node of document.querySelectorAll('[data-wallet-pending]')) {
+      node.hidden = !pending;
+      if (!pending) continue;
+      const details = `${pending.system.toUpperCase()} · ${planDisplayName(pending.plan)} · ${termNames[pending.term]} · ${formatMoney(pending.price, english)}`;
+      node.textContent = t(`ဝယ်ယူရန် စောင့်နေသည် · ${details}။ အင်တာနက်ပြန်ရမှ ငွေနုတ်ပြီး Plan ဖွင့်ပါမယ်။`,
+        `Purchase queued · ${details}. Payment and activation wait for a connection.`);
+    }
     for (const button of document.querySelectorAll('#offline-wallet-form button, [data-wallet-refresh], [data-wallet-buy]')) {
-      button.disabled = status.busy;
+      button.disabled = status.busy || (button.hasAttribute('data-wallet-buy') && Boolean(pending));
     }
   }
 
   async function perform(action, fields) {
-    if (status.busy) return;
+    if (status.busy || (action === 'purchase' && navigator.onLine === false)) return;
     status.busy = true;
     status.error = false;
     status.message = '';
@@ -93,9 +132,13 @@ export function bindOfflineWallet(english, rerender) {
           : t(`ငွေဖြည့်ပြီးပါပြီ။ ${formatMoney(result.credited, english)} ရရှိပါတယ်။`, `Added ${formatMoney(result.credited, english)}.`);
         walletForm.reset();
       } else if (action === 'purchase') {
+        localStorage.removeItem(pendingPurchaseKey);
         purchased = { system: fields.system, plan: fields.plan, term: fields.term };
       }
     } catch (error) {
+      if (action === 'purchase' && Object.hasOwn(messages, error.message) && error.message !== 'NETWORK_REQUIRED') {
+        localStorage.removeItem(pendingPurchaseKey);
+      }
       status.error = true;
       status.message = (messages[error.message] ?? messages.NETWORK_REQUIRED)[english ? 1 : 0];
     } finally {
@@ -125,9 +168,24 @@ export function bindOfflineWallet(english, rerender) {
   });
   walletForm?.addEventListener('submit', event => {
     event.preventDefault();
+    if (navigator.onLine === false) {
+      status.error = true;
+      status.message = t('Key ဖြည့်ဖို့ အင်တာနက်ချိတ်ပေးပါ။', 'Connect to the internet to redeem a key.');
+      updateStatus();
+      return;
+    }
     void perform('redeem', { code: new FormData(walletForm).get('cashKey').trim() });
   });
-  refresh?.addEventListener('click', () => { void perform('balance'); });
+  function sync() {
+    const pending = pendingPurchase();
+    if (navigator.onLine !== false && (pending || hasOfflineWallet() || walletForm)) {
+      status.synced = true;
+      if (pending) void perform('purchase', pending);
+      else void perform('balance');
+    } else updateStatus();
+  }
+
+  refresh?.addEventListener('click', sync);
   for (const button of buyButtons) button.addEventListener('click', () => {
     const [system, plan, term, amount] = button.dataset.walletBuy.split(':');
     const price = Number(amount);
@@ -139,16 +197,38 @@ export function bindOfflineWallet(english, rerender) {
       updateStatus();
       return;
     }
-    const termLabel = {
-      month: t('တစ်လစာ', '1 month'), year: t('တစ်နှစ်စာ', '1 year'), lifetime: t('တစ်သက်တာ', 'Lifetime'),
-    }[term];
-    const details = `${button.closest('section')?.querySelector('h3')?.textContent ?? plan} · ${termLabel} · ${formatMoney(price, english)}`;
-    if (!window.confirm(t(`${details} ကို လက်ကျန်ကျပ်ငွေနဲ့ ဝယ်မလား။`, `Buy ${details} using your kyat balance?`))) return;
-    void perform('purchase', { system, plan, term, price, requestId: encode(crypto.getRandomValues(new Uint8Array(16))) });
+    const details = `${button.closest('section')?.querySelector('h3')?.textContent ?? plan} · ${termNames[term]} · ${formatMoney(price, english)}`;
+    const offline = navigator.onLine === false;
+    if (offline && !hasOfflineWallet()) {
+      status.error = true;
+      status.message = t('ကျပ်ငွေလက်ကျန်ကို အင်တာနက်နဲ့ အရင်တစ်ကြိမ် စစ်ပေးပါ။', 'Connect once to set up your kyat wallet.');
+      updateStatus();
+      return;
+    }
+    const confirm = offline
+      ? t(`အင်တာနက်ပြန်ရရင် ${details} ကို လက်ကျန်ကျပ်ငွေနဲ့ ဝယ်ဖို့ အတည်ပြုမလား။`,
+          `Buy ${details} with your balance when you're back online?`)
+      : t(`${details} ကို လက်ကျန်ကျပ်ငွေနဲ့ ဝယ်မလား။`, `Buy ${details} using your kyat balance?`);
+    if (!window.confirm(confirm)) return;
+    const purchase = { system, plan, term, price, requestId: encode(crypto.getRandomValues(new Uint8Array(16))) };
+    if (!hasOfflineWallet()) {
+      void perform('purchase', purchase);
+      return;
+    }
+    try {
+      localStorage.setItem(pendingPurchaseKey, JSON.stringify(purchase));
+    } catch {
+      status.error = true;
+      status.message = t('ဝယ်ယူမှုကို ဒီစက်ထဲမှာ သိမ်းလို့မရပါ။ ထပ်စမ်းပါ။', 'Could not save the purchase on this device. Try again.');
+      updateStatus();
+      return;
+    }
+    status.error = false;
+    status.message = '';
+    updateStatus();
+    if (!offline) void perform('purchase', purchase);
   });
+  latestBinding = { sync, updateStatus };
   updateStatus();
-  if (!status.synced && (walletForm || hasOfflineWallet())) {
-    status.synced = true;
-    void perform('balance');
-  }
+  if (!status.synced) sync();
 }

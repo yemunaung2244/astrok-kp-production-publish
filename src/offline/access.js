@@ -34,8 +34,19 @@ async function activationRequest(payload, accepts, errors) {
   throw new Error('NETWORK_REQUIRED');
 }
 let licenses = [];
-let kyatBalance = null;
 const walletProofKey = 'astrok.offline.wallet.v1';
+const walletBalanceKey = 'astrok.offline.wallet-balance.v1';
+const validBalance = value => Number.isSafeInteger(value) && value >= 0;
+let kyatBalance = null;
+let kyatBalanceFresh = false;
+try {
+  const cached = JSON.parse(localStorage.getItem(walletBalanceKey));
+  if (localStorage.getItem(walletProofKey) && localStorage.getItem(installationKey) && validBalance(cached)) {
+    kyatBalance = cached;
+  }
+} catch {
+  // Balance can still be fetched when the wallet is online.
+}
 const walletErrors = new Set(['INVALID_CODE', 'ALREADY_CLAIMED', 'INSUFFICIENT_FUNDS',
   'ACTIVE_PLAN', 'PRICE_CHANGED', 'WRONG_DEVICE', 'BALANCE_LIMIT', 'INVALID_REQUEST']);
 
@@ -50,8 +61,14 @@ export async function offlineWalletAction(walletAction, fields = {}) {
     localStorage.setItem(walletProofKey, proof);
   }
   const device = await installation();
-  const result = await activationRequest({ walletAction, proof, device, ...fields },
-    item => Number.isSafeInteger(item.balance) && item.balance >= 0 && Array.isArray(item.tokens), walletErrors);
+  let result;
+  try {
+    result = await activationRequest({ walletAction, proof, device, ...fields },
+      item => validBalance(item.balance) && Array.isArray(item.tokens), walletErrors);
+  } catch (error) {
+    kyatBalanceFresh = false;
+    throw error;
+  }
   if (result.error) throw new Error(result.error);
 
   const stored = new Set(storedKeys());
@@ -63,6 +80,12 @@ export async function offlineWalletAction(walletAction, fields = {}) {
     await restoreKPAccess();
   }
   kyatBalance = result.balance;
+  kyatBalanceFresh = true;
+  try {
+    localStorage.setItem(walletBalanceKey, JSON.stringify(kyatBalance));
+  } catch {
+    // A confirmed operation still succeeds when the display cache cannot be saved.
+  }
   return result;
 }
 
@@ -106,7 +129,7 @@ function storedKeys() {
 export function currentWallet() {
   const planEntitlements = licenses.filter(active);
   const vault = planEntitlements.some(item => item.system === 'vault');
-  return { planEntitlements, purchasedPlans: licenses, bankVault: vault, bankVaultLifetime: vault, kyatBalance };
+  return { planEntitlements, purchasedPlans: licenses, bankVault: vault, bankVaultLifetime: vault, kyatBalance, kyatBalanceFresh };
 }
 
 export function currentKPPlan() {
