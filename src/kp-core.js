@@ -92,6 +92,24 @@ export async function ephemeris() {
   });
   return enginePromise;
 }
+export async function prepareTransitReader(profile) {
+  const swe = await ephemeris();
+  const modes = { 1: SiderealMode.Lahiri, 3: SiderealMode.Raman };
+  const mode = modes[Number(profile.ayanamsaIndex)] ?? SiderealMode.Krishnamurti;
+  const flags = CalculationFlag.MoshierEphemeris | CalculationFlag.Sidereal | CalculationFlag.Speed;
+  const cache = new Map();
+  return (jd, body) => {
+    const key = `${jd}:${body}`;
+    if (!cache.has(key)) {
+      swe.setSiderealMode(mode);
+      const value = normalize(swe.calculatePosition(jd, body, flags).longitude);
+      if (!Number.isFinite(value)) throw new Error('Invalid transit longitude');
+      cache.set(key, value);
+    }
+    return cache.get(key);
+  };
+}
+
 export async function transitLongitudeAt(date, profile, bodyName) {
   const swe = await ephemeris();
   const jd = swe.dateToJulianDay(date);

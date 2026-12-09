@@ -1,6 +1,7 @@
+import { hasAndroidBridge, sharePdfViaAndroidBridge } from './play-mode.js';
 import { queueSavedChartBackup, renderSavedChartBackup, savedChartKeys } from '../offline/saved-charts.js';
 import { offlineEdition } from '../offline/ui.js';
-import { calculate, normalize, SIGN_MM, LORDS } from '../kp-core.js';
+import { calculate, normalize, prepareTransitReader, SIGN_MM, LORDS } from '../kp-core.js';
 import { renderKPChart, CHART_STYLES, CHART_THEMES } from '../chart-renderers.js';
 import { dashaTimeline } from '../kp-dasha.js';
 import { FAVORITE_CITIES, displayCity, searchCities, offsetForCity, loadCityCatalog } from '../city-catalog.js';
@@ -100,6 +101,12 @@ const triState = {
   bala: null,
   readingsLoading: false,
   readings: null,
+  readingError: false,
+  readingRevision: 0,
+  readingLanguage: null,
+  ebook: null,
+  ebookBusy: false,
+  ebookError: false,
   selectedReadingId: null,
   saveNotice: '',
   error: '',
@@ -221,69 +228,88 @@ function getDashaListForPath(r) {
   return dashaTimeline(r.planets[1].longitude, r.utc);
 }
 
-async function computeFullTrisakkaReadings(r, english) {
-  await loadClassicScript('engines/TrisakkaAndroidReadings.js');
-  if (typeof window.buildReadings !== 'function') return [];
-  const p = r.profile;
-  const planets = r.planets.slice(0, 9).map(pl => ({
-    longitude: normalize(pl.longitude),
-    speed: Number(pl.speed || 0),
-    retrograde: Number(pl.speed || 0) < 0
-  }));
-  const cusps = r.cusps.map(c => normalize(c.longitude));
-  window.input = { planets, cusps, ayanamsa: r.ayanamsa };
-  window.en = Boolean(english);
-  window.maleNative = triState.gender !== 'female';
-  window.readingBirthDay = Number(p.day);
-  window.readingBirthMonth = Number(p.month);
-  window.readingBirthYear = Number(p.year);
-  window.selectedHour = Number(p.hour);
-  window.selectedMinute = Number(p.min);
-  window.selectedSecond = Number(p.sec || 0);
-  window.readingTimeZone = Number(p.tz);
-  window.categories = [];
-  if (typeof window.astrokTransit !== 'function') {
-    window.astrokTransit = () => NaN;
+export async function computeFullTrisakkaReadings(result, english, gender) {
+  const [, transit] = await Promise.all([
+    loadClassicScript('engines/TrisakkaAndroidReadings.js'), prepareTransitReader(result.profile),
+  ]);
+  const profile = result.profile;
+  const previousTransit = window.astrokTransit;
+  window.astrokTransit = transit;
+  let readings;
+  try {
+    readings = window.runTrisakkaReadings({
+      name: profile.name, english, male: gender !== 'female', now: Date.now(),
+      day: Number(profile.day), month: Number(profile.month), year: Number(profile.year),
+      hour: Number(profile.hour), minute: Number(profile.min), second: Number(profile.sec || 0),
+      timezone: Number(profile.tz),
+      planets: result.planets.slice(0, 9).map(planet => normalize(planet.longitude)),
+      cusps: [0, ...result.cusps.map(cusp => normalize(cusp.longitude))],
+    });
+  } finally {
+    window.astrokTransit = previousTransit;
   }
-  try { window.buildReadings(); } catch (e) { console.warn('Trisakka readings partial:', e); }
-  return Array.isArray(window.categories)
-    ? window.categories.map((c, idx) => ({ id: idx, title: c.title || '', subtitle: c.subtitle || '', content: c.content || '' }))
-    : [];
+  if (!Array.isArray(readings) || readings.length !== 12 ||
+      readings.some(category => !category.title?.trim() || !category.content?.trim())) {
+    throw new Error('Incomplete Trisakka readings');
+  }
+  return readings;
 }
 
-async function exportTrisakkaEbook(r, english) {
-  const readings = triState.readings || await computeFullTrisakkaReadings(r, english).catch(() => []);
-  const d9 = buildTrisakkaChartData(r, 'navamsa');
-  const maha = dashaTimeline(r.planets[1].longitude, r.utc);
-  const p = r.profile;
-  const chartOpts = { showsFortuna: false, showHouseCusps: false, centerLabel: english ? 'Tri' : 'တြိစက္က' };
-  const html = `<!doctype html><html lang="${english ? 'en' : 'my'}"><head><meta charset="utf-8"><title>${escHtml(p.name || 'Trisakka')} — AstroK Pro Ebook</title>
-<style>body{font-family:-apple-system,BlinkMacSystemFont,'Noto Sans Myanmar',sans-serif;max-width:800px;margin:0 auto;padding:28px;color:#1b1b2f;line-height:1.68}
-.cover{background:linear-gradient(135deg,#2a2161,#5a42b8);color:#fff;padding:42px 28px;border-radius:18px;text-align:center;margin-bottom:28px}
-h1,h2,h3{color:#30267a} .card{border:1px solid #e2e0ef;border-radius:14px;padding:18px;margin-bottom:18px}
-table{width:100%;border-collapse:collapse;font-size:13px} th,td{border:1px solid #ddd;padding:7px 8px;text-align:left} th{background:#303f9f;color:#fff}
-</style></head><body>
-<div class="cover"><div style="letter-spacing:2px;font-size:12px;opacity:.85">ASTROK PRO · TRISAKKA EBOOK</div>
-<h1 style="color:#fff;margin:12px 0">${escHtml(p.name || 'တြိစက္ကဇာတာ')}</h1>
-<p>${escHtml(birthSummaryOf(p))} · ${escHtml(p.cityName || '')}</p></div>
-<div class="card"><h2>ရာသီစက် (D1)</h2>${renderKPChart(r, triState.chartStyle, triState.chartTheme, 1, english, chartOpts)}</div>
-<div class="card"><h2>နဝင်းစက် (D9)</h2>${renderKPChart(d9, triState.chartStyle, triState.chartTheme, 1, english, chartOpts)}</div>
-<div class="card"><h2>ဝိံသောတ္တရီ ဒသာ</h2><table><thead><tr><th>မဟာဒသာ</th><th>ဒသာအစ</th><th>ဒသာအဆုံး</th></tr></thead><tbody>
-${maha.map(item => `<tr><td>${escHtml(planetLabel(item.lord, english))}</td><td>${escHtml(fmtDashaDate(item.start))}</td><td>${escHtml(fmtDashaDate(item.end))}</td></tr>`).join('')}</tbody></table></div>
-${readings.map(c => `<div class="card"><h3>${escHtml(c.title)}</h3>${c.subtitle ? `<p><em>${escHtml(c.subtitle)}</em></p>` : ''}<div>${escHtml(c.content).replace(/\n/g, '<br>')}</div></div>`).join('')}
-</body></html>`;
-  const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `${(p.name || 'Trisakka').replace(/[^\w\u1000-\u109F-]+/g, '_')}_Trisakka_Ebook.html`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 5000);
+function clearTrisakkaEbook() {
+  const book = triState.ebook;
+  if (book) {
+    URL.revokeObjectURL(book.url);
+    book.pages.forEach(url => URL.revokeObjectURL(url));
+  }
+  triState.ebook = null;
+  triState.ebookError = false;
 }
 
-// ---------- Views (1-to-1 with iOS KPChartEntryView + Trisakka Views) ----------
+async function exportTrisakkaEbook(rerender, english, category) {
+  if (triState.ebookBusy || !triState.readings?.length) return;
+  const result = triState.result;
+  const readings = triState.readings;
+  clearTrisakkaEbook();
+  triState.ebookBusy = true;
+  rerender();
+  try {
+    const { trisakkaEbookPDF } = await import('./trisakka-ebook.js');
+    const data = await trisakkaEbookPDF(result, {
+      english, readings, selectedCategory: category,
+      transitResult: triState.transitResult || await calculate(currentTransitProfile(result, english)),
+      bala: triState.bala,
+    });
+    if (result !== triState.result || readings !== triState.readings) return;
+    const stem = String(result.profile.name || 'AstroK').replace(/[^\w\u1000-\u109f-]+/g, '_').slice(0, 60);
+    triState.ebook = {
+      data, filename: `${stem}_Trisakka_${category ? 'Chapter' : 'Ebook'}.pdf`,
+      url: URL.createObjectURL(data),
+      pages: data.previewPages.map(bytes => URL.createObjectURL(new Blob([bytes], { type: 'image/jpeg' }))),
+    };
+  } catch (error) {
+    console.warn('Trisakka Ebook failed', error);
+    if (result === triState.result && readings === triState.readings) triState.ebookError = true;
+  } finally {
+    triState.ebookBusy = false;
+    rerender();
+  }
+}
+
+async function shareTrisakkaEbook(book) {
+  if (hasAndroidBridge()) {
+    await sharePdfViaAndroidBridge(book.data, book.filename);
+    return;
+  }
+  const file = new File([book.data], book.filename, { type: 'application/pdf' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: book.filename }); return; }
+    catch (error) { if (error?.name === 'AbortError') return; }
+  }
+  const link = document.createElement('a');
+  link.href = book.url;
+  link.download = book.filename;
+  link.click();
+}
 
 function renderEntryView(english, wallet) {
   const t = (mm, en) => (english ? en : mm);
@@ -676,7 +702,10 @@ function renderReadingsView(english) {
         <button type="button" data-tri-gender="male" class="${triState.gender === 'male' ? 'selected' : ''}">${t('ကျား', 'Male')}</button>
         <button type="button" data-tri-gender="female" class="${triState.gender === 'female' ? 'selected' : ''}">${t('မ', 'Female')}</button>
       </div>
-      ${triState.readingsLoading ? `<div class="ak-card" style="text-align:center;padding:28px;color:var(--ak-secondary-ink)">${t('အဟောများနှင့် ဒသာ–ကောဇာကာလများ တွက်ချက်နေပါသည်…', 'Calculating readings and transit periods…')}</div>` : `
+      ${triState.readingError ? `<div class="ak-card" role="alert">
+        <p>${t('တြိစက္ကအဟော တွက်လို့မရသေးပါ။', 'Could not calculate Trisakka readings.')}</p>
+        <button type="button" id="tri-reading-retry" class="ios-soft-action-btn">${t('ထပ်တွက်မည်', 'Retry')}</button>
+      </div>` : triState.readingsLoading ? `<div class="ak-card" style="text-align:center;padding:28px;color:var(--ak-secondary-ink)">${t('အဟောများနှင့် ဒသာ–ကောဇာကာလများ တွက်ချက်နေပါသည်…', 'Calculating readings and transit periods…')}</div>` : `
         <div class="tri-cat-grid">
           ${cats.map(c => `<button type="button" data-tri-cat="${c.id}" class="tri-cat-btn ${triState.selectedReadingId === c.id ? 'selected' : ''}">${escHtml(c.title)}</button>`).join('')}
         </div>
@@ -686,9 +715,22 @@ function renderReadingsView(english) {
           <div class="tri-reading-body">${escHtml(activeCat.content).replace(/\n/g, '<br>')}</div>
         </article>` : `<p class="tri-pick-hint">${t('ဖတ်ရှုလိုသော အဟောအမျိုးအစားကို အပေါ်တွင် ရွေးချယ်ပါ။', 'Choose a reading category above.')}</p>`}
       `}
-      <button type="button" id="tri-ebook-export-btn" class="tri-ebook-btn" ${triState.readingsLoading || !cats.length ? 'disabled' : ''}>
-        📘 ${t('တြိစက္က ဟောစာတမ်း Ebook ထုတ်ယူရန်', 'Export Trisakka Reading Ebook')}
-      </button>
+      ${cats.length ? `<div class="ios-ebook-card">
+        <button type="button" id="tri-ebook-export-btn" class="tri-ebook-btn" ${triState.ebookBusy ? 'disabled' : ''}>
+          ${t('ကဏ္ဍစုံ Ebook ထုတ်ရန်', 'Export complete Ebook')}
+        </button>
+        ${activeCat ? `<button type="button" id="tri-ebook-chapter-btn" class="ios-soft-action-btn" ${triState.ebookBusy ? 'disabled' : ''}>
+          ${t('ရွေးထားသောကဏ္ဍ Ebook ထုတ်ရန်', 'Export selected chapter')}
+        </button>` : ''}
+        ${triState.ebookBusy ? `<p role="status">${t('Ebook ပြင်ဆင်နေပါသည်…', 'Preparing Ebook…')}</p>` : ''}
+        ${triState.ebookError ? `<p class="form-error" role="alert">${t('Ebook ထုတ်ယူရန် သို့မဟုတ် မျှဝေရန် မအောင်မြင်သေးပါ။', 'Could not export or share the Ebook.')}</p>` : ''}
+        ${triState.ebook ? `<button type="button" class="ios-soft-action-btn" id="tri-ebook-read-btn">${t('Ebook ဖတ်ရန်', 'Read Ebook')}</button>
+          <button type="button" class="ios-soft-action-btn" id="tri-ebook-share-btn">${t('Ebook သိမ်းရန် / မျှဝေရန်', 'Save / Share Ebook')}</button>` : ''}
+      </div>` : ''}
+      ${triState.ebook ? `<dialog id="tri-ebook-preview" class="tri-ebook-preview" aria-label="Trisakka Ebook">
+        <form method="dialog"><button class="ios-soft-action-btn">${t('ပိတ်ရန်', 'Close')}</button></form>
+        ${triState.ebook.pages.map((url, index) => `<img src="${escHtml(url)}" alt="${t('စာမျက်နှာ', 'Page')} ${index + 1}" loading="lazy">`).join('')}
+      </dialog>` : ''}
     </main>
   `;
 }
@@ -721,7 +763,11 @@ async function runTrisakkaCalculation(rerender, english) {
   triState.loading = true;
   triState.error = '';
   triState.saveNotice = '';
+  triState.readingRevision++;
+  triState.readingsLoading = false;
+  triState.readingError = false;
   triState.readings = null;
+  clearTrisakkaEbook();
   triState.selectedReadingId = null;
   triState.dashaPath = [];
   triState.transitResult = null;
@@ -771,11 +817,11 @@ function saveCurrentEntry() {
   }
 }
 
-async function loadTransitFor(natalResult, rerender, english) {
+function currentTransitProfile(natalResult, english) {
   const p = natalResult.profile;
   const tz = Number(p.tz ?? 6.5);
   const local = new Date(Date.now() + tz * 3600000);
-  const profile = {
+  return {
     name: english ? 'Transit' : 'ကောဇာ',
     year: String(local.getUTCFullYear()),
     month: String(local.getUTCMonth() + 1),
@@ -788,6 +834,10 @@ async function loadTransitFor(natalResult, rerender, english) {
     ayanamsaIndex: p.ayanamsaIndex ?? 0,
     isHorary: false, isTSPHorary: false
   };
+}
+
+async function loadTransitFor(natalResult, rerender, english) {
+  const profile = currentTransitProfile(natalResult, english);
   try {
     const trRes = await calculate(profile);
     if (triState.result !== natalResult) return;
@@ -798,25 +848,34 @@ async function loadTransitFor(natalResult, rerender, english) {
 }
 
 async function loadReadings(rerender, english) {
-  if (!triState.result) return;
+  const result = triState.result;
+  if (!result) return;
+  const revision = ++triState.readingRevision;
+  triState.readingLanguage = english;
+  triState.readings = null;
+  triState.readingError = false;
   triState.readingsLoading = true;
+  clearTrisakkaEbook();
   rerender();
   try {
-    triState.readings = await computeFullTrisakkaReadings(triState.result, english);
-    if (triState.readings.length && triState.selectedReadingId == null) {
-      triState.selectedReadingId = triState.readings[0].id;
-    }
-  } catch {
-    triState.readings = [];
+    const readings = await computeFullTrisakkaReadings(result, english, triState.gender);
+    if (revision !== triState.readingRevision) return;
+    triState.readings = readings;
+    if (triState.selectedReadingId == null) triState.selectedReadingId = readings[0].id;
+  } catch (error) {
+    console.warn('Trisakka readings failed', error);
+    if (revision === triState.readingRevision) triState.readingError = true;
   } finally {
-    triState.readingsLoading = false;
-    rerender();
+    if (revision === triState.readingRevision) {
+      triState.readingsLoading = false;
+      rerender();
+    }
   }
 }
 
 export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false, wallet) {
-  if (offlineEdition && triState.view === 'readings' &&
-      hasSystemPremiumAccess(wallet, 'trisakka') && !triState.readings && !triState.readingsLoading) {
+  if (triState.view === 'readings' && (!offlineEdition || hasSystemPremiumAccess(wallet, 'trisakka')) &&
+      (triState.readingLanguage !== english || (!triState.readings && !triState.readingsLoading && !triState.readingError))) {
     void loadReadings(rerender, english);
     return;
   }
@@ -955,10 +1014,7 @@ export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false, w
 
   document.querySelector('#tri-open-readings-btn')?.addEventListener('click', () => {
     goView('readings', rerender);
-    if (offlineEdition && !hasSystemPremiumAccess(wallet, 'trisakka')) return;
-    if (!triState.readings && !triState.readingsLoading) {
-      void loadReadings(rerender, english);
-    }
+
   });
 
   document.querySelectorAll('[data-tri-gender]').forEach(btn => {
@@ -980,7 +1036,21 @@ export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false, w
   });
 
   document.querySelector('#tri-ebook-export-btn')?.addEventListener('click', () => {
-    if (triState.result) void exportTrisakkaEbook(triState.result, english);
+    void exportTrisakkaEbook(rerender, english, null);
+  });
+
+  document.querySelector('#tri-reading-retry')?.addEventListener('click', () => { void loadReadings(rerender, english); });
+  document.querySelector('#tri-ebook-chapter-btn')?.addEventListener('click', () => {
+    const selected = triState.readings?.find(category => category.id === triState.selectedReadingId);
+    if (selected) void exportTrisakkaEbook(rerender, english, selected);
+  });
+  const ebookDialog = document.querySelector('#tri-ebook-preview');
+  document.querySelector('#tri-ebook-read-btn')?.addEventListener('click', () => ebookDialog.showModal());
+  document.querySelector('#tri-ebook-share-btn')?.addEventListener('click', () => {
+    if (triState.ebook) void shareTrisakkaEbook(triState.ebook).catch(() => {
+      triState.ebookError = true;
+      rerender();
+    });
   });
 
   document.querySelectorAll('[data-tri-dasha-idx]').forEach(row => {
