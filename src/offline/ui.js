@@ -94,11 +94,14 @@ const activationErrors = {
   ],
 };
 
-export function renderOfflineKeyResult(english, { license, error }) {
+export function renderOfflineKeyResult(english, { license, error, cash }) {
   const t = (my, en) => english ? en : my;
-  const success = Boolean(license);
+  const success = cash ? cash.success : Boolean(license);
   const alreadyUsed = !success && error === 'ALREADY_CLAIMED';
-  const heading = success ? t('Key ဖြည့်ခြင်း အောင်မြင်ပါပြီ', 'Key activated')
+  const heading = cash
+    ? (success ? t('ကျပ်ငွေ Key စစ်ဆေးပြီးပါပြီ', 'Kyat key confirmed')
+      : t('ကျပ်ငွေဖြည့်ခြင်း မအောင်မြင်ပါ', 'Top-up failed'))
+    : success ? t('Key ဖြည့်ခြင်း အောင်မြင်ပါပြီ', 'Key activated')
     : alreadyUsed ? t('အသုံးပြုပြီးသား Key', 'Key already used')
     : t('Key ဖြည့်ခြင်း မအောင်မြင်ပါ', 'Key activation failed');
   const newKey = t('Plan ဖွင့်ဖို့ အသုံးမပြုရသေးတဲ့ Key အသစ် လိုအပ်ပါတယ်။',
@@ -107,7 +110,7 @@ export function renderOfflineKeyResult(english, { license, error }) {
     'Once unlocked, your plan works offline on this device without a VPN.');
   const connection = t('Key ပထမဆုံးဖွင့်ဖို့ အင်တာနက်လိုပါတယ်။ Server ဆီ ချိတ်မရသေးရင် VPN နဲ့ ထပ်စမ်းနိုင်ပါတယ်။',
     'First activation needs an internet connection. If the server is still unreachable, you can retry with a VPN.');
-  const plans = success ? (Array.isArray(license) ? license : [license]).map(item =>
+  const plans = license ? (Array.isArray(license) ? license : [license]).map(item =>
     [choose(english, names[item.system] ?? ['Plan', 'Plan']), planDisplayName(item.plan)].join(' ')) : [];
   const failure = choose(english, activationErrors[error] ?? [
     'Bot ပို့ထားတဲ့ Key ကို အပြည့်အစုံ ကူးထည့်ပြီး ထပ်စမ်းပါ။',
@@ -117,11 +120,12 @@ export function renderOfflineKeyResult(english, { license, error }) {
     <div class="key-result-icon" aria-hidden="true">${success ? '✓' : '!'}</div>
     <h2 id="key-result-title">${heading}</h2>
     <div id="key-result-description">
-      ${success ? (plans.length > 1
+      ${cash ? `<p>${escapeHtml(cash.message)}</p>${success ? `<p>${t('လက်ကျန်ကျပ်ငွေ', 'Kyat balance')} · <strong>${escapeHtml(cash.balance)}</strong></p>` : ''}`
+        : success ? (plans.length > 1
         ? `<p>${t('အောက်ပါ Plan များ ပွင့်သွားပါပြီ။', 'These plans are unlocked.')}</p><ul>${plans.map(plan => `<li>${escapeHtml(plan)}</li>`).join('')}</ul>`
         : `<p><strong>${escapeHtml(plans[0])}</strong> ${t('ပွင့်သွားပါပြီ။', 'is unlocked.')}</p>`)
         : `<p>${failure}</p>${error === 'UPDATE_REQUIRED' ? '' : `<p>${alreadyUsed ? newKey : connection}</p>`}`}
-      ${alreadyUsed ? '' : `<p>${offline}</p>`}
+      ${cash || alreadyUsed ? '' : `<p>${offline}</p>`}
     </div>
     <form method="dialog"><button type="submit" class="key-submit" autofocus>${t('နားလည်ပါပြီ', 'OK')}</button></form>
   </dialog>`;
@@ -136,7 +140,7 @@ export function showOfflineKeyResult(english, result) {
   document.body.append(dialog);
   dialog.addEventListener('close', () => {
     dialog.remove();
-    if (originalFocus?.isConnected && !result.license) originalFocus.focus({ preventScroll: true });
+    if (originalFocus?.isConnected && !result.license && !result.cash?.success) originalFocus.focus({ preventScroll: true });
   }, { once: true });
   dialog.showModal();
 }
@@ -156,8 +160,8 @@ export function offlinePlanPanel(english, error, busy, wallet) {
     <section class="key-entry-card">
       <h2>${t('Key ဖြည့်ရန်', 'Enter Key')}</h2>
       <form id="kp-unlock-form" aria-busy="${busy}">
-        <label for="kp-key" class="key-label">Plan Key</label>
-        <input id="kp-key" name="code" required maxlength="610" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="AKR1-…">
+        <label for="kp-key" class="key-label">${t('Plan Key သို့မဟုတ် ကျပ်ငွေ Key', 'Plan or Kyat Key')}</label>
+        <input id="kp-key" name="code" required maxlength="610" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="AKR1-… / AKC1-…">
         <button class="key-submit" type="submit" ${busy ? 'disabled' : ''}>
           <span class="key-spinner" aria-hidden="true" ${busy ? '' : 'hidden'}></span>
           <span data-key-label data-idle="${idle}" data-pending="${pending}">${busy ? pending : idle}</span>

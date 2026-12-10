@@ -45,6 +45,34 @@ const messages = {
   NETWORK_REQUIRED: ['ကျပ်ငွေစနစ် ချိတ်မရသေးပါ။ အင်တာနက်စစ်ပြီး ထပ်စမ်းပါ။', 'Could not reach the wallet server. Check your connection and try again.'],
 };
 
+export function kyatKeyFromInput(value) {
+  // A single-line input can remove the line break before a copied Telegram key.
+  const keys = value.match(/AKC1-[A-Za-z0-9_-]{32}(?![A-Za-z0-9_-])/g);
+  if (keys?.length === 1) return keys[0];
+  return value.includes('AKC1-') ? '' : null;
+}
+
+export async function redeemOfflineKyatKey(code) {
+  if (!code) throw new Error('INVALID_CODE');
+  if (navigator.onLine === false) throw new Error('NETWORK_REQUIRED');
+  return offlineWalletAction('redeem', { code });
+}
+
+function redemptionMessage(result, english) {
+  if (result.recovered) return english
+    ? 'This key was already credited. Balance refreshed.'
+    : 'ဒီ Key နဲ့ ငွေဖြည့်ပြီးသားပါ။ လက်ကျန်ငွေကို ပြန်စစ်ပြီးပါပြီ။';
+  const amount = formatMoney(result.credited, english);
+  return english ? `Added ${amount}.` : `ငွေဖြည့်ပြီးပါပြီ။ ${amount} ရရှိပါတယ်။`;
+}
+
+export function showOfflineKyatKeyResult(english, result, error) {
+  const cash = result
+    ? { success: true, message: redemptionMessage(result, english), balance: formatMoney(result.balance, english) }
+    : { success: false, message: (messages[error?.message] ?? messages.NETWORK_REQUIRED)[english ? 1 : 0] };
+  showOfflineKeyResult(english, { cash });
+}
+
 export function renderOfflineBalance(english) {
   const { kyatBalance, kyatBalanceFresh } = currentWallet();
   if (kyatBalance === null) return '—';
@@ -66,7 +94,7 @@ export function renderOfflineTopUp(appHeader, english) {
         <h2>${t('ကျပ်ငွေ Key ဖြည့်ရန်', 'Enter Kyat Key')}</h2>
         <form id="offline-wallet-form">
           <label for="offline-cash-key" class="key-label">${t('ကျပ်ငွေ Key', 'Kyat Key')}</label>
-          <input id="offline-cash-key" name="cashKey" placeholder="AKC1-…" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="48" required>
+          <input id="offline-cash-key" name="cashKey" placeholder="AKC1-…" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="610" required>
           <button class="key-submit" type="submit">${t('ငွေဖြည့်မည်', 'Add balance')}</button>
         </form>
         <p class="offline-wallet-note">${t('လက်ကျန်ငွေကို ဒီစက် သို့မဟုတ် browser မှာပဲ သုံးနိုင်ပါတယ်။', 'The balance is tied to this installation or browser.')}</p>
@@ -125,11 +153,11 @@ export function bindOfflineWallet(english, rerender) {
     updateStatus();
     let purchased;
     try {
-      const result = await offlineWalletAction(action, fields);
+      const result = action === 'redeem'
+        ? await redeemOfflineKyatKey(fields.code)
+        : await offlineWalletAction(action, fields);
       if (action === 'redeem') {
-        status.message = result.recovered
-          ? t('ဒီ Key နဲ့ ငွေဖြည့်ပြီးသားပါ။ လက်ကျန်ငွေကို ပြန်စစ်ပြီးပါပြီ။', 'This key was already credited. Balance refreshed.')
-          : t(`ငွေဖြည့်ပြီးပါပြီ။ ${formatMoney(result.credited, english)} ရရှိပါတယ်။`, `Added ${formatMoney(result.credited, english)}.`);
+        status.message = redemptionMessage(result, english);
         walletForm.reset();
       } else if (action === 'purchase') {
         localStorage.removeItem(pendingPurchaseKey);
@@ -174,7 +202,7 @@ export function bindOfflineWallet(english, rerender) {
       updateStatus();
       return;
     }
-    void perform('redeem', { code: new FormData(walletForm).get('cashKey').trim() });
+    void perform('redeem', { code: kyatKeyFromInput(String(new FormData(walletForm).get('cashKey') ?? '')) });
   });
   function sync() {
     const pending = pendingPurchase();

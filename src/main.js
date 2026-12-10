@@ -1,4 +1,4 @@
-import { bindOfflineWallet, initOfflineWalletConnection, renderOfflineTopUp } from './offline/wallet-ui.js';
+import { bindOfflineWallet, initOfflineWalletConnection, kyatKeyFromInput, redeemOfflineKyatKey, renderOfflineTopUp, showOfflineKyatKeyResult } from './offline/wallet-ui.js';
 import './style.css';
 import { offlineEdition, offlinePlanPanel, setOfflineKeyBusy, refreshPurchasedPlans, showOfflineKeyResult, dismissOfflineKeyResult } from './offline/ui.js';
 import './systems/systems.css';
@@ -290,24 +290,31 @@ function bindCommon(){
     event.preventDefault();
     if(state.unlockBusy)return;
     const data=new FormData(event.currentTarget),code=String(data.get('code')||'').trim();
-    if(offlineEdition && code.startsWith('AKC1-')){
-      state.unlockOpen=false;
-      navigate('wallet');
-      const cashInput=document.querySelector('#offline-cash-key');
-      if(cashInput){cashInput.value=code;cashInput.focus();}
-      return;
-    }
+    const kyatKey=offlineEdition?kyatKeyFromInput(code):null;
     state.unlockBusy=true;state.unlockError='';
     const form=event.currentTarget;
     if(offlineEdition){setOfflineKeyBusy(form,true);form.querySelector('.key-error')?.remove();}
     else form.querySelector('button[type="submit"]').disabled=true;
     try{
+      if(kyatKey!==null){
+        const result=await redeemOfflineKyatKey(kyatKey);
+        state.unlockOpen=false;state.unlockBusy=false;
+        if(state.screen==='wallet')render();
+        else navigate('wallet');
+        showOfflineKyatKeyResult(state.english,result);
+        return;
+      }
       const license=await verifyKPKey(code);
       state.kpAuthorized=offlineEdition?hasKPAccess():true;state.unlockOpen=false;state.unlockError='';
       const target=state.unlockTarget;state.unlockBusy=false;render();
       if(target==='readings'&&state.kpAuthorized){navigate('readings');if(state.result?.profile.isHorary)void refreshHoraryReading();}
       if(offlineEdition)showOfflineKeyResult(state.english,{ license });
     }catch(error){
+      if(kyatKey!==null){
+        setOfflineKeyBusy(form,false);
+        showOfflineKyatKeyResult(state.english,null,error);
+        return;
+      }
       const code=String(error.message||'');
       state.unlockError=offlineEdition ? '' :code==='ALREADY_CLAIMED'?title('ဤ Key ကို အခြားအကောင့်နှင့် ချိတ်ထားပြီးပါပြီ။','This key is already linked to another account.'):code==='LOGIN_REQUIRED'?title('အရင် အကောင့်ဝင်ပါ။','Log in first.'):['INVALID_OR_EXPIRED_KEY','INVALID_CODE','EXPIRED','KEY_PLAN_MISMATCH','CODE_USED_OR_INVALID','INVALID_PLAN_SELECTION'].includes(code)?title('Plan Key မမှန်ပါ၊ အသုံးပြုပြီးသားဖြစ်ပါသည်၊ သို့မဟုတ် သက်တမ်းကုန်နေပါပြီ။','The plan key is invalid, already used, or expired.'):title('Key စစ်ဆေးမှု မအောင်မြင်ပါ။ အင်တာနက်ကိုစစ်ပြီး ထပ်စမ်းပါ။','Key verification failed. Check your connection and try again.');
       state.unlockBusy=false;
