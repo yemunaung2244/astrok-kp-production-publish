@@ -4889,6 +4889,17 @@
     "kind": "property_sale"
   },
   {
+    "key": "in_law_house_sale",
+    "titleMm": "ကျွန်တော့်ယောက္ခမအိမ် အမြန်ရောင်းထွက်မလား၊ ဘယ်တော့လဲ?",
+    "titleEn": "Will my parent-in-law’s house sell soon, and when?",
+    "groupMm": "ပစ္စည်းအရောင်းအဝယ်",
+    "groupEn": "Asset sales",
+    "cusp": 10,
+    "support": [2, 3, 5, 10, 11],
+    "obstacle": [6, 8],
+    "kind": "in_law_sale"
+  },
+  {
     "key": "modern_family_11",
     "titleMm": "ပြတ်သွားတဲ့ ရည်းစားဟောင်းနဲ့ပြန်အဆင်ပြေမလား?",
     "titleEn": "Will I reconcile with my former partner?",

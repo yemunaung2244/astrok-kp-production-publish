@@ -1,10 +1,12 @@
 import { authClient } from './auth.js';
 
 export function chartKey(chart) {
-  return [chart.name, chart.year, chart.month, chart.day, chart.hour, chart.min,
+  const parts = [chart.name, chart.year, chart.month, chart.day, chart.hour, chart.min,
     chart.sec ?? '0', chart.lat, chart.lon, chart.tz, chart.ayanamsaIndex ?? 0,
     Boolean(chart.isHorary), chart.horaryNumber ?? '', chart.horaryNumberSystem ?? 249,
-    Boolean(chart.isTSPHorary)].map(String).join('|');
+    Boolean(chart.isTSPHorary)];
+  if (chart.inLawOwner) parts.push(chart.inLawOwner);
+  return parts.map(String).join('|');
 }
 
 export function validChart(chart) {
