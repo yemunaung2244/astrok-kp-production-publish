@@ -44,6 +44,21 @@ test('in-law sale timing needs full sale-house coverage and a ruling-planet matc
   assert.equal(window.start,now);
   assert.ok(window.end>now);
   assert.equal(window.lords.length,3);
+  assert.ok(window.horaryRulers.length>0);
+  assert.ok(window.commonRulers.length>0);
+  assert.ok(window.matchedLords.includes(activeDasha.lord));
+});
+test('in-law sale Burmese output gives decisive yes/no prediction, ၁ တန့်..၁၂ တန့် houses, and full Dasha/RP analysis',async()=>{
+  const question=questions.find(q=>q.kind==='in_law_sale');
+  const motherNo=await horaryReading({...chart,profile:{...chart.profile,inLawOwner:'mother'}},question,false,options);
+  assert.match(motherNo.prediction,/အရောင်းမထွက်သေးပါဘူး/);
+  assert.match(motherNo.analysis,/၁၀ တန့်/);
+  assert.match(motherNo.analysis,/၁ တန့်/);
+  assert.match(motherNo.analysis,/၄ တန့်/);
+  assert.match(motherNo.analysis,/ပံ့ပိုးဘာဝများ၏ အကျိုးဆောင်မှု/);
+  assert.match(motherNo.analysis,/ဒသာ၊ ဘုတ္တိ၊ အန္တရ သုံးသပ်ချက်/);
+  assert.match(motherNo.analysis,/စိုးမိုးဂြိုဟ် \(Ruling Planets\) နှင့် ဒသာဆက်စပ်မှု/);
+  assert.doesNotMatch(motherNo.analysis,/မူလဘာဝ \d+/);
 });
 test('special iOS completion questions retain exact date and AM/PM answer shape',async()=>{
   for(const key of ['modern_technology_11','modern_home_12']){const q=questions.find(x=>x.key===key),answer=await horaryReading(chart,q,false,options);assert.match(answer.prediction,/02\.11\.2026/);assert.match(answer.prediction,/12:00 PM/);}
