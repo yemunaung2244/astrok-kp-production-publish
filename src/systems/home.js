@@ -61,7 +61,7 @@ export function renderIOSFloatingTabBar(screen, english) {
 }
 
 const CHANNEL_URL = `https://${'t.me'}/${'sayahtunlinnAstroK718'}`;
-let channelInviteOpen = !offlineEdition && !isPlayStoreBuild && typeof sessionStorage !== 'undefined' ? !sessionStorage.getItem('astrok.web.channelInviteShown') : false;
+let channelInviteOpen = !isPlayStoreBuild && typeof sessionStorage !== 'undefined' ? !sessionStorage.getItem('astrok.web.channelInviteShown') : false;
 
 export function renderHomeScreen({ english, user, wallet, base }) {
   const t = (mm, en) => (english ? en : mm);
