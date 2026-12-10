@@ -7,6 +7,7 @@ export const CHART_THEMES = ['Classic', 'Midnight', 'Lavender', 'Emerald'];
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const SOUTH_CELLS = [[0,0],[1,0],[2,0],[3,0],[3,1],[3,2],[3,3],[2,3],[1,3],[0,3],[0,2],[0,1]];
 const EAST_SLOTS = [[.5,.165,.275,.27],[.25,.12,.175,.175],[.085,.22,.15,.21],[.165,.5,.27,.285],[.085,.78,.15,.21],[.25,.88,.175,.175],[.5,.835,.275,.27],[.75,.88,.175,.175],[.915,.78,.15,.21],[.835,.5,.27,.285],[.915,.22,.15,.21],[.75,.12,.175,.175]];
+const EAST_REPORT_SLOTS = [[.5,.18],[.25,.105],[.087,.26],[.167,.51],[.087,.76],[.25,.93],[.5,.845],[.75,.93],[.913,.76],[.833,.51],[.913,.26],[.75,.105]];
 const NORTH_SLOTS = [[.5,.21,.19,.17],[.27,.12,.19,.17],[.13,.28,.19,.17],[.22,.5,.19,.17],[.13,.72,.19,.17],[.27,.88,.19,.17],[.5,.79,.19,.17],[.73,.88,.19,.17],[.87,.72,.19,.17],[.78,.5,.19,.17],[.87,.28,.19,.17],[.73,.12,.19,.17]];
 const PALETTES = {
   Classic: { background:'#fffbf4', ink:'#141a2e', line:'rgba(87,69,46,.78)', accent:'#ab3829', planet:'#141a2e' },
@@ -74,9 +75,22 @@ function eastIndian(result, theme, style, displayHouse, english=false, opts={}) 
   const marks=[0,140,280,420], lines=[];
   for(const point of marks.slice(1,-1)){lines.push(line(point,0,point,420),line(0,point,420,point));}
   lines.push(line(0,0,140,140),line(420,0,280,140),line(0,420,140,280),line(420,420,280,280));
-  const contents=EAST_SLOTS.map((slot,sign)=>slotContent(result,sign,slot,{displayHouse,english,...opts})).join('');
+  const contents=opts.reportLayout
+    ? EAST_REPORT_SLOTS.map((slot,sign)=>eastReportSlot(result,sign,slot,english)).join('')
+    : EAST_SLOTS.map((slot,sign)=>slotContent(result,sign,slot,{displayHouse,english,...opts})).join('');
   const center=opts.centerLabel?`<text x="210" y="214" class="chart-center">${escape(opts.centerLabel)}</text>`:'';
   return svgStart(style,theme)+`<path d="M0 0H420V420H0Z" class="chart-grid"/>`+`<g class="chart-grid">${lines.join('')}</g>`+center+contents+svgEnd;
+}
+
+function eastReportSlot(result,sign,[x,y],english){
+  const cusps=result.cusps.filter(cusp=>signOf(cusp.longitude)===sign);
+  const rows=result.planets.filter(planet=>signOf(planet.longitude)===sign).map(planet=>({
+    text:planetText(planet),kind:planet.speed<0?'retro':'planet',
+  }));
+  if(cusps.some(cusp=>cusp.number===1))rows.unshift({text:english?'Asc':'လ',kind:'asc'});
+  if(cusps.length)rows.push({text:cusps.map(cusp=>ROMAN[cusp.number-1]).join(' '),kind:'house'});
+  const step=Math.min(12.5,60/Math.max(rows.length,1));
+  return rows.map(({text,kind},index)=>`<text x="${x*420}" y="${y*420+(index-(rows.length-1)/2)*step}" class="chart-token ${kind}" font-size="${Math.min(10,step*.86)}">${escape(text)}</text>`).join('');
 }
 
 function northIndian(result,theme,displayHouse,english=false,opts={}) {

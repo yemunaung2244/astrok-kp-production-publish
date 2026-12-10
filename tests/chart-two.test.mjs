@@ -10,17 +10,21 @@ const result={
   cusps:Array.from({length:12},(_,index)=>({number:index+1,longitude:index*30+11,lords:lordsFor(index*30+11)})),
 };
 
-test('Chart 2 keeps the fixed iOS East Indian Classic chart and four-column tables',()=>{
+test('Chart 2 lays out the paper chart with planet and Roman house columns',()=>{
   const html=renderIOSChartTwo(result);
   assert.match(html,/ဇာတာအချက်အလက်များ/);
   assert.match(html,/kp-east-indian/);
-  assert.match(html,/--chart-bg:#fffbf4/);
-  assert.equal((html.match(/<table>/g)||[]).length,2);
-  assert.equal((html.match(/<th>/g)||[]).length,8);
+  assert.match(html,/class="chart-token house"[^>]*>I<\/text>/);
+  assert.doesNotMatch(html,/class="chart-token (fortuna|house)"[^>]*>[^<]*°/);
+  assert.equal((html.match(/<table aria-label=/g)||[]).length,2);
+  assert.equal((html.match(/<th scope="col"/g)||[]).length,23);
+  assert.equal((html.match(/<th scope="row"/g)||[]).length,6);
+  assert.equal((html.match(/<td>/g)||[]).length,63);
   assert.equal((html.match(/ios-chart-two-ruling-row/g)||[]).length,7);
   assert.match(html,/ဂြိုဟ်ဇယား/);
   assert.match(html,/ဘာဝဇယား/);
-  assert.match(html,/class="retrograde">စနေ/);
+  assert.match(html,/<th scope="col" class="retrograde">စနေ/);
+  assert.match(html,/<th scope="col">XII<\/th>/);
 });
 
 test('Chart 2 headings and rows follow language setting',()=>{

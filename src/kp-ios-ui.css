@@ -68,19 +68,92 @@ html,body,#app,.web-stage,.ios-app{background:var(--page)}
 .kp-chart .chart-token.fortuna{fill:#1f54d1;font-weight:700}
 .kp-chart .chart-token.sign{fill:var(--chart-accent);font-weight:700}
 .kp-chart .chart-token.transit.planet{fill:#0d7a4f}
-.ios-chart-two{display:grid;gap:18px;max-width:720px;margin:0 auto}.ios-chart-two>h2{margin:4px 0 0;text-align:center;font-size:20px;color:#141a2e}
-.ios-chart-two-graphic{width:100%}.ios-chart-two-graphic>.kp-chart{display:block;width:100%;max-width:720px;height:auto;margin:0 auto}
-.ios-chart-two-card{min-width:0;padding:12px;border:0;border-radius:12px;background:#fff;box-shadow:none}
-.ios-chart-two-card h3{margin:0 0 8px;color:#303f9f;font-size:17px;font-weight:700}
-.ios-chart-two-ruling{padding:14px}.ios-chart-two-ruling-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:10px;min-height:42px;padding:8px 0;border-bottom:1px solid #e0e3ed;font-size:14px;line-height:1.55}
-.ios-chart-two-ruling-row:last-child{border-bottom:0}.ios-chart-two-ruling-row span{color:#5c637a}.ios-chart-two-ruling-row strong{color:#141a2e;text-align:right;font-weight:600}.ios-chart-two-ruling-row strong.retrograde{color:#d52a31}
-.result-body .ios-chart-two-table table{display:table;width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;margin:0}
-.result-body .ios-chart-two-table thead{display:table-header-group;background:#303f9f17;color:#141a2e}
-.result-body .ios-chart-two-table tbody{display:table-row-group;width:auto}.result-body .ios-chart-two-table tr,.result-body .ios-chart-two-table tbody tr{display:table-row;width:auto;border:0}
-.result-body .ios-chart-two-table th,.result-body .ios-chart-two-table td{display:table-cell;width:25%;min-width:0;height:48px;padding:5px 3px;border:0;border-right:1px solid #e0e3ed;border-bottom:1px solid #e0e3ed;text-align:center;vertical-align:middle;font-size:10.5px;line-height:1.5;overflow-wrap:anywhere;word-break:normal;white-space:normal}
-.result-body .ios-chart-two-table th{height:42px;font-size:10px;font-weight:600;color:#141a2e}.result-body .ios-chart-two-table td:first-child{font-weight:600}.result-body .ios-chart-two-table td:last-child,.result-body .ios-chart-two-table th:last-child{border-right:0}
-.result-body .ios-chart-two-table td.retrograde{color:#d52a31}
-@media(max-width:380px){.ios-chart-two{gap:14px}.ios-chart-two-card{padding:9px}.result-body .ios-chart-two-table th,.result-body .ios-chart-two-table td{padding:4px 2px;font-size:10px}.ios-chart-one .chart-summary-details p{font-size:13px}}
+/* Chart 2 follows the paper chart report layout. */
+.result-body:has(.ios-chart-two){max-width:1058px;padding:0 10px 108px}
+.ios-chart-two{
+  container-type:inline-size;
+  padding:0 6.8% 2.8%;
+  margin:0 auto;
+  color:#22262c;
+  background:#fff;
+  box-shadow:0 0 3px #14213d25;
+  font-family:"Myanmar Sangam MN","Noto Sans Myanmar",Arial,sans-serif;
+  font-synthesis:weight
+}
+.ios-chart-two>h2{
+  margin:0;
+  padding:1.15cqi 0 3.05cqi;
+  color:#101c2c;
+  text-align:center;
+  font-size:4.25cqi;
+  line-height:1.5;
+  font-weight:700
+}
+.ios-chart-two-summary{
+  display:grid;
+  grid-template-columns:minmax(0,509fr) minmax(0,347fr);
+  gap:4.35cqi;
+  align-items:start
+}
+.ios-chart-two-graphic>.kp-chart{display:block;width:100%;max-width:none;height:auto;margin:0;font-family:inherit}
+.ios-chart-two-graphic .kp-chart .chart-background{fill:#fff}
+.ios-chart-two-graphic .kp-chart .chart-grid{stroke:#554b38;stroke-width:1.35;stroke-linecap:butt}
+.ios-chart-two-graphic .kp-chart path.chart-grid{stroke-width:1.65}
+.ios-chart-two-graphic .kp-chart .chart-token{font-family:inherit;font-weight:400;fill:#313337}
+.ios-chart-two-graphic .kp-chart .chart-token.retro,.ios-chart-two .retrograde{color:#a43949;fill:#a43949}
+.ios-chart-two h3{margin:0;color:#184261;font-size:2.95cqi;font-weight:700;line-height:1.6}
+.ios-chart-two-ruling h3{font-size:3.4cqi;line-height:1.35}
+.ios-chart-two-ruling dl{margin:1.9cqi 0 0}
+.ios-chart-two-ruling-row{
+  display:grid;
+  grid-template-columns:minmax(0,2fr) minmax(0,1fr);
+  align-items:baseline;
+  gap:.65cqi;
+  min-height:6.35cqi;
+  padding:1.15cqi 0 0;
+  font-size:1.77cqi;
+  line-height:1.65
+}
+.ios-chart-two-ruling-row dd{margin:0;color:#1b2430;font-weight:700;text-align:right}
+.ios-chart-two-table{margin-top:.8cqi}
+.ios-chart-two-table h3{margin-bottom:1.15cqi}
+.ios-chart-two-table+.ios-chart-two-table{margin-top:1.4cqi}
+.ios-chart-two-table table:first-of-type{display:table;width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;margin:0}
+.ios-chart-two-table table thead{display:table-header-group;color:#22262c}
+.ios-chart-two-table table tbody{display:table-row-group}
+.ios-chart-two-table table tr,.ios-chart-two-table table tbody tr{display:table-row}
+.ios-chart-two-table table tr>th,.ios-chart-two-table table tr>td{
+  display:table-cell;
+  width:auto;
+  height:4.55cqi;
+  border:1px solid #aaaaa5;
+  background:#fff;
+  padding:.28cqi .22cqi;
+  color:inherit;
+  font-family:inherit;
+  font-size:1.45cqi;
+  line-height:1.25;
+  vertical-align:top;
+  text-align:center;
+  overflow-wrap:anywhere;
+  white-space:normal;
+  word-break:normal
+}
+.ios-chart-two-table table thead th,.ios-chart-two-table table tbody th{font-weight:700}
+.ios-chart-two-table th.retrograde{color:#a43949}
+.chart-two-detail{display:block;font-weight:600}
+.chart-two-planets table thead th{height:8.4cqi}
+.chart-two-planets table th:first-child{width:11.25%}
+.chart-two-cusps table tr>th,.chart-two-cusps table tr>td{height:5.46cqi;font-size:1.19cqi}
+.chart-two-cusps table th:first-child{width:9.5%}
+@media(max-width:600px){
+  .result-body:has(.ios-chart-two){padding-inline:4px}
+  .ios-chart-two{padding-inline:4%}
+  .ios-chart-two-ruling-row{font-size:max(7px,1.77cqi)}
+  .ios-chart-two-table table tr>th,.ios-chart-two-table table tr>td{font-size:max(6px,1.45cqi)}
+  .chart-two-cusps table tr>th,.chart-two-cusps table tr>td{font-size:max(6px,1.19cqi)}
+}
+@media(max-width:380px){.ios-chart-one .chart-summary-details p{font-size:13px}}
 
 /* Direct equivalents of KPAdvancedResultSections and the iOS Dasha timeline. */
 .result-body:has(.ios-advanced-stack),.result-body:has(.ios-advanced-significators){padding-bottom:108px}
