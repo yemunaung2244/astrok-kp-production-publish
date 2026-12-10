@@ -17,6 +17,7 @@ import { iosForeignTravelTiming } from './kp-ios-foreign-timing.js';
 import { iosForeignTravelReading } from './kp-ios-foreign-reading.js';
 import { RECTIFICATION_EVENTS, RECTIFICATION_APPEARANCE, rectifyBirthTime, rectificationLordName } from './kp-rectification.js';
 import { horaryReading } from './kp-horary-readings.js';
+import { tspReading } from './kp-tsp-reading.js';
 import { hasKPAccess, verifyKPKey, restoreKPAccess, clearKPAccess, currentKPPlan, currentWallet } from './kp-access.js';
 import { renderHomeScreen, bindHomeScreen, renderIOSFloatingTabBar } from './systems/home.js';
 import { renderProfileScreen, bindProfileScreen, enterPasswordRecoveryMode, setAuthErrorBanner, loadCloudProfile, clearCachedProfile } from './systems/profile.js';
@@ -153,7 +154,7 @@ async function createReadingEbook(author){
   state.ebookBusy=true;state.ebookError='';state.ebookAuthorChoice=false;render();
   try{
     let horary=state.horaryResult;const chart=state.result;
-    if(chart.profile.isHorary&&!horary){const q=state.questions.find(q=>q.titleMm===(chart.profile.question||chart.profile.name)||q.titleEn===(chart.profile.question||chart.profile.name));if(!q)throw new Error(title('ဟူးရားမေးခွန်း မတွေ့ပါ။','Horary question not found.'));horary=await horaryReading(chart,q,state.english);state.horaryResult=horary;}
+    if(chart.profile.isHorary&&!horary)horary=await calculateHoraryReport(chart,state.english);
     const isRect=state.readingCategory==='birthRectification';
     const readingId=state.ebookTargetReadingId||null;
     let pdf;
@@ -253,7 +254,7 @@ function aspectTab(r,eastern){return renderIOSAspectTab(r,eastern,state.english)
 function miscTab(r){const f=fortuna(r);return`<section class="section-card"><h2>${title('ကံလဂ် (Fortuna)','Part of Fortune')}</h2><div class="info-grid"><div><small>${title('တည်နေရာ','Position')}</small><b>${safe(degreeText(f.longitude))}</b></div><div><small>${title('ရာသီသခင်','Sign lord')}</small><b>${pn(f.lords.signLord)}</b></div><div><small>${title('နက္ခတ်သခင်','Star lord')}</small><b>${pn(f.lords.starLord)}</b></div><div><small>${title('ဘုတ္တိသခင်','Sub lord')}</small><b>${pn(f.lords.subLord)}</b></div><div><small>${title('ဝိဘုတ္တိသခင်','Sub-sub lord')}</small><b>${pn(f.lords.subSubLord)}</b></div></div></section>`;}
 function transitTab(r){const t=state.transitResult;return`<section class="section-card"><h2>${title('ဂြိုဟ်သွား','Transit')}</h2><label class="transit-date"><span>${title('ဂြိုဟ်သွားရက်စွဲ','Transit date')}</span><input id="transit-tab-date" type="date" value="${safe(state.transitDate)}"></label><p class="helper-text">${safe(state.transitDate)} · ${title('အာယနံသ','Ayanamsa')} ${t?t.ayanamsa.toFixed(4)+'°':'—'}</p>${state.transitError?`<p class="form-error">${safe(state.transitError)}</p>`:''}</section>${t?tableCard(title('ကောဇာဂြိုဟ်တည်နေရာများ','Transit planet positions'),planetTable(t)):`<div class="chart-pending">${title('ဂြိုဟ်သွားတွက်နေပါသည်…','Calculating transit…')}</div>`}${state.moonRows.length?tableCard(title('လသွားဇယား (Moon Transit)','Moon Transit'),`<table><thead><tr><th>${title('အချိန်','Time')}</th><th>${title('တည်နေရာ','Position')}</th><th>${title('ရာသီ','Sign')}</th><th>${title('နက္ခတ်','Star')}</th><th>${title('ဘုတ္တိ','Sub')}</th></tr></thead><tbody>${state.moonRows.map(row=>`<tr><th>${pad(row.hour)}:00</th><td>${safe(degreeText(row.longitude))}</td><td>${pn(row.lords.signLord)}</td><td>${pn(row.lords.starLord)}</td><td>${pn(row.lords.subLord)}</td></tr>`).join('')}</tbody></table>`):''}`;}
 function formattedReadingText(value){return String(value??'').split('\n').map(line=>{const trimmed=line.trim();const markdown=trimmed.match(/^\*\*(.+?)\*\*:?$/);const subheading=trimmed.match(/^#{1,3}\s+(.+)$/)?.[1]||markdown?.[1]||(/^[^။.!?\n]{2,64}[:：]$/.test(trimmed)?trimmed:null);return subheading?`<strong class="reading-subheading">${safe(subheading)}</strong>`:safe(line);}).join('<br>');}
-function readingsScreen(){const p=state.result?.profile;if(!p)return entryScreen();if(!kpAccessActive())return`${appHeader(title('အဟောများ','Readings'))}<main class="readings-list">${lockedFeature('readings',title('အဟောပိုင်း','Readings'))}</main>`;if(p.isHorary){const question=state.questions.find(q=>q.titleMm===(p.question||p.name)||q.titleEn===(p.question||p.name));const answer=state.horaryResult;return`${appHeader(title('ဟူးရားဇာတာအဟောများ','Horary Readings'))}<main class="readings-list"><section class="reading-intro"><div class="reading-icon">✦</div><div><h2>${safe(questionTitle(p.question||p.name))}</h2><p>${title('ရွေးထားသောမေးခွန်း၏ အဟောနှင့် ဇာတာသုံးသပ်ချက်','Prediction and chart analysis for the selected question')}</p></div></section>${state.horaryBusy?`<div class="chart-pending">${title('ဒသာ၊ ကောဇာနှင့် စိုးမိုးဂြိုဟ်များကို စစ်ဆေးနေပါသည်…','Checking Dasha, transits and ruling planets…')}</div>`:state.horaryError?`<p class="form-error">${safe(state.horaryError)}</p>`:answer?`<section class="natal-reading-result"><h2>${safe(questionTitle(p.question||p.name))}</h2><article class="natal-reading-section"><div class="reading-prediction"><strong>${title('အဟော','Prediction')}</strong><p>${formattedReadingText(answer.prediction)}</p></div>${answer.analysis?`<details class="reading-analysis"><summary>${title('ဇာတာသုံးသပ်ချက်','Chart Analysis')}</summary><p>${formattedReadingText(answer.analysis)}</p></details>`:''}</article></section>`:`<div class="chart-pending">${title('အဟောတွက်ချက်ရန် စောင့်နေပါသည်…','Preparing the reading…')}</div>`}${ebookCard()}</main>`;}
+function readingsScreen(){const p=state.result?.profile;if(!p)return entryScreen();if(!kpAccessActive())return`${appHeader(title('အဟောများ','Readings'))}<main class="readings-list">${lockedFeature('readings',title('အဟောပိုင်း','Readings'))}</main>`;if(p.isHorary){const question=state.questions.find(q=>q.titleMm===(p.question||p.name)||q.titleEn===(p.question||p.name));const answer=state.horaryResult;return`${appHeader(p.isTSPHorary?title('TSP အဖြေ','TSP Answer'):title('ဟူးရားဇာတာအဟောများ','Horary Readings'))}<main class="readings-list"><section class="reading-intro"><div class="reading-icon">✦</div><div><h2>${safe(p.isTSPHorary?(p.question||p.name):questionTitle(p.question||p.name))}</h2><p>${title('ရွေးထားသောမေးခွန်း၏ အဟောနှင့် ဇာတာသုံးသပ်ချက်','Prediction and chart analysis for the selected question')}</p></div></section>${state.horaryBusy?`<div class="chart-pending">${p.isTSPHorary?title('TSP အဖြေ တွက်နေပါသည်…','Calculating TSP answer…'):title('ဒသာ၊ ကောဇာနှင့် စိုးမိုးဂြိုဟ်များကို စစ်ဆေးနေပါသည်…','Checking Dasha, transits and ruling planets…')}</div>`:state.horaryError?`<p class="form-error">${safe(state.horaryError)}</p>`:answer?`<section class="natal-reading-result"><h2>${safe(p.isTSPHorary?(p.question||p.name):questionTitle(p.question||p.name))}</h2><article class="natal-reading-section"><div class="reading-prediction"><strong>${title('အဟော','Prediction')}</strong><p>${formattedReadingText(answer.prediction)}</p></div>${answer.analysis?`<details class="reading-analysis"><summary>${title('ဇာတာသုံးသပ်ချက်','Chart Analysis')}</summary><p>${formattedReadingText(answer.analysis)}</p></details>`:''}</article></section>`:`<div class="chart-pending">${title('အဟောတွက်ချက်ရန် စောင့်နေပါသည်…','Preparing the reading…')}</div>`}${ebookCard()}</main>`;}
   const selected=state.readingCategory&&NATAL_CATEGORIES.some(([id])=>id===state.readingCategory)?state.readingCategory:null;
   let reading=null,error='';if(selected&&!state.wealthTransitBusy){try{reading=natalReading(state.result,selected,state.english);}catch(e){error=errorLabel(e,state.english);}}
   const intro=`<section class="reading-intro"><div class="reading-icon">✦</div><div><h2>${title('KP မူလဇာတာအဟောများ','KP Natal Readings')}</h2><p>${safe(p.name)} · ${title('အဟောခေါင်းစဉ်ကိုရွေး၍ အဟောနှင့် ဇာတာသုံးသပ်ချက်ကို ဖတ်ပါ။','Choose a topic to view its prediction and chart analysis.')}</p></div></section>`;
@@ -390,7 +391,34 @@ async function refreshForeignTravelTiming(){
   catch(error){if(state.result===chart&&state.foreignTravelTimingRequest===request)state.foreignTravelTimingError=errorLabel(error,state.english);}
   finally{if(state.result===chart&&state.foreignTravelTimingRequest===request){state.foreignTravelTimingBusy=false;if(state.screen==='readings'&&state.readingCategory==='foreignTravel')render();}}
 }
-async function refreshHoraryReading(){const chart=state.result;if(!chart?.profile.isHorary||state.horaryBusy)return;const q=state.questions.find(item=>item.titleMm===(chart.profile.question||chart.profile.name)||item.titleEn===(chart.profile.question||chart.profile.name));if(!q){state.horaryError=title('မေးခွန်းကို စာရင်းထဲတွင် မတွေ့ပါ။','Question not found in the catalog.');render();return;}const request=++state.horaryRequest;state.horaryBusy=true;state.horaryResult=null;state.horaryError='';render();try{const reading=await horaryReading(chart,q,state.english);if(chart===state.result&&request===state.horaryRequest)state.horaryResult=reading;}catch(error){if(chart===state.result&&request===state.horaryRequest)state.horaryError=errorLabel(error,state.english);}finally{if(chart===state.result&&request===state.horaryRequest){state.horaryBusy=false;if(state.screen==='readings')render();}}}
+function calculateHoraryReport(chart,english) {
+  if(chart.profile.isTSPHorary)return tspReading(chart,english);
+  const question=chart.profile.question||chart.profile.name;
+  const rule=state.questions.find(item=>item.titleMm===question||item.titleEn===question);
+  if(!rule)throw new Error(title('မေးခွန်းကို စာရင်းထဲတွင် မတွေ့ပါ။','Question not found in the catalog.'));
+  return horaryReading(chart,rule,english);
+}
+
+async function refreshHoraryReading(){
+  const chart=state.result;
+  if(!chart?.profile.isHorary||state.horaryBusy)return;
+  const request=++state.horaryRequest;
+  state.horaryBusy=true;
+  state.horaryResult=null;
+  state.horaryError='';
+  render();
+  try {
+    const reading=await calculateHoraryReport(chart,state.english);
+    if(chart===state.result&&request===state.horaryRequest)state.horaryResult=reading;
+  }catch(error){
+    if(chart===state.result&&request===state.horaryRequest)state.horaryError=errorLabel(error,state.english);
+  }finally{
+    if(chart===state.result&&request===state.horaryRequest){
+      state.horaryBusy=false;
+      if(state.screen==='readings')render();
+    }
+  }
+}
 function bindEbookReader(){document.querySelector('#ebook-reader-close')?.addEventListener('click',()=>goBack());document.querySelector('#ebook-reader-share')?.addEventListener('click',()=>void shareReadingEbook());}
 function bindReadings(){
   document.querySelector('#ebook-cover-color')?.addEventListener('input',e=>{state.ebookColor=e.target.value;localStorage.setItem('astrok.kp.ebook.color',state.ebookColor);if(state.ebookUrl)clearEbook();});

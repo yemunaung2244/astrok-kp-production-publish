@@ -6,7 +6,7 @@ const sorted = values => [...new Set(values.filter(x=>Number.isInteger(x)&&x>=1&
 const indexOf = (r,name) => r.planets.findIndex(p=>p.name===name);
 const easternHouses = index => index===2?[4,7,8]:index===4?[5,7,9]:index===6?[3,7,10]:[7];
 const relativeHouse = (source,target) => (sign(target)-sign(source)+12)%12+1;
-const aspects = (r,source,target) => easternHouses(source).includes(relativeHouse(r.planets[source].longitude,r.planets[target].longitude));
+export const hasEasternAspect = (r,source,target) => easternHouses(source).includes(relativeHouse(r.planets[source].longitude,r.planets[target].longitude));
 const owned = (r,index) => r.cusps.filter(c=>owners[sign(c.longitude)]===index).map(c=>c.number);
 
 export function rulingItems(r){
@@ -21,7 +21,7 @@ function direct(r,index){
 function applyAgency(r,profile,nodeIndex,through){
   const node=r.planets[nodeIndex],candidates=[];
   for(const p of r.planets){if(p.index!==nodeIndex&&sign(p.longitude)===sign(node.longitude)&&angleDistance(p.longitude,node.longitude)<=10)candidates.push([p.index,'ပူးယှဉ်']);}
-  for(const p of r.planets){if(p.index!==nodeIndex&&aspects(r,p.index,nodeIndex))candidates.push([p.index,'မြင်']);}
+  for(const p of r.planets){if(p.index!==nodeIndex&&hasEasternAspect(r,p.index,nodeIndex))candidates.push([p.index,'မြင်']);}
   candidates.push([owners[sign(node.longitude)],'ရာသီသခင်']);
   const seen=new Set();
   for(const [index,relationship] of candidates){if(index>6||seen.has(index))continue;seen.add(index);const delegated=direct(r,index);for(let i=0;i<4;i++)profile.levels[i].push(...delegated.levels[i]);profile.representatives.push({name:r.planets[index].name,relationship,through});}
