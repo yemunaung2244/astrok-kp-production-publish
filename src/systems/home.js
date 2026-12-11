@@ -8,6 +8,7 @@ import { isPlayStoreBuild } from './play-mode.js';
 export const HOME_SYSTEMS = [
   { id: 'entry', img: 'KPGoldCardV2.jpg', titleMm: 'KP စနစ်', titleEn: 'KP System', bottomPad: 6 },
   { id: 'numerology', img: 'NumerologyGoldCardV2.jpg', titleMm: 'ဂဏန်းဗေဒင်', titleEn: 'Numerology', bottomPad: 6 },
+  { id: 'gypsy', img: 'SarodayaGoldCard.jpg', titleMm: 'ဂျပ်ပစီဟောကိန်း', titleEn: 'Gypsy Numerology', bottomPad: 12 },
   { id: 'trisakka', img: 'TrisakkaGoldCard.jpg', titleMm: 'တြိစက္ကဇာတာ', titleEn: 'Trisakka Chart', bottomPad: 12 },
   { id: 'msann', img: 'MSannGoldCard.jpg', titleMm: 'M-Sann', titleEn: 'M-Sann', bottomPad: 12 },
   { id: 'muhurat', img: 'PanchangGoldCard.jpg', titleMm: 'မုဟုတ္တ', titleEn: 'Muhurat', bottomPad: 12 },
