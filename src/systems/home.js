@@ -82,8 +82,8 @@ function ebookInvite(base, t) {
       <img class="nadi-offer-cover" src="${escHtml(base)}ios-assets/nadi-ebook-offer.jpg" alt="${t('နဒီနက္ခတ်ဗေဒင် စာအုပ်မျက်နှာဖုံး', 'Nadi Astrology book cover')}" width="1280" height="915">
       <div class="nadi-offer-body">
         <h2 id="nadi-offer-title">${t('အဆင့်မြင့်နဒီနက္ခတ်ဗေဒင်', 'Advanced Nadi Astrology')}</h2>
-        <p>${t('ဆရာထွန်းလင်းရဲ့ ဒုတိယမြောက်အဆင့်မြင့်နဒီနက္ခတ်ဗေဒင်စာအုပ် Ebook File နဲ့ရနိုင်ပါမယ်ခင်ဗျာ။', 'Saya Htun Linn’s second Advanced Nadi Astrology book is available as an Ebook.')}</p>
-        <strong class="nadi-offer-price">${t(`${toMyDigits(price)} ကျပ်`, `MMK ${price}`)}</strong>
+        <p>${t('ဆရာထွန်းလင်းရဲ့ ဒုတိယမြောက်အဆင့်မြင့်နဒီနက္ခတ်ဗေဒင်စာအုပ် Ebook File ထွက်ရှိပါပြီခင်ဗျာ။', 'Saya Htun Linn’s second Advanced Nadi Astrology Ebook is out now.')}</p>
+        <strong class="nadi-offer-price">${t(`စာအုပ်ဖိုင်တန်ဖိုး - ${toMyDigits(nadiEbookOffer.price)} ကျပ်`, `Ebook price - MMK ${price}`)}</strong>
         <a class="channel-invite-link" href="https://t.me/AstroKpro_bot?start=${nadiEbookOffer.id}" target="_blank" rel="noopener noreferrer" id="ios-channel-join-btn">${t('ဝယ်ယူရန်', 'Buy Ebook')}</a>
         <button class="channel-invite-later" type="button" id="ios-channel-later-btn">${t('မဝယ်သေးဘူး', 'Not now')}</button>
       </div>
