@@ -1,4 +1,5 @@
-export const SYSTEMS = ['kp', 'trisakka', 'myanmar', 'numerology', 'muhurat', 'tarot', 'vault'];
+// Keep validating previously issued keys, including bundles containing the two free systems.
+export const SYSTEMS = ['kp', 'trisakka', 'myanmar', 'numerology', 'muhurat', 'tarot', 'vargas', 'vault'];
 export const TERMS = ['month', 'year', 'lifetime'];
 const encoder = new TextEncoder();
 const decoder = new TextDecoder('utf-8', { fatal: true });

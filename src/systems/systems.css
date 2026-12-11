@@ -1740,6 +1740,13 @@
   border-color: #8E2A1B;
   color: #8E2A1B;
 }
+
+.vg-chart-actions {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-end;
+  gap:6px;
+}
 .vg-tabs {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -2097,47 +2104,6 @@
   color: #6B6358;
   font-variant-numeric: tabular-nums;
 }
-.vg-tone-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  background: #FDFBF7;
-  border: 1px solid #DDD4C3;
-  border-radius: 5px;
-  padding: 9px 12px;
-  margin-bottom: 12px;
-}
-.vg-tone-label {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #575148;
-}
-.vg-tone-switch {
-  display: inline-flex;
-  gap: 4px;
-  background: #F1EADA;
-  border: 1px solid #DDD4C3;
-  border-radius: 4px;
-  padding: 3px;
-}
-.vg-tone-btn {
-  border: none;
-  background: transparent;
-  color: #575148;
-  font-size: 12.5px;
-  font-weight: 700;
-  padding: 6px 12px;
-  border-radius: 3px;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
-}
-.vg-tone-btn.selected {
-  background: #8E2A1B;
-  color: #FDFBF7;
-}
-
 /* ==========================================================================
    Android M-Sann 1-to-1 Theme & Layout (main.xml, sannn_fragment.xml,
    aaa.xml, angga_fragment.xml, kalaa_fragment.xml, calendar_fragment.xml)

@@ -1,7 +1,4 @@
-import { offlineEdition } from '../offline/ui.js';
-import { authClient, apiOrigin, publishableKey } from '../auth.js';
 import { loadJson, escHtml, toMyDigits } from './script-loader.js';
-import { renderSystemPlansOnly, bindMultiSystemPlans } from './plans-wallet.js';
 
 const today = new Date();
 const MYANMAR_MONTHS = [
@@ -10,7 +7,6 @@ const MYANMAR_MONTHS = [
 ];
 
 const numState = {
-  entryTab: 'calc', // 'calc' | 'plans'
   name: '',
   day: '',
   month: '',
@@ -20,26 +16,8 @@ const numState = {
   data: null,
   loading: false,
   error: '',
-  needsPlan: false,
-  needsLogin: false,
   result: null
 };
-
-export function hasNumerologyPremium(wallet) {
-  if (!wallet) return false;
-  const now = Date.now();
-  const hasVault = Boolean(
-    wallet.bankVault &&
-    (wallet.bankVaultLifetime || (wallet.bankVaultExpiresAt && Date.parse(wallet.bankVaultExpiresAt) > now))
-  );
-  if (hasVault) return true;
-  const entitlements = wallet.planEntitlements || [];
-  return entitlements.some(e =>
-    e.plan === 'premium' &&
-    (e.system === 'numerology' || e.system === 'all') &&
-    (e.lifetime === true || (e.expiresAt && Date.parse(e.expiresAt) > now))
-  );
-}
 
 function normalizeDigits(text) {
   const my = '၀၁၂၃၄၅၆၇၈၉';
@@ -375,44 +353,16 @@ function renderNumerologyResult(res, book, english) {
   `;
 }
 
-function renderEntryBottomBar(english) {
-  const t = (mm, en) => (english ? en : mm);
-  return `
-    <nav class="ios-floating-tabbar" aria-label="Numerology Tabs">
-      <button type="button" class="ios-tab-btn ${numState.entryTab === 'calc' ? 'selected' : ''}" data-num-entry="calc">
-        <span class="ios-tab-icon">▦</span>
-        <span class="ios-tab-label">${t('တွက်ရန်', 'Calculate')}</span>
-        <span class="ios-tab-pill"></span>
-      </button>
-      <button type="button" class="ios-tab-btn ${numState.entryTab === 'plans' ? 'selected' : ''}" data-num-entry="plans">
-        <span class="ios-tab-icon">💳</span>
-        <span class="ios-tab-label">Plans</span>
-        <span class="ios-tab-pill"></span>
-      </button>
-    </nav>
-  `;
-}
-
-export function renderNumerologyScreen(appHeader, english, wallet) {
-  const t = (mm, en) => (english ? en : mm);
-  const premium = hasNumerologyPremium(wallet);
-  const showingResult = numState.entryTab === 'calc' && numState.result && numState.data;
-
-  const accessBanner = premium
-    ? `<div class="ios-num-access-pill active">✓ ${t('Numerology ပညာရှင်အဆင့် အသုံးပြုနေပါသည် (အကန့်အသတ်မရှိ)', 'Numerology ပညာရှင်အဆင့် active (unlimited)')}</div>`
-    : `<div class="ios-num-access-pill">
-        <span>✦ ${t('၁ ကြိမ်တွက်လျှင် ၅၀၀ ကျပ် (သို့) Numerology ပညာရှင်အဆင့် Plan', '500 Kyat per calculation or Numerology ပညာရှင်အဆင့် Plan')}</span>
-        <button type="button" data-num-entry="plans" class="ios-num-inline-plan-btn">Plans ›</button>
-      </div>`;
-
+export function renderNumerologyScreen(appHeader, english) {
+  const t = (mm, en) => english ? en : mm;
+  const showingResult = numState.result && numState.data;
   return `
     ${appHeader(t('ဂဏန်းဗေဒင်', 'Numerology'), true)}
     <main class="ak-sys-main" style="padding-bottom:${showingResult ? '40px' : '108px'}">
-      ${numState.entryTab === 'plans' ? renderSystemPlansOnly('numerology', english, wallet) : showingResult ? renderNumerologyResult(numState.result, numState.data, english) : `
+      ${showingResult ? renderNumerologyResult(numState.result, numState.data, english) : `
         ${renderHeroBanner()}
         <form id="num-form" class="ios-num-card">
           <h3 class="ios-num-card-title">▦ တွက်ချက်ရန် အချက်အလက်</h3>
-          ${accessBanner}
           <div class="ak-form-row three">
             <label class="ios-num-field">
               <span>ရက်</span>
@@ -439,8 +389,6 @@ export function renderNumerologyScreen(appHeader, english, wallet) {
           </div>
           ${numState.error ? `
             <p class="ios-notice-banner error" style="margin:10px 0">${escHtml(numState.error)}</p>
-            ${numState.needsPlan ? `<button type="button" data-num-entry="plans" class="ios-soft-action-btn" style="width:100%;margin-bottom:10px"><span>💎 ${t('Numerology Plans ကြည့်ရန်', 'View Numerology Plans')}</span><span>›</span></button>` : ''}
-            ${numState.needsLogin ? `<button type="button" data-open-profile-login class="ios-soft-action-btn" style="width:100%;margin-bottom:10px"><span>🔑 ${t('Account ဝင်ရန်', 'Sign In')}</span><span>›</span></button>` : ''}
           ` : ''}
           <button type="submit" class="ios-num-calc-btn" ${numState.loading ? 'disabled' : ''}>
             ✦ ${numState.loading ? t('တွက်ချက်နေပါသည်…', 'Calculating…') : 'ဂဏန်းဇာတာတွက်မည်'}
@@ -448,30 +396,10 @@ export function renderNumerologyScreen(appHeader, english, wallet) {
         </form>
       `}
     </main>
-    ${showingResult ? '' : renderEntryBottomBar(english)}
   `;
 }
 
-export function bindNumerologyScreen(rerender, onRefreshWallet, wallet) {
-  document.querySelectorAll('[data-num-entry]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      numState.entryTab = btn.dataset.numEntry;
-      numState.error = '';
-      numState.needsPlan = false;
-      numState.needsLogin = false;
-      rerender();
-    });
-  });
-
-  document.querySelector('[data-open-profile-login]')?.addEventListener('click', () => {
-    window.location.hash = '#profile';
-  });
-
-  if (numState.entryTab === 'plans') {
-    bindMultiSystemPlans(rerender, onRefreshWallet);
-    return;
-  }
-
+export function bindNumerologyScreen(rerender) {
   document.querySelector('#num-new-calc')?.addEventListener('click', () => {
     numState.result = null;
     numState.resultTab = 0;
@@ -499,8 +427,6 @@ export function bindNumerologyScreen(rerender, onRefreshWallet, wallet) {
     numState.name = String(fd.get('name') || '').trim();
     numState.targetYear = String(fd.get('targetYear') || today.getFullYear()).trim();
     numState.error = '';
-    numState.needsPlan = false;
-    numState.needsLogin = false;
 
     let calculated;
     try {
@@ -514,54 +440,6 @@ export function bindNumerologyScreen(rerender, onRefreshWallet, wallet) {
     numState.loading = true;
     rerender();
     try {
-      if (offlineEdition && !hasNumerologyPremium(wallet)) {
-        numState.needsPlan = true;
-        numState.error = 'တွက်ချက်ရန် Numerology ပညာရှင်အဆင့် Key ဖြည့်ပါ။';
-        return;
-      }
-      if (!offlineEdition) {
-      const { data: { session } } = await authClient.auth.getSession();
-      if (!session?.access_token) {
-        numState.needsLogin = true;
-        numState.error = 'ကျပ်အသုံးပြုရန် Account ကို အရင်ဝင်ပါ။';
-        return;
-      }
-
-      // Mirror iOS AppSessionStore.consumeKyat(feature: "numerology_calculation", amount: 500)
-      if (!hasNumerologyPremium(wallet)) {
-        const balance = Number(wallet?.kyatBalance ?? 0);
-        if (balance < 500) {
-          numState.needsPlan = true;
-          numState.error = 'တွက်ချက်ရန် ၅၀၀ ကျပ် သို့မဟုတ် Numerology ပညာရှင်အဆင့် Plan လိုအပ်ပါသည်။';
-          return;
-        }
-        const consumeRes = await fetch(`${apiOrigin}/functions/v1/consume-points`, {
-          method: 'POST',
-          headers: {
-            apikey: publishableKey,
-            Authorization: `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            feature: 'numerology_calculation',
-            amount: 500,
-            actionId: crypto.randomUUID()
-          })
-        });
-        if (!consumeRes.ok) {
-          const errBody = await consumeRes.json().catch(() => ({}));
-          const raw = String(errBody?.error || errBody?.message || '');
-          numState.needsPlan = true;
-          numState.error = raw.toLowerCase().includes('insufficient')
-            ? 'ကျပ်လက်ကျန် မလုံလောက်ပါ။ တွက်ချက်ရန် ၅၀၀ ကျပ် သို့မဟုတ် Numerology ပညာရှင်အဆင့် Plan လိုအပ်ပါသည်။'
-            : 'တွက်ချက်ရန် ၅၀၀ ကျပ် သို့မဟုတ် Numerology ပညာရှင်အဆင့် Plan လိုအပ်ပါသည်။';
-          return;
-        }
-        if (onRefreshWallet) await onRefreshWallet();
-      }
-
-      }
-
       if (!numState.data) {
         numState.data = await loadJson('data/numerology_book_readings.json');
       }

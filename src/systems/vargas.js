@@ -56,6 +56,16 @@ import {
 
 const today = new Date();
 const pad = v => String(v).padStart(2, '0');
+const savedVargaKey = 'astrok.web.vargas.saved.v1';
+const birthFields = ['name', 'day', 'month', 'year', 'hour', 'min', 'sec', 'lat', 'lon', 'tz', 'cityName', 'ayanamsaIndex'];
+const birthDetails = profile => Object.fromEntries(birthFields.map(field => [field, profile[field]]));
+
+function savedVargaCharts() {
+  const saved = JSON.parse(localStorage.getItem(savedVargaKey) || '[]');
+  if (!Array.isArray(saved)) return [];
+  return saved.filter(row => row?.profile && birthFields.every(field =>
+    typeof row.profile[field] === (field === 'ayanamsaIndex' ? 'number' : 'string')));
+}
 
 const SIGN_EN = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
 const SIGN_LORDS = ['အင်္ဂါ', 'သောကြာ', 'ဗုဒ္ဓဟူး', 'တနင်္လာ', 'တနင်္ဂနွေ', 'ဗုဒ္ဓဟူး', 'သောကြာ', 'အင်္ဂါ', 'ကြာသပတေး', 'စနေ', 'စနေ', 'ကြာသပတေး'];
@@ -92,10 +102,9 @@ const NATURAL_ENEMIES = {
 };
 
 const vState = {
-  screen: 'input', // 'input' | 'result'
+  screen: 'input', // 'input' | 'result' | 'saved'
   tab: 'chart', // 'chart' | 'readings' | 'strength' | 'guide'
   varga: 'D2',
-  readingTone: 'polite', // 'polite' | 'friendly'
   style: CHART_STYLES[0],
   name: '',
   day: String(today.getDate()),
@@ -111,6 +120,7 @@ const vState = {
   ayanamsaIndex: 1, // Lahiri default for Parashara/Saya Dagon Vargas
   busy: false,
   error: '',
+  saveNotice: '',
   result: null,
   cityPickerOpen: false,
   cityQuery: '',
@@ -274,14 +284,19 @@ function calculateVimshopaka(r) {
 }
 
 const HOUSE_ORDINALS_MM = [
-  '',
-  'ပထမတန့်', 'ဒုတိယတန့်', 'တတိယတန့်', 'စတုတ္ထတန့်',
-  'ပဉ္စမတန့်', 'ဆဋ္ဌမတန့်', 'သတ္တမတန့်', 'အဋ္ဌမတန့်',
-  'နဝမတန့်', 'ဒသမတန့်', 'ဧကာဒသမတန့်', 'ဒွါဒသမတန့်'
+  'ပထမ', 'ဒုတိယ', 'တတိယ', 'စတုတ္ထ', 'ပဉ္စမ', 'ဆဋ္ဌမ', 'သတ္တမ', 'အဋ္ဌမ',
+  'နဝမ', 'ဒသမ', 'ဧကာဒသမ', 'ဒွါဒသမ',
 ];
+const houseOrdinalPattern = new RegExp(
+  `(${[...HOUSE_ORDINALS_MM].reverse().join('|')})\\s*(?:တန့်(?:\\s*ဘာဝ)?|ဘာဝ)`, 'g',
+);
 
-function houseNameMm(n) {
-  return HOUSE_ORDINALS_MM[n] || '';
+function houseNameMm(house) {
+  return `${toMyDigits(house)} တန့်ဘာဝ`;
+}
+
+function normalizeHouseNames(text) {
+  return text.replace(houseOrdinalPattern, (_, ordinal) => houseNameMm(HOUSE_ORDINALS_MM.indexOf(ordinal) + 1));
 }
 
 const POLITE_LEAD_INS = [
@@ -293,15 +308,6 @@ const POLITE_LEAD_INS = [
   'မိတ်ဆွေရဲ့ ဇာတာမှာ ထင်ရှားနေတာကတော့ '
 ];
 
-const FRIENDLY_LEAD_INS = [
-  'ကဲ... သင့်ဇာတာလေးကို ကြည့်လိုက်ရအောင်နော် — ',
-  'သင့်အတွက် ပွင့်ပွင့်လင်းလင်းလေး ပြောပြရမယ်ဆိုရင် ',
-  'ဒီအကွက်လေးမှာ သင့်ဇာတာက ပြနေတာကတော့ ',
-  'သင့်ဇာတာလေးအရ ပြောရရင်တော့ ',
-  'သင့်ဘဝအတွက် ရင်းရင်းနှီးနှီးလေး အကြံပေးဟောပြောရရင် ',
-  'သင့်ဇာတာမှာ ထူးထူးခြားခြား မြင်နေရတာက '
-];
-
 function cleanReadingTitle(title) {
   return String(title || '')
     .replace(/\s*\([^)]*(?:ဆရာဒဂုန်|စာ|D\d+)[^)]*\)/g, '')
@@ -310,7 +316,7 @@ function cleanReadingTitle(title) {
     .trim();
 }
 
-export function toAstrologerVoice(rawText, leadIdx = -1, tone = vState.readingTone) {
+export function toAstrologerVoice(rawText, leadIdx = -1) {
   if (!rawText) return '';
   let s = String(rawText).trim();
 
@@ -319,19 +325,7 @@ export function toAstrologerVoice(rawText, leadIdx = -1, tone = vState.readingTo
     .replace(/^\s*[၀-၉0-9]+[။\.\-\)]\s*/g, '')
     .replace(/\s*\(စာ[^)]*\)/g, '')
     .replace(/\s*\(ဆရာဒဂုန်[^)]*\)/g, '')
-    .replace(/\s*\(D\d+\)/g, '')
-    .replace(/၁၂[\s\-]*တန့်/g, 'ဒွါဒသမတန့်')
-    .replace(/၁၁[\s\-]*တန့်/g, 'ဧကာဒသမတန့်')
-    .replace(/၁၀[\s\-]*တန့်/g, 'ဒသမတန့်')
-    .replace(/၉[\s\-]*တန့်/g, 'နဝမတန့်')
-    .replace(/၈[\s\-]*တန့်/g, 'အဋ္ဌမတန့်')
-    .replace(/၇[\s\-]*တန့်/g, 'သတ္တမတန့်')
-    .replace(/၆[\s\-]*တန့်/g, 'ဆဋ္ဌမတန့်')
-    .replace(/၅[\s\-]*တန့်/g, 'ပဉ္စမတန့်')
-    .replace(/၄[\s\-]*တန့်/g, 'စတုတ္ထတန့်')
-    .replace(/၃[\s\-]*တန့်/g, 'တတိယတန့်')
-    .replace(/၂[\s\-]*တန့်/g, 'ဒုတိယတန့်')
-    .replace(/၁[\s\-]*တန့်/g, 'ပထမတန့်');
+    .replace(/\s*\(D\d+\)/g, '');
 
   // Convert textbook / third-person self pronouns to warm direct client address
   const pronounRules = [
@@ -418,72 +412,59 @@ export function toAstrologerVoice(rawText, leadIdx = -1, tone = vState.readingTo
     .replace(/\s{2,}/g, ' ')
     .trim();
 
-  if (tone === 'polite') {
-    // Gently soften harsh textbook expressions and elevate to respectful consultation register
-    const politeRules = [
-      ['ရက်စက်ကြမ်းတမ်း', 'စိတ်ပြတ်သားတင်းမာ'],
-      ['ရက်စက်', 'စိတ်ပြတ်သား'],
-      ['မိုက်ရိုင်း', 'အပြောအဆိုတင်းမာ'],
-      ['ရိုင်းစိုင်းယုတ်မာ', 'စိတ်သဘောထားတင်းမာ'],
-      ['ရိုင်းစိုင်း', 'အပြောအဆိုကြမ်းတမ်း'],
-      ['ဆဲဆို', 'စကားမာမာပြောဆို'],
-      ['မုန်းတီး', 'သဘောမကျ'],
-      ['သင့်ကိုယ်သင်', 'မိတ်ဆွေကိုယ်တိုင်'],
-      ['သင်ကိုယ်တိုင်', 'မိတ်ဆွေကိုယ်တိုင်'],
-      ['သင့်အနေနဲ့', 'မိတ်ဆွေအနေနဲ့'],
-      ['သင့်ရဲ့', 'မိတ်ဆွေရဲ့'],
-      ['သင့်မှာ', 'မိတ်ဆွေမှာ'],
-      ['သင့်ကို', 'မိတ်ဆွေကို'],
-      ['သင့်အတွက်', 'မိတ်ဆွေအတွက်'],
-      ['သင့်အပေါ်', 'မိတ်ဆွေအပေါ်'],
-      ['သင့်ဘက်က', 'မိတ်ဆွေဘက်က'],
-      ['သင့်ဇာတာ', 'မိတ်ဆွေရဲ့ ဇာတာ'],
-      ['သင့်ဘဝ', 'မိတ်ဆွေရဲ့ ဘဝ'],
-      ['သင့်စိတ်', 'မိတ်ဆွေရဲ့ စိတ်'],
-      ['သင့်မျက်နှာ', 'မိတ်ဆွေရဲ့ မျက်နှာ'],
-      ['သင့်အပြောအဆို', 'မိတ်ဆွေရဲ့ အပြောအဆို'],
-      ['သင့်အတွေးအခေါ်', 'မိတ်ဆွေရဲ့ အတွေးအခေါ်'],
-      ['သင့်အလုပ်', 'မိတ်ဆွေရဲ့ အလုပ်'],
-      ['သင့်အရည်အချင်း', 'မိတ်ဆွေရဲ့ အရည်အချင်း'],
-      ['သင့်ပတ်ဝန်းကျင်', 'မိတ်ဆွေရဲ့ ပတ်ဝန်းကျင်'],
-      ['သင့်စကား', 'မိတ်ဆွေရဲ့ စကား'],
-      ['သင့်ဉာဏ်ရည်', 'မိတ်ဆွေရဲ့ ဉာဏ်ရည်'],
-      ['သင့်ခံစားချက်', 'မိတ်ဆွေရဲ့ ခံစားချက်'],
-      ['သင့်ပင်ကိုယ်', 'မိတ်ဆွေရဲ့ ပင်ကိုယ်'],
-      ['သင့်လဂ်', 'မိတ်ဆွေရဲ့ လဂ်'],
-      ['သင့်စန်း', 'မိတ်ဆွေရဲ့ စန်း'],
-      ['သင့်မွေးနံ', 'မိတ်ဆွေရဲ့ မွေးနံ'],
-      ['သင့်အိမ်ထောင်', 'မိတ်ဆွေရဲ့ အိမ်ထောင်'],
-      ['သင်ဟာ', 'မိတ်ဆွေဟာ'],
-      ['သင်ကလွဲပြီး', 'မိတ်ဆွေကလွဲပြီး'],
-      ['သင်က ', 'မိတ်ဆွေက '],
-      ['သင်နဲ့', 'မိတ်ဆွေနဲ့']
-    ];
-    for (const [from, to] of politeRules) {
-      if (s.includes(from)) s = s.split(from).join(to);
-    }
-    if (leadIdx >= 0 && !s.startsWith('မိတ်ဆွေ')) {
-      s = POLITE_LEAD_INS[leadIdx % POLITE_LEAD_INS.length] + s;
-    }
-    s = s
-      .replace(/ပါလိမ့်မယ်။$/, 'ပါလိမ့်မယ်ခင်ဗျာ။')
-      .replace(/ပါမယ်။$/, 'ပါမယ်ခင်ဗျာ။')
-      .replace(/ပါတယ်။$/, 'ပါတယ်ခင်ဗျာ။')
-      .replace(/ပါဘူး။$/, 'ပါဘူးခင်ဗျာ။')
-      .replace(/(?<!ခင်ဗျာ)ပါ။$/, 'ပါခင်ဗျာ။');
-  } else {
-    // Warm, friendly conversational astrologer voice
-    if (leadIdx >= 0 && !s.startsWith('သင့်') && !s.startsWith('သင်ဟာ') && !s.startsWith('သင်က')) {
-      s = FRIENDLY_LEAD_INS[leadIdx % FRIENDLY_LEAD_INS.length] + s;
-    }
-    s = s
-      .replace(/ပါလိမ့်မယ်။$/, 'ပါလိမ့်မယ်နော်။')
-      .replace(/ပါမယ်။$/, 'ပါမယ်နော်။')
-      .replace(/ပါတယ်။$/, 'ပါတယ်နော်။')
-      .replace(/ပါဘူး။$/, 'ပါဘူးနော်။')
-      .replace(/(?<!နော်)ပါ။$/, 'ပါနော်။');
+  // Gently soften harsh textbook expressions and elevate to respectful consultation register
+  const politeRules = [
+    ['ရက်စက်ကြမ်းတမ်း', 'စိတ်ပြတ်သားတင်းမာ'],
+    ['ရက်စက်', 'စိတ်ပြတ်သား'],
+    ['မိုက်ရိုင်း', 'အပြောအဆိုတင်းမာ'],
+    ['ရိုင်းစိုင်းယုတ်မာ', 'စိတ်သဘောထားတင်းမာ'],
+    ['ရိုင်းစိုင်း', 'အပြောအဆိုကြမ်းတမ်း'],
+    ['ဆဲဆို', 'စကားမာမာပြောဆို'],
+    ['မုန်းတီး', 'သဘောမကျ'],
+    ['သင့်ကိုယ်သင်', 'မိတ်ဆွေကိုယ်တိုင်'],
+    ['သင်ကိုယ်တိုင်', 'မိတ်ဆွေကိုယ်တိုင်'],
+    ['သင့်အနေနဲ့', 'မိတ်ဆွေအနေနဲ့'],
+    ['သင့်ရဲ့', 'မိတ်ဆွေရဲ့'],
+    ['သင့်မှာ', 'မိတ်ဆွေမှာ'],
+    ['သင့်ကို', 'မိတ်ဆွေကို'],
+    ['သင့်အတွက်', 'မိတ်ဆွေအတွက်'],
+    ['သင့်အပေါ်', 'မိတ်ဆွေအပေါ်'],
+    ['သင့်ဘက်က', 'မိတ်ဆွေဘက်က'],
+    ['သင့်ဇာတာ', 'မိတ်ဆွေရဲ့ ဇာတာ'],
+    ['သင့်ဘဝ', 'မိတ်ဆွေရဲ့ ဘဝ'],
+    ['သင့်စိတ်', 'မိတ်ဆွေရဲ့ စိတ်'],
+    ['သင့်မျက်နှာ', 'မိတ်ဆွေရဲ့ မျက်နှာ'],
+    ['သင့်အပြောအဆို', 'မိတ်ဆွေရဲ့ အပြောအဆို'],
+    ['သင့်အတွေးအခေါ်', 'မိတ်ဆွေရဲ့ အတွေးအခေါ်'],
+    ['သင့်အလုပ်', 'မိတ်ဆွေရဲ့ အလုပ်'],
+    ['သင့်အရည်အချင်း', 'မိတ်ဆွေရဲ့ အရည်အချင်း'],
+    ['သင့်ပတ်ဝန်းကျင်', 'မိတ်ဆွေရဲ့ ပတ်ဝန်းကျင်'],
+    ['သင့်စကား', 'မိတ်ဆွေရဲ့ စကား'],
+    ['သင့်ဉာဏ်ရည်', 'မိတ်ဆွေရဲ့ ဉာဏ်ရည်'],
+    ['သင့်ခံစားချက်', 'မိတ်ဆွေရဲ့ ခံစားချက်'],
+    ['သင့်ပင်ကိုယ်', 'မိတ်ဆွေရဲ့ ပင်ကိုယ်'],
+    ['သင့်လဂ်', 'မိတ်ဆွေရဲ့ လဂ်'],
+    ['သင့်စန်း', 'မိတ်ဆွေရဲ့ စန်း'],
+    ['သင့်မွေးနံ', 'မိတ်ဆွေရဲ့ မွေးနံ'],
+    ['သင့်အိမ်ထောင်', 'မိတ်ဆွေရဲ့ အိမ်ထောင်'],
+    ['သင်ဟာ', 'မိတ်ဆွေဟာ'],
+    ['သင်ကလွဲပြီး', 'မိတ်ဆွေကလွဲပြီး'],
+    ['သင်က ', 'မိတ်ဆွေက '],
+    ['သင်နဲ့', 'မိတ်ဆွေနဲ့']
+  ];
+  for (const [from, to] of politeRules) {
+    if (s.includes(from)) s = s.split(from).join(to);
   }
-  return s;
+  if (leadIdx >= 0 && !s.startsWith('မိတ်ဆွေ')) {
+    s = POLITE_LEAD_INS[leadIdx % POLITE_LEAD_INS.length] + s;
+  }
+  s = s
+    .replace(/ပါလိမ့်မယ်။$/, 'ပါလိမ့်မယ်ခင်ဗျာ။')
+    .replace(/ပါမယ်။$/, 'ပါမယ်ခင်ဗျာ။')
+    .replace(/ပါတယ်။$/, 'ပါတယ်ခင်ဗျာ။')
+    .replace(/ပါဘူး။$/, 'ပါဘူးခင်ဗျာ။')
+    .replace(/(?<!ခင်ဗျာ)ပါ။$/, 'ပါခင်ဗျာ။');
+  return normalizeHouseNames(s);
 }
 
 function renderD2AutoReadings(r, english) {
@@ -542,7 +523,7 @@ function renderD2AutoReadings(r, english) {
     return `
       <details class="vg-accordion" ${houseNum <= 2 ? 'open' : ''}>
         <summary>
-          ${escHtml(houseNameMm(houseNum))}ဘာဝသခင် (${escHtml(planetMmFull(lord))}) · ${isSunHora ? 'တနင်္ဂနွေဟောရတ်' : 'တနင်္လာဂြိုဟ်ဟောရတ်'}
+          ${escHtml(houseNameMm(houseNum))}သခင် (${escHtml(planetMmFull(lord))}) · ${isSunHora ? 'တနင်္ဂနွေဟောရတ်' : 'တနင်္လာဂြိုဟ်ဟောရတ်'}
         </summary>
         <p>${escHtml(toAstrologerVoice(isSunHora ? entry.sunHora : entry.moonHora, i))}</p>
       </details>
@@ -1146,7 +1127,7 @@ function renderD60AutoReadings(r, english) {
     const houseReading = D60_HOUSE_READINGS[house]?.[info.good ? 'good' : 'bad'];
     if (houseReading) {
       items.push({
-        badge: `${houseNameMm(house)}ဘာဝ (${info.good ? 'ကောင်းတဲ့' : 'သတိပြုရမယ့်'}ဆဋ္ဌိသင်းစီးမှု)`,
+        badge: `${houseNameMm(house)} (${info.good ? 'ကောင်းတဲ့' : 'သတိပြုရမယ့်'}ဆဋ္ဌိသင်းစီးမှု)`,
         text: houseReading
       });
     }
@@ -1296,7 +1277,7 @@ export function renderD1Readings(r, english, clientName = '') {
 
   const signName = sign => (english ? SIGN_EN : SIGN_MM)[sign];
   const displayPlanet = name => (english ? planetLabel(name, true) : planetMmFull(name));
-  const houseLabel = h => (english ? `House ${h}` : `${houseNameMm(h)}ဘာဝ`);
+  const houseLabel = h => (english ? `House ${h}` : `${houseNameMm(h)}`);
 
   const lagnaLord = SIGN_LORDS[ascSign];
   const lagnaLordSign = natalSigns[lagnaLord];
@@ -1422,32 +1403,10 @@ function renderVargaSummaryBox(def) {
   `;
 }
 
-function renderReadingToneBar(english) {
-  const isPolite = vState.readingTone === 'polite';
-  return `
-    <div class="vg-tone-bar" role="group" aria-label="${english ? 'Reading tone' : 'ဟောပြောလေသံ ရွေးချယ်ရန်'}">
-      <span class="vg-tone-label">${english ? 'Tone' : 'ဟောပြောလေသံ'}</span>
-      <div class="vg-tone-switch">
-        <button type="button" class="vg-tone-btn ${isPolite ? 'selected' : ''}" data-varga-tone="polite">
-          ${english ? 'Polite & Refined' : 'ယဉ်ကျေးသိမ်မွေ့'}
-        </button>
-        <button type="button" class="vg-tone-btn ${!isPolite ? 'selected' : ''}" data-varga-tone="friendly">
-          ${english ? 'Warm & Friendly' : 'ရင်းရင်းနှီးနှီး'}
-        </button>
-      </div>
-    </div>
-  `;
-}
-
 function renderReadingsIntroBox(def) {
   const cleanName = cleanReadingTitle(def.nameMm);
-  const isPolite = vState.readingTone === 'polite';
-  const clientTitle = vState.name
-    ? `${vState.name} ရဲ့ ${cleanName} အဟော`
-    : (isPolite ? `မိတ်ဆွေရဲ့ ${cleanName} အဟော` : `သင့်ဇာတာ ${cleanName} အဟော`);
-  const introSpeech = isPolite
-    ? `မိတ်ဆွေရဲ့ ${cleanName} ကို လေးလေးစားစား ကြည့်ရှုသုံးသပ်ပေးရမယ်ဆိုရင် ဒီစက်ကနေ ${def.topics.join('၊ ')} စတဲ့ အပိုင်းတွေကို အဓိကထား ကြည့်ရှုဟောကြားပေးရပါတယ်ခင်ဗျာ။`
-    : `ကဲ... သင့်ဇာတာရဲ့ ${cleanName} လေးကို ကြည့်လိုက်ရအောင်နော်။ ဒီစက်ကနေ ${def.topics.join('၊ ')} စတဲ့ အပိုင်းတွေကို အဓိကထား ပြောပြပေးသွားပါမယ်နော်။`;
+  const clientTitle = `${vState.name || 'မိတ်ဆွေ'} ရဲ့ ${cleanName} အဟော`;
+  const introSpeech = `မိတ်ဆွေရဲ့ ${cleanName} မှာ ${def.topics.join('၊ ')} စတဲ့ အပိုင်းတွေကို အဓိက ကြည့်ပေးပါမယ်ခင်ဗျာ။`;
   return `
     <section class="vg-monograph">
       <div class="vg-monograph-head">
@@ -1463,6 +1422,34 @@ function renderReadingsIntroBox(def) {
 
 export function renderVargasScreen(appHeader, english) {
   const t = (mm, en) => (english ? en : mm);
+
+  if (vState.screen === 'saved') {
+    let rows = [];
+    let unavailable = false;
+    try { rows = savedVargaCharts(); } catch { unavailable = true; }
+    return `
+      ${appHeader(t('သိမ်းထားသော ဝဂ္ဂဇာတာများ', 'Saved Varga Charts'), true)}
+      <main class="vg-page">
+        <section class="vg-sheet">
+          <div class="vg-sheet-head">
+            <h3>${t('သိမ်းထားသောဇာတာများ', 'Saved charts')}</h3>
+            <button type="button" id="varga-edit-input" class="vg-link-btn">${t('ဇာတာတွက်ရန်', 'Chart entry')}</button>
+          </div>
+          ${vState.error || unavailable ? `<p class="form-error">${escHtml(vState.error || t('သိမ်းထားသောဇာတာများကို ဖတ်မရပါ။', 'Saved charts could not be read.'))}</p>` : ''}
+          ${rows.map(({ profile }, index) => `
+            <article class="saved-row">
+              <button type="button" data-varga-saved="${index}" ${vState.busy ? 'disabled' : ''}>
+                <strong>${escHtml(profile.name || t('ဇာတာရှင်', 'Native'))}</strong>
+                <span>${escHtml(`${pad(profile.day)}/${pad(profile.month)}/${profile.year} · ${pad(profile.hour)}:${pad(profile.min)} · ${profile.cityName}`)}</span>
+              </button>
+              <button type="button" class="delete-button" data-varga-delete="${index}" aria-label="${t('ဇာတာဖျက်ရန်', 'Delete chart')}" ${vState.busy ? 'disabled' : ''}>×</button>
+            </article>
+          `).join('')}
+          ${!rows.length && !unavailable ? `<p>${t('သိမ်းထားသော ဝဂ္ဂဇာတာ မရှိသေးပါ။', 'No saved Varga charts yet.')}</p>` : ''}
+        </section>
+      </main>
+    `;
+  }
 
   if (vState.cityPickerOpen) {
     const rows = searchCities(vState.cities, vState.cityQuery);
@@ -1497,6 +1484,7 @@ export function renderVargasScreen(appHeader, english) {
         </header>
 
         <form id="varga-form" class="vg-sheet vg-form">
+          <button type="button" id="varga-open-saved" class="vg-link-btn">${t('သိမ်းထားသော ဇာတာများ', 'Saved charts')}</button>
           <label class="vg-field"><span>${t('ဇာတာရှင်အမည်', 'Name')}</span><input name="name" class="vg-input" value="${escHtml(vState.name)}" placeholder="${t('အမည်ထည့်ပါ', 'Enter name')}"></label>
           <div class="vg-grid-3">
             <label class="vg-field"><span>${t('ရက်', 'Day')}</span><input name="day" type="number" min="1" max="31" class="vg-input" value="${escHtml(vState.day)}" required></label>
@@ -1618,7 +1606,6 @@ export function renderVargasScreen(appHeader, english) {
     else if (activeDef.id === 'D60') readingBody = renderD60AutoReadings(r, english);
     else readingBody = renderGeneralVargaReadings(r, activeDef, english);
     bodyHtml = `
-      ${renderReadingToneBar(english)}
       ${activeDef.id === 'D1' ? '' : renderReadingsIntroBox(activeDef)}
       ${readingBody}
     `;
@@ -1689,8 +1676,13 @@ export function renderVargasScreen(appHeader, english) {
           <strong>${escHtml(vState.name || t('ဇာတာရှင်', 'Native'))}</strong>
           <small>${escHtml(`${pad(vState.day)}/${pad(vState.month)}/${vState.year} · ${pad(vState.hour)}:${pad(vState.min)} · ${vState.cityName}`)}</small>
         </div>
-        <button type="button" id="varga-edit-input" class="vg-link-btn">${t('ပြင်တွက်မည်', 'Edit')}</button>
+        <div class="vg-chart-actions">
+          <button type="button" id="varga-save" class="vg-link-btn">${t('ဇာတာသိမ်းမည်', 'Save chart')}</button>
+          <button type="button" id="varga-open-saved" class="vg-link-btn">${t('သိမ်းထားသော ဇာတာများ', 'Saved charts')}</button>
+          <button type="button" id="varga-edit-input" class="vg-link-btn">${t('ပြင်တွက်မည်', 'Edit')}</button>
+        </div>
       </div>
+      ${vState.saveNotice ? `<p role="status">${escHtml(vState.saveNotice)}</p>` : ''}
 
       <nav class="vg-tabs">
         ${[
@@ -1714,12 +1706,45 @@ export function renderVargasScreen(appHeader, english) {
         </div>
       ` : ''}
 
-      ${bodyHtml}
+      ${normalizeHouseNames(bodyHtml)}
     </main>
   `;
 }
 
-export function bindVargasScreen(rerender) {
+function readVargaForm(form) {
+  const fields = new FormData(form);
+  const [hour = '0', min = '0', sec = '0'] = String(fields.get('time') || '00:00:00').split(':');
+  return {
+    name: String(fields.get('name') || '').trim(),
+    day: String(fields.get('day') || ''),
+    month: String(fields.get('month') || ''),
+    year: String(fields.get('year') || ''),
+    hour, min, sec,
+    lat: String(fields.get('lat') || '16.8409'),
+    lon: String(fields.get('lon') || '96.1735'),
+    tz: String(fields.get('tz') || '6.5'),
+    cityName: vState.cityName,
+    ayanamsaIndex: Number(fields.get('ayanamsaIndex') ?? 1),
+  };
+}
+
+export function bindVargasScreen(rerender, english = false) {
+  const t = (mm, en) => english ? en : mm;
+  const runCalculation = async profile => {
+    if (vState.busy) return;
+    Object.assign(vState, birthDetails(profile), { busy: true, error: '', saveNotice: '' });
+    rerender();
+    try {
+      vState.result = await calculate({ ...birthDetails(profile), name: profile.name || 'ဇာတာရှင်', isHorary: false });
+      vState.screen = 'result';
+    } catch (error) {
+      vState.error = error?.message || t('တွက်ချက်မှု မအောင်မြင်ပါ။ အချက်အလက်များ ပြန်စစ်ပါ။', 'Calculation failed. Check the birth details.');
+    } finally {
+      vState.busy = false;
+      rerender();
+    }
+  };
+
   if (vState.cityPickerOpen) {
     if (vState.cities.length <= FAVORITE_CITIES.length) {
       loadCityCatalog().then(list => {
@@ -1759,66 +1784,71 @@ export function bindVargasScreen(rerender) {
 
   document.querySelector('#varga-open-city')?.addEventListener('click', () => {
     const form = document.querySelector('#varga-form');
-    if (form) {
-      const fd = Object.fromEntries(new FormData(form).entries());
-      vState.name = String(fd.name || '');
-      vState.day = String(fd.day || vState.day);
-      vState.month = String(fd.month || vState.month);
-      vState.year = String(fd.year || vState.year);
-      const [h = '0', m = '0', s = '0'] = String(fd.time || '00:00:00').split(':');
-      vState.hour = h; vState.min = m; vState.sec = s;
-      vState.ayanamsaIndex = Number(fd.ayanamsaIndex ?? vState.ayanamsaIndex);
-    }
+    if (form) Object.assign(vState, readVargaForm(form));
     vState.cityPickerOpen = true;
     rerender();
   });
 
-  document.querySelector('#varga-form')?.addEventListener('submit', async e => {
-    e.preventDefault();
-    if (vState.busy) return;
-    const fd = Object.fromEntries(new FormData(e.currentTarget).entries());
-    const [h = '0', m = '0', s = '0'] = String(fd.time || '00:00:00').split(':');
-    vState.name = String(fd.name || '').trim();
-    vState.day = String(fd.day || '');
-    vState.month = String(fd.month || '');
-    vState.year = String(fd.year || '');
-    vState.hour = h; vState.min = m; vState.sec = s;
-    vState.lat = String(fd.lat || '16.8409');
-    vState.lon = String(fd.lon || '96.1735');
-    vState.tz = String(fd.tz || '6.5');
-    vState.ayanamsaIndex = Number(fd.ayanamsaIndex ?? 1);
-    vState.busy = true;
-    vState.error = '';
-    rerender();
-    try {
-      vState.result = await calculate({
-        name: vState.name || 'ဇာတာရှင်',
-        day: vState.day,
-        month: vState.month,
-        year: vState.year,
-        hour: vState.hour,
-        min: vState.min,
-        sec: vState.sec,
-        lat: vState.lat,
-        lon: vState.lon,
-        tz: vState.tz,
-        cityName: vState.cityName,
-        ayanamsaIndex: vState.ayanamsaIndex,
-        isHorary: false,
-        isTSPHorary: false
-      });
-      vState.screen = 'result';
-    } catch (err) {
-      vState.error = err?.message || 'တွက်ချက်မှု မအောင်မြင်ပါ။ အချက်အလက်များ ပြန်စစ်ပါ။';
-    } finally {
-      vState.busy = false;
-      rerender();
-    }
+  document.querySelector('#varga-form')?.addEventListener('submit', event => {
+    event.preventDefault();
+    void runCalculation(readVargaForm(event.currentTarget));
   });
 
   document.querySelector('#varga-edit-input')?.addEventListener('click', () => {
     vState.screen = 'input';
+    vState.error = '';
     rerender();
+  });
+
+  document.querySelector('#varga-open-saved')?.addEventListener('click', () => {
+    const form = document.querySelector('#varga-form');
+    if (form) Object.assign(vState, readVargaForm(form));
+    vState.error = '';
+    vState.screen = 'saved';
+    rerender();
+  });
+
+  document.querySelector('#varga-save')?.addEventListener('click', () => {
+    const profile = birthDetails({ ...vState.result.profile, name: vState.name });
+    const entry = { profile, varga: vState.varga, style: vState.style };
+    try {
+      const charts = savedVargaCharts().filter(item => JSON.stringify(item.profile) !== JSON.stringify(profile));
+      localStorage.setItem(savedVargaKey, JSON.stringify([entry, ...charts]));
+      vState.saveNotice = t('ဇာတာကို ဒီစက်မှာ သိမ်းပြီးပါပြီ။', 'Chart saved on this device.');
+    } catch {
+      vState.saveNotice = t('ဇာတာသိမ်းလို့ မရပါ။ ပြန်စမ်းပါ။', 'Could not save the chart. Try again.');
+    }
+    rerender();
+  });
+
+  document.querySelectorAll('[data-varga-saved]').forEach(button => {
+    button.addEventListener('click', () => {
+      try {
+        const saved = savedVargaCharts()[Number(button.dataset.vargaSaved)];
+        if (!saved) return;
+        if (SAYA_DAGON_VARGAS.some(item => item.id === saved.varga)) vState.varga = saved.varga;
+        if (CHART_STYLES.includes(saved.style)) vState.style = saved.style;
+        vState.tab = 'chart';
+        void runCalculation(saved.profile);
+      } catch {
+        vState.error = t('သိမ်းထားသောဇာတာကို ဖွင့်မရပါ။', 'Could not open the saved chart.');
+        rerender();
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-varga-delete]').forEach(button => {
+    button.addEventListener('click', () => {
+      if (!window.confirm(t('ဒီဇာတာကို ဖျက်မလား။', 'Delete this saved chart?'))) return;
+      try {
+        const charts = savedVargaCharts().filter((_, index) => index !== Number(button.dataset.vargaDelete));
+        localStorage.setItem(savedVargaKey, JSON.stringify(charts));
+        vState.error = '';
+      } catch {
+        vState.error = t('ဇာတာဖျက်လို့ မရပါ။', 'Could not delete this chart.');
+      }
+      rerender();
+    });
   });
 
   document.querySelectorAll('[data-varga-tab]').forEach(btn => {
@@ -1831,13 +1861,6 @@ export function bindVargasScreen(rerender) {
   document.querySelectorAll('[data-varga-pick]').forEach(btn => {
     btn.addEventListener('click', () => {
       vState.varga = btn.dataset.vargaPick;
-      rerender();
-    });
-  });
-
-  document.querySelectorAll('[data-varga-tone]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      vState.readingTone = btn.dataset.vargaTone;
       rerender();
     });
   });

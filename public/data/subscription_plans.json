@@ -318,86 +318,6 @@
       ]
     },
     {
-      "id": "numerology",
-      "titleEn": "Numerology",
-      "titleMm": "ဂဏန်းဗေဒင်",
-      "plans": [
-        {
-          "level": "Premium",
-          "included": {
-            "en": [
-              "Numerology birth chart",
-              "Name chart",
-              "Ruling and birth-day number readings",
-              "Numerology birth-chart report",
-              "Three-plane report",
-              "Personality arrows",
-              "Nine-year cycle",
-              "Monthly and yearly readings",
-              "Pyramid pinnacle years"
-            ],
-            "mm": [
-              "ဂဏန်းဇာတာခွင်",
-              "အမည်ဇာတာခွင်",
-              "အုပ်စိုးကိန်းနှင့်မွေးရက်ကိန်းအဟော",
-              "ဂဏန်းဇာတာဟောစာတမ်း",
-              "အလွှာ ၃ လွှာဟောစာတမ်း",
-              "ကိုယ်ရည်ကိုယ်သွေးမြှားတံများ",
-              "၉ နှစ်တာပြောင်းလဲမှုစက်ဝန်း",
-              "လအလိုက်/နှစ်အလိုက်ဟောစာတမ်းများ",
-              "ပိရမစ်အထွတ်အထိပ်နှစ်များ"
-            ]
-          },
-          "locked": {
-            "en": [],
-            "mm": []
-          },
-          "oldPrices": [
-            5000,
-            40000,
-            80000
-          ],
-          "prices": [
-            3000,
-            20000,
-            50000
-          ]
-        }
-      ]
-    },
-    {
-      "id": "muhurat",
-      "titleEn": "Muhurat",
-      "titleMm": "မုဟုတ္တ",
-      "plans": [
-        {
-          "level": "Premium",
-          "included": {
-            "en": [
-              "Daily Panchang and planetary time tables",
-              "Auspicious dates and times by ceremony",
-              "Date and city selection"
-            ],
-            "mm": [
-              "နေ့စဉ် ပဉ္စင်္ဂနှင့် ဂြိုဟ်အချိန်ဇယားများ",
-              "အခမ်းအနားအလိုက် နေ့ရက်နှင့် အချိန်ရွေးချယ်ခြင်း",
-              "နေ့စွဲနှင့် မြို့ရွေးချယ်ခြင်း"
-            ]
-          },
-          "locked": {
-            "en": [],
-            "mm": []
-          },
-          "oldPrices": [],
-          "prices": [
-            3000,
-            20000,
-            50000
-          ]
-        }
-      ]
-    },
-    {
       "id": "tarot",
       "titleEn": "Tarot",
       "titleMm": "တားရော့",
@@ -414,6 +334,38 @@
               "တစ်ကတ်၊ သုံးကတ်နှင့် ဆယ့်နှစ်ကတ် အဟောများ",
               "သိလိုရာမေးခွန်းအတွက် တစ်ကတ်အဟော",
               "တားရော့ယတြာနှင့် အဆောင်ကတ်အဟော"
+            ]
+          },
+          "locked": {
+            "en": [],
+            "mm": []
+          },
+          "oldPrices": [],
+          "prices": [
+            10000,
+            60000,
+            150000
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vargas",
+      "titleEn": "Varga Charts",
+      "titleMm": "ဝဂ္ဂစက်များ",
+      "plans": [
+        {
+          "level": "Premium",
+          "included": {
+            "en": [
+              "20 Varga charts from D1 to D60",
+              "Varga readings and Vimshopaka strength",
+              "Save and reopen charts on this device"
+            ],
+            "mm": [
+              "D1 မှ D60 အထိ ဝဂ္ဂစက် ၂၀ မျိုး",
+              "ဝဂ္ဂစက်အဟောနှင့် ဗင်သောပကအား",
+              "ဇာတာသိမ်းပြီး ပြန်ဖွင့်နိုင်ခြင်း"
             ]
           },
           "locked": {

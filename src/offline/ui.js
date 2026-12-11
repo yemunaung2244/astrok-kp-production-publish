@@ -10,6 +10,7 @@ const names = {
   numerology: ['ဂဏန်းဗေဒင်', 'Numerology'],
   muhurat: ['မုဟုတ္တ', 'Muhurat'],
   tarot: ['တားရော့', 'Tarot'],
+  vargas: ['ဝဂ္ဂစက်များ', 'Varga Charts'],
   vault: ['ဘဏ်တိုက်', 'Bank Vault'],
 };
 const terms = {
@@ -38,7 +39,8 @@ export function renderPurchasedPlans(english, wallet, now = Date.now()) {
   const date = new Intl.DateTimeFormat(english ? 'en-GB' : 'my-MM-u-nu-mymr', {
     dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Yangon',
   });
-  const plans = wallet.purchasedPlans ?? wallet.planEntitlements ?? [];
+  const plans = (wallet.purchasedPlans ?? wallet.planEntitlements ?? [])
+    .filter(item => item.system !== 'numerology' && item.system !== 'muhurat');
   if (!plans.length) return `<p class="key-plans-empty">${t('ဖွင့်ထားတဲ့ Plan မရှိသေးပါ။', 'No plans activated yet.')}</p>`;
   return `<ul class="key-plan-list">${plans.map(({ system, plan, term, lifetime, expiresAt }) => {
     const name = choose(english, names[system] ?? ['', '']);

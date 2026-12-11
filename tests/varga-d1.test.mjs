@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { renderD1Readings } from '../src/systems/vargas.js';
+import { renderD1Readings, toAstrologerVoice } from '../src/systems/vargas.js';
 
 const planets = ['တနင်္ဂနွေ', 'တနင်္လာ', 'အင်္ဂါ', 'ဗုဒ္ဓဟူး', 'ကြာသပတေး', 'သောကြာ', 'စနေ', 'ရာဟု', 'ကိတ်'];
 const chart = (ascendant, longitudes) => ({
@@ -22,8 +22,8 @@ test('D1 distinguishes planet readings even when the planets share a house', () 
 test('D1 derives sign, house and dignity from the chart and avoids repeated sentences', () => {
   const longitudes = [5, 62, 275, 157, 100, 55, 196, 90, 270];
   const html = renderD1Readings(chart(30, longitudes), false);
-  assert.match(html, /မေထုန်ရာသီ · ဒုတိယတန့်ဘာဝ/);
-  assert.match(html, /မိဿ · ဒွါဒသမတန့်ဘာဝ · ဥစ်အိမ်/);
+  assert.match(html, /မေထုန်ရာသီ · ၂ တန့်ဘာဝ/);
+  assert.match(html, /မိဿ · ၁၂ တန့်ဘာဝ · ဥစ်အိမ်/);
   for (let ascendant = 0; ascendant < 360; ascendant += 30) {
     const rendered = renderD1Readings(chart(ascendant, longitudes), false);
     const sentences = Array.from(rendered.matchAll(/<p>([^<]+)<\/p>/g), match => match[1])
@@ -33,4 +33,10 @@ test('D1 derives sign, house and dignity from the chart and avoids repeated sent
     assert.ok(sentences.length >= 12);
     assert.equal(new Set(sentences).size, sentences.length);
   }
+});
+
+test('Varga narration replaces house ordinals with Burmese numbers', () => {
+  const reading = toAstrologerVoice('နဝမဘာဝနဲ့ ဧကာဒသမ တန့်ဘာဝ အားကောင်းသည်။');
+  assert.match(reading, /၉ တန့်ဘာဝနဲ့ ၁၁ တန့်ဘာဝ/);
+  assert.doesNotMatch(reading, /နဝမ|ဧကာဒသမ/);
 });

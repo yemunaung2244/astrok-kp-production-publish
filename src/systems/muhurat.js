@@ -1,13 +1,11 @@
 import { calculate, normalize, SIGN_MM } from '../kp-core.js';
 import { FAVORITE_CITIES, loadCityCatalog, searchCities, displayCity } from '../city-catalog.js';
 import { escHtml, toMyDigits } from './script-loader.js';
-import { renderSystemPlansOnly, bindMultiSystemPlans, hasSystemPremiumAccess } from './plans-wallet.js';
 
 const today = new Date();
 const pad = n => String(n).padStart(2, '0');
 
 const muhuratState = {
-  mode: 'plans', // 'plans' | 'panchang' (matches iOS MuhuratPlansView entry)
   date: `${today.getFullYear()}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`,
   time: `${pad(today.getHours())}:${pad(today.getMinutes())}`,
   city: FAVORITE_CITIES[0],
@@ -300,26 +298,10 @@ function iosTableCard(titleText, rows, palette = 'purple', threeCol = false) {
   `;
 }
 
-export function renderMuhuratScreen(appHeader, english, wallet) {
-  const t = (mm, en) => (english ? en : mm);
-  const hasAccess = hasSystemPremiumAccess(wallet, 'muhurat');
-  if (!hasAccess) muhuratState.mode = 'plans';
+export function renderMuhuratScreen(appHeader, english) {
+  const t = (mm, en) => english ? en : mm;
   const d = muhuratState.data;
   const tab = muhuratState.tab;
-
-  if (muhuratState.mode === 'plans') {
-    return `
-      ${appHeader(t('မုဟုတ္တ ပညာရှင်အဆင့်', 'Muhurat ပညာရှင်အဆင့်'), true)}
-      <main class="ak-sys-main">
-        ${hasAccess ? `
-          <button type="button" id="muh-open-panchang" class="ios-muh-gold-btn" style="width:100%;margin-bottom:14px">
-            📅 ${t('မုဟုတ္တ အသုံးပြုရန်', 'Open Muhurat')}
-          </button>
-        ` : ''}
-        ${renderSystemPlansOnly('muhurat', english, wallet)}
-      </main>
-    `;
-  }
 
   let resultHtml = '';
   if (d) {
@@ -436,7 +418,6 @@ export function renderMuhuratScreen(appHeader, english, wallet) {
           </button>
           <button type="button" id="muh-today-btn" class="ios-muh-sec-btn">${t('ယနေ့', 'Today')}</button>
           <button type="button" id="muh-help-btn" class="ios-muh-sec-btn">${t('အသုံးပြုနည်း', 'Help')}</button>
-          <button type="button" id="muh-open-plans" class="ios-muh-sec-btn">Plans</button>
         </div>
         ${muhuratState.error ? `<p class="form-error">${escHtml(muhuratState.error)}</p>` : ''}
       </form>
@@ -486,16 +467,7 @@ export function renderMuhuratScreen(appHeader, english, wallet) {
   `;
 }
 
-export function bindMuhuratScreen(rerender, onRefreshWallet) {
-  if (muhuratState.mode === 'plans') {
-    bindMultiSystemPlans(rerender, onRefreshWallet);
-    document.querySelector('#muh-open-panchang')?.addEventListener('click', () => {
-      muhuratState.mode = 'panchang';
-      rerender();
-    });
-    return;
-  }
-
+export function bindMuhuratScreen(rerender) {
   const runCalc = async () => {
     muhuratState.loading = true;
     muhuratState.error = '';
@@ -515,10 +487,6 @@ export function bindMuhuratScreen(rerender, onRefreshWallet) {
     void runCalc();
   }
 
-  document.querySelector('#muh-open-plans')?.addEventListener('click', () => {
-    muhuratState.mode = 'plans';
-    rerender();
-  });
   document.querySelector('#muh-show-appt-btn')?.addEventListener('click', () => {
     muhuratState.showsAppointment = true;
     rerender();
