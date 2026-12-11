@@ -4,6 +4,7 @@ import { escHtml, toMyDigits } from './script-loader.js';
 import { getSavedProfileName, getSavedProfilePhoto } from './profile.js';
 import { getUnreadNotificationCount } from './notifications.js';
 import { isPlayStoreBuild } from './play-mode.js';
+import { isNadiEbookOfferOpen, nadiEbookOffer } from '../nadi-ebook-offer.js';
 
 export const HOME_SYSTEMS = [
   { id: 'entry', img: 'KPGoldCardV2.jpg', titleMm: 'KP စနစ်', titleEn: 'KP System', bottomPad: 6 },
@@ -62,7 +63,33 @@ export function renderIOSFloatingTabBar(screen, english) {
 }
 
 const CHANNEL_URL = `https://${'t.me'}/${'sayahtunlinnAstroK718'}`;
-let channelInviteOpen = !isPlayStoreBuild && typeof sessionStorage !== 'undefined' ? !sessionStorage.getItem('astrok.web.channelInviteShown') : false;
+const channelInviteKey = 'astrok.web.channelInviteShownAfterNadi';
+const ebookInviteKey = 'astrok.web.nadiEbook2026Shown';
+const dismissedInvites = new Set();
+const activeInviteKey = () => isNadiEbookOfferOpen() ? ebookInviteKey : channelInviteKey;
+let inviteTimer;
+let checkInviteOnResume;
+
+function shouldShowInvite(key) {
+  if (isPlayStoreBuild || dismissedInvites.has(key)) return false;
+  try { return !sessionStorage.getItem(key); } catch { return true; }
+}
+
+function ebookInvite(base, t) {
+  const price = nadiEbookOffer.price.toLocaleString('en-US');
+  return `<div class="ios-modal-backdrop nadi-offer-backdrop" id="ios-channel-invite-backdrop">
+    <section class="nadi-offer-dialog" role="dialog" aria-modal="true" aria-labelledby="nadi-offer-title">
+      <img class="nadi-offer-cover" src="${escHtml(base)}ios-assets/nadi-ebook-offer.jpg" alt="${t('နဒီနက္ခတ်ဗေဒင် စာအုပ်မျက်နှာဖုံး', 'Nadi Astrology book cover')}" width="1280" height="915">
+      <div class="nadi-offer-body">
+        <h2 id="nadi-offer-title">${t('အဆင့်မြင့်နဒီနက္ခတ်ဗေဒင်', 'Advanced Nadi Astrology')}</h2>
+        <p>${t('ဆရာထွန်းလင်းရဲ့ ဒုတိယမြောက်အဆင့်မြင့်နဒီနက္ခတ်ဗေဒင်စာအုပ် Ebook File နဲ့ရနိုင်ပါမယ်ခင်ဗျာ။', 'Saya Htun Linn’s second Advanced Nadi Astrology book is available as an Ebook.')}</p>
+        <strong class="nadi-offer-price">${t(`${toMyDigits(price)} ကျပ်`, `MMK ${price}`)}</strong>
+        <a class="channel-invite-link" href="https://t.me/AstroKpro_bot?start=${nadiEbookOffer.id}" target="_blank" rel="noopener noreferrer" id="ios-channel-join-btn">${t('ဝယ်ယူရန်', 'Buy Ebook')}</a>
+        <button class="channel-invite-later" type="button" id="ios-channel-later-btn">${t('မဝယ်သေးဘူး', 'Not now')}</button>
+      </div>
+    </section>
+  </div>`;
+}
 
 export function renderHomeScreen({ english, user, wallet, base }) {
   const t = (mm, en) => (english ? en : mm);
@@ -72,6 +99,7 @@ export function renderHomeScreen({ english, user, wallet, base }) {
   const photo = getSavedProfilePhoto();
   const initial = displayName.slice(0, 1).toUpperCase();
   const unread = getUnreadNotificationCount();
+  const inviteKey = activeInviteKey();
 
   return `
     <div class="ios-home-bg">
@@ -142,7 +170,7 @@ ${offlineEdition ? '' : `        <section class="ios-profile-hero" data-entry-ta
       <form method="dialog"><button type="submit">OK</button></form>
     </dialog>
 
-    ${channelInviteOpen ? `
+    ${!shouldShowInvite(inviteKey) ? '' : inviteKey === ebookInviteKey ? ebookInvite(base, t) : `
       <div class="ios-modal-backdrop" id="ios-channel-invite-backdrop" style="background:rgba(8,10,28,0.76)">
         <section role="dialog" aria-modal="true" style="width:min(420px,92vw);padding:30px 24px 24px;border-radius:26px;background:linear-gradient(135deg,#33427a,#0d1736);border:1px solid #d6b36b;box-shadow:0 18px 40px rgba(0,0,0,0.45);text-align:center;color:#fff">
           <div style="width:98px;height:98px;margin:0 auto 18px;border-radius:50%;background:rgba(59,76,135,0.5);border:1px solid #d6b36b;display:grid;place-items:center;position:relative">
@@ -160,7 +188,7 @@ ${offlineEdition ? '' : `        <section class="ios-profile-hero" data-entry-ta
           </button>
         </section>
       </div>
-    ` : ''}
+    `}
   `;
 }
 
@@ -173,9 +201,10 @@ export function bindHomeScreen(rerender) {
     });
   });
 
+  const inviteKey = activeInviteKey();
   const dismiss = () => {
-    channelInviteOpen = false;
-    try { sessionStorage.setItem('astrok.web.channelInviteShown', '1'); } catch {}
+    dismissedInvites.add(inviteKey);
+    try { sessionStorage.setItem(inviteKey, '1'); } catch {}
     rerender();
   };
   document.querySelector('#ios-channel-later-btn')?.addEventListener('click', dismiss);
@@ -183,4 +212,13 @@ export function bindHomeScreen(rerender) {
   document.querySelector('#ios-channel-invite-backdrop')?.addEventListener('click', e => {
     if (e.target.id === 'ios-channel-invite-backdrop') dismiss();
   });
+  clearTimeout(inviteTimer);
+  if (checkInviteOnResume) document.removeEventListener('visibilitychange', checkInviteOnResume);
+  if (!isPlayStoreBuild && inviteKey === ebookInviteKey) {
+    checkInviteOnResume = () => {
+      if (!isNadiEbookOfferOpen() && document.querySelector('.ios-home-scroll')) rerender();
+    };
+    document.addEventListener('visibilitychange', checkInviteOnResume);
+    inviteTimer = setTimeout(checkInviteOnResume, Math.min(nadiEbookOffer.endsAt - Date.now(), 2_147_483_647));
+  }
 }
