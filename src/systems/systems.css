@@ -41,7 +41,7 @@
   z-index: 2;
   max-width: 640px;
   margin: 0 auto;
-  padding: 18px 20px 104px;
+  padding: 12px 18px 104px;
   box-sizing: border-box;
 }
 
@@ -51,7 +51,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 22px;
+  margin-bottom: 12px;
 }
 .ios-lang-capsule {
   display: inline-flex;
@@ -67,11 +67,11 @@
   background: transparent;
   border-radius: 999px;
   padding: 0 10px;
-  height: 41px;
+  height: 37px;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--ak-secondary-ink);
   cursor: pointer;
 }
@@ -90,20 +90,20 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 45px;
+  height: 41px;
   padding: 0 11px;
   border-radius: 999px;
   background: #fff;
   border: 1px solid var(--ak-divider);
   color: var(--ak-primary);
-  font-size: 13px;
+  font-size: 12.5px;
   font-weight: 700;
   cursor: pointer;
 }
 .ios-bell-circle {
   position: relative;
-  width: 43px;
-  height: 45px;
+  width: 41px;
+  height: 41px;
   border-radius: 999px;
   background: #fff;
   border: 1px solid var(--ak-divider);
@@ -131,18 +131,18 @@
   box-sizing: border-box;
 }
 
-/* Home Profile Hero Card */
+/* Home Profile Hero Card (Compact) */
 .ios-profile-hero {
   display: flex;
   align-items: center;
-  gap: 18px;
-  padding: 18px 14px;
-  margin-bottom: 24px;
-  background: rgba(255, 255, 255, 0.56);
-  border: 1px solid rgba(255, 255, 255, 0.88);
-  border-radius: 28px;
+  gap: 13px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  border-radius: 22px;
   backdrop-filter: blur(14px);
-  box-shadow: 0 5px 14px rgba(112, 79, 33, 0.12);
+  box-shadow: 0 4px 12px rgba(112, 79, 33, 0.11);
   cursor: pointer;
 }
 .ios-avatar-wrap {
@@ -150,34 +150,35 @@
   flex-shrink: 0;
 }
 .ios-avatar-circle {
-  width: 84px;
-  height: 84px;
+  width: 60px;
+  height: 60px;
   border-radius: 50%;
-  border: 4px solid rgba(79, 51, 199, 0.58);
+  border: 3px solid rgba(79, 51, 199, 0.58);
   background: linear-gradient(135deg, var(--ak-primary-soft), #fff);
   color: var(--ak-primary);
-  font-size: 32px;
+  font-size: 24px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 8px rgba(79, 51, 199, 0.14);
+  box-shadow: 0 3px 8px rgba(79, 51, 199, 0.14);
 }
 .ios-avatar-circle.large {
   width: 112px;
   height: 112px;
+  border-width: 4px;
   font-size: 40px;
 }
 .ios-camera-badge {
   position: absolute;
   right: -2px;
   bottom: -2px;
-  width: 35px;
-  height: 35px;
+  width: 24px;
+  height: 24px;
   border-radius: 50%;
   background: var(--ak-primary);
   color: #fff;
-  border: 3px solid #fff;
+  border: 2px solid #fff;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -185,65 +186,140 @@
 .ios-camera-badge.large {
   width: 40px;
   height: 40px;
+  border-width: 3px;
 }
 .ios-hero-info {
   min-width: 0;
   flex: 1;
 }
+.ios-hero-title-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
 .ios-sparkle-mark {
-  display: block;
-  font-size: 19px;
+  display: inline-block;
+  font-size: 14px;
   color: var(--ak-primary);
-  margin-bottom: 2px;
+  flex-shrink: 0;
 }
 .ios-hero-info h2 {
   margin: 0;
-  font-size: 24px;
+  font-size: 19px;
   font-weight: 700;
+  line-height: 1.25;
   color: var(--ak-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.ios-hero-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
 .ios-hero-info p {
-  margin: 4px 0 8px;
-  font-size: 14px;
+  margin: 0;
+  font-size: 12.5px;
   color: var(--ak-secondary-ink);
 }
 .ios-hero-badges {
-  display: flex;
+  display: inline-flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 .ios-ver-pill {
   display: inline-block;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--ak-primary);
   background: var(--ak-primary-soft);
   border: 1px solid rgba(79, 51, 199, 0.16);
-  padding: 5px 12px;
+  padding: 2px 9px;
   border-radius: 999px;
 }
 .ios-vault-pill {
   display: inline-block;
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 600;
   color: var(--ak-primary);
-  background: rgba(255, 255, 255, 0.78);
-  border: 1px solid rgba(255, 255, 255, 0.9);
-  padding: 5px 10px;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  padding: 2px 8px;
   border-radius: 999px;
+}
+
+/* Today's Quick Strip */
+.ios-today-strip {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 13px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  border: 1px solid rgba(214, 153, 31, 0.34);
+  background: rgba(255, 251, 242, 0.78);
+  backdrop-filter: blur(12px);
+  box-shadow: 0 2px 8px rgba(112, 79, 33, 0.08);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+.ios-today-strip:hover {
+  background: rgba(255, 251, 242, 0.94);
+  transform: translateY(-1px);
+}
+.ios-today-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: linear-gradient(135deg, #FDE68A, #F59E0B);
+  color: #5E380A;
+  font-size: 14px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.ios-today-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.ios-today-copy strong {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #5E380A;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ios-today-copy small {
+  font-size: 11.5px;
+  color: var(--ak-secondary-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ios-today-chev {
+  font-size: 18px;
+  font-weight: 700;
+  color: #B45309;
+  flex-shrink: 0;
 }
 
 /* Home Section Heading & 2-Column Gold Artwork Cards */
 .ios-home-section + .ios-home-section {
-  margin-top: 24px;
+  margin-top: 20px;
 }
 .ios-section-heading {
-  margin: 0 2px 14px;
-  font-size: 21px;
-  font-weight: 600;
+  margin: 0 2px 10px;
+  font-size: 18.5px;
+  font-weight: 700;
   color: var(--ak-ink);
 }
 .ios-gold-grid {
@@ -266,6 +342,35 @@
 .ios-gold-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 18px rgba(214, 153, 31, 0.26);
+}
+.ios-card-badge {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  z-index: 2;
+  padding: 2.5px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  box-shadow: 0 2px 6px rgba(20, 26, 46, 0.14);
+}
+.ios-card-badge.free {
+  background: rgba(220, 252, 231, 0.95);
+  color: #166534;
+  border: 1px solid rgba(22, 163, 74, 0.3);
+}
+.ios-card-badge.unlocked {
+  background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+  color: #92400E;
+  border: 1px solid rgba(217, 119, 6, 0.38);
+}
+.ios-card-badge.pro {
+  background: rgba(79, 51, 199, 0.92);
+  color: #FFFFFF;
+  border: 1px solid rgba(255, 255, 255, 0.55);
 }
 #ios-upcoming-system-dialog {
   width: min(360px, calc(100% - 32px));

@@ -5,6 +5,7 @@ import { getSavedProfileName, getSavedProfilePhoto } from './profile.js';
 import { getUnreadNotificationCount } from './notifications.js';
 import { isPlayStoreBuild } from './play-mode.js';
 import { isNadiEbookOfferOpen, nadiEbookOffer } from '../nadi-ebook-offer.js';
+import { hasSystemPremiumAccess } from './plans-wallet.js';
 
 export const FREE_HOME_SYSTEMS = [
   { id: 'numerology', img: 'NumerologyGoldCardV2.jpg', titleMm: 'ဂဏန်းဗေဒင်', titleEn: 'Numerology', bottomPad: 6 },
@@ -14,11 +15,11 @@ export const FREE_HOME_SYSTEMS = [
 ];
 
 export const ADVANCED_HOME_SYSTEMS = [
-  { id: 'entry', img: 'KPGoldCardV2.jpg', titleMm: 'KP စနစ်', titleEn: 'KP System', bottomPad: 6 },
-  { id: 'trisakka', img: 'TrisakkaGoldCard.jpg', titleMm: 'တြိစက္ကဇာတာ', titleEn: 'Trisakka Chart', bottomPad: 12 },
-  { id: 'msann', img: 'MSannGoldCard.jpg', titleMm: 'M-Sann', titleEn: 'M-Sann', bottomPad: 12 },
-  { id: 'tarot', img: 'TarotGoldCard.jpg', titleMm: 'တားရော့', titleEn: 'Tarot', bottomPad: 12 },
-  { id: 'vargas', img: 'SannAlinkarGoldCard.jpg', bottomPad: 12, titleMm: 'ဝဂ္ဂစက်များ', titleEn: 'Varga Charts' }
+  { id: 'entry', planKey: 'kp', img: 'KPGoldCardV2.jpg', titleMm: 'KP စနစ်', titleEn: 'KP System', bottomPad: 6 },
+  { id: 'trisakka', planKey: 'trisakka', img: 'TrisakkaGoldCard.jpg', titleMm: 'တြိစက္ကဇာတာ', titleEn: 'Trisakka Chart', bottomPad: 12 },
+  { id: 'msann', planKey: 'myanmar', img: 'MSannGoldCard.jpg', titleMm: 'M-Sann', titleEn: 'M-Sann', bottomPad: 12 },
+  { id: 'tarot', planKey: 'tarot', img: 'TarotGoldCard.jpg', titleMm: 'တားရော့', titleEn: 'Tarot', bottomPad: 12 },
+  { id: 'vargas', planKey: 'vargas', img: 'SannAlinkarGoldCard.jpg', bottomPad: 12, titleMm: 'ဝဂ္ဂစက်များ', titleEn: 'Varga Charts' }
 ];
 
 export const COURSE_HOME_SYSTEMS = [
@@ -30,6 +31,44 @@ export const HOME_SYSTEMS = [
   ...ADVANCED_HOME_SYSTEMS,
   ...COURSE_HOME_SYSTEMS
 ];
+
+function isSystemUnlocked(wallet, planKey) {
+  if (!wallet || !planKey) return false;
+  if (hasSystemPremiumAccess(wallet, planKey)) return true;
+  if (planKey === 'kp') {
+    const now = Date.now();
+    const entitlements = wallet.planEntitlements || [];
+    return Boolean(
+      wallet.kpSubscriptionLifetime ||
+      (wallet.kpSubscriptionActive && wallet.kpSubscriptionExpiresAt && Date.parse(wallet.kpSubscriptionExpiresAt) > now) ||
+      entitlements.some(e => e.system === 'kp' && (e.plan === 'standard' || e.plan === 'premium') && (e.lifetime === true || (e.expiresAt && Date.parse(e.expiresAt) > now)))
+    );
+  }
+  return false;
+}
+
+function formatTodayBadgeDate(english) {
+  const now = new Date();
+  if (english) {
+    return new Intl.DateTimeFormat('en-US', {
+      weekday: 'short',
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'Asia/Yangon'
+    }).format(now);
+  }
+  const mmMonths = ['ဇန်နဝါရီ', 'ဖေဖော်ဝါရီ', 'မတ်', 'ဧပြီ', 'မေ', 'ဇွန်', 'ဇူလိုင်', 'ဩဂုတ်', 'စက်တင်ဘာ', 'အောက်တိုဘာ', 'နိုဝင်ဘာ', 'ဒီဇင်ဘာ'];
+  const parts = new Intl.DateTimeFormat('en-US', {
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    timeZone: 'Asia/Yangon'
+  }).formatToParts(now);
+  const d = parts.find(p => p.type === 'day')?.value || '';
+  const m = Number(parts.find(p => p.type === 'month')?.value || 1) - 1;
+  const y = parts.find(p => p.type === 'year')?.value || '';
+  return `${toMyDigits(d)} ${mmMonths[m] || ''} ${toMyDigits(y)}`;
+}
 
 function compactKyat(value, english) {
   const n = Number(value || 0);
@@ -148,35 +187,60 @@ ${offlineEdition ? `<button type="button" class="ios-kyat-capsule" data-entry-ta
           <div class="ios-avatar-wrap">
             <div class="ios-avatar-circle">${photo ? `<img src="${escHtml(photo)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : escHtml(initial)}</div>
             <span class="ios-camera-badge" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><path d="M9 3 7.17 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.17L15 3H9Zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm0-2.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg>
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M9 3 7.17 5H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.17L15 3H9Zm3 15a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm0-2.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z"/></svg>
             </span>
           </div>
           <div class="ios-hero-info">
-            <span class="ios-sparkle-mark">✦</span>
-            <h2>${escHtml(displayName)}</h2>
-            <p>${t('KP နက္ခတ်ဗေဒင်', 'KP Astrology')}</p>
-            <div class="ios-hero-badges">
-              <span class="ios-ver-pill">Version 5.0</span>
-              ${hasVault ? `<span class="ios-vault-pill">${t('ဘဏ်တိုက်', 'Bank Vault')}</span>` : ''}
+            <div class="ios-hero-title-row">
+              <span class="ios-sparkle-mark">✦</span>
+              <h2>${escHtml(displayName)}</h2>
+            </div>
+            <div class="ios-hero-meta-row">
+              <p>${t('KP နက္ခတ်ဗေဒင်', 'KP Astrology')}</p>
+              <div class="ios-hero-badges">
+                <span class="ios-ver-pill">v5.0</span>
+                ${hasVault ? `<span class="ios-vault-pill">${t('ဘဏ်တိုက်', 'Bank Vault')}</span>` : ''}
+              </div>
             </div>
           </div>
         </section>
 
+        <button type="button" class="ios-today-strip" data-open-system="muhurat">
+          <span class="ios-today-icon" aria-hidden="true">☀</span>
+          <span class="ios-today-copy">
+            <strong>${escHtml(formatTodayBadgeDate(english))}</strong>
+            <small>${t('ယနေ့ မုဟုတ္တနှင့် ရက်ကောင်း အမြန်ကြည့်ရန်', "Quick view today's Muhurat & Panchang")}</small>
+          </span>
+          <span class="ios-today-chev" aria-hidden="true">›</span>
+        </button>
+
         ${[
-          { heading: t('အခမဲ့သုံးနိုင်သော ဗေဒင်စနစ်များ', 'Free Astrology Systems'), systems: FREE_HOME_SYSTEMS, first: true },
-          { heading: t('အဆင့်မြင့်ဗေဒင်စနစ်များ', 'Advanced Astrology Systems'), systems: ADVANCED_HOME_SYSTEMS, first: false },
-          { heading: t('သင်တန်းများ', 'Courses'), systems: COURSE_HOME_SYSTEMS, first: false }
+          { heading: t('အခမဲ့သုံးနိုင်သော ဗေဒင်စနစ်များ', 'Free Astrology Systems'), systems: FREE_HOME_SYSTEMS, first: true, tier: 'free' },
+          { heading: t('အဆင့်မြင့်ဗေဒင်စနစ်များ', 'Advanced Astrology Systems'), systems: ADVANCED_HOME_SYSTEMS, first: false, tier: 'paid' },
+          { heading: t('သင်တန်းများ', 'Courses'), systems: COURSE_HOME_SYSTEMS, first: false, tier: 'course' }
         ].map(group => `
           <section class="ios-home-section">
             <${group.first ? 'h1' : 'h2'} class="ios-section-heading">${escHtml(group.heading)}</${group.first ? 'h1' : 'h2'}>
             <div class="ios-gold-grid">
-              ${group.systems.map(sys => `
+              ${group.systems.map(sys => {
+                let badgeHtml = '';
+                if (group.tier === 'free') {
+                  badgeHtml = `<span class="ios-card-badge free">${t('အခမဲ့', 'FREE')}</span>`;
+                } else if (group.tier === 'paid') {
+                  const unlocked = isSystemUnlocked(wallet, sys.planKey);
+                  badgeHtml = unlocked
+                    ? `<span class="ios-card-badge unlocked">✓ ${t('ဖွင့်ပြီး', 'UNLOCKED')}</span>`
+                    : `<span class="ios-card-badge pro">✦ PRO</span>`;
+                }
+                return `
                 <button type="button" class="ios-gold-card" ${sys.upcoming
                   ? `data-upcoming-system="${sys.id}" aria-haspopup="dialog"` : `data-open-system="${sys.id}"`}>
+                  ${badgeHtml}
                   <img src="${escHtml(base)}ios-assets/${escHtml(sys.img)}" alt="" loading="eager">
                   <span class="ios-gold-label" style="padding-bottom:${sys.bottomPad}px">${escHtml(english ? sys.titleEn : sys.titleMm)}</span>
                 </button>
-              `).join('')}
+              `;
+              }).join('')}
             </div>
           </section>
         `).join('')}
