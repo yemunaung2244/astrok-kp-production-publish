@@ -4,7 +4,7 @@ import { escHtml, toMyDigits } from './script-loader.js';
 import { getSavedProfileName, getSavedProfilePhoto } from './profile.js';
 import { getUnreadNotificationCount } from './notifications.js';
 import { isPlayStoreBuild } from './play-mode.js';
-import { isNadiEbookOfferOpen, nadiEbookOffer } from '../nadi-ebook-offer.js';
+import { nadiEbookOffer } from '../nadi-ebook-offer.js';
 import { hasSystemPremiumAccess } from './plans-wallet.js';
 import { renderFontSizeControls, bindFontSizeControls } from './font-size.js';
 
@@ -117,16 +117,45 @@ export function renderIOSFloatingTabBar(screen, english) {
 }
 
 const CHANNEL_URL = `https://${'t.me'}/${'sayahtunlinnAstroK718'}`;
-const channelInviteKey = 'astrok.web.channelInviteShownAfterNadi';
-const ebookInviteKey = 'astrok.web.nadiEbook2026Shown';
-const dismissedInvites = new Set();
-const activeInviteKey = () => isNadiEbookOfferOpen() ? ebookInviteKey : channelInviteKey;
-let inviteTimer;
-let checkInviteOnResume;
+const STARTUP_INVITE_NEXT_KEY = 'astrok.web.startupInviteNext.v1';
+const STARTUP_INVITE_SESSION_TYPE_KEY = 'astrok.web.startupInviteSessionType.v1';
+const STARTUP_INVITE_SESSION_DISMISSED_KEY = 'astrok.web.startupInviteDismissed.v1';
+let sessionInviteType = null;
+let sessionInviteDismissed = false;
 
-function shouldShowInvite(key) {
-  if (isPlayStoreBuild || dismissedInvites.has(key)) return false;
-  try { return !sessionStorage.getItem(key); } catch { return true; }
+function resolveSessionInviteType() {
+  if (isPlayStoreBuild) return null;
+  if (sessionInviteType) return sessionInviteType;
+  try {
+    const existing = sessionStorage.getItem(STARTUP_INVITE_SESSION_TYPE_KEY);
+    if (existing === 'ebook' || existing === 'channel') {
+      sessionInviteType = existing;
+      return sessionInviteType;
+    }
+  } catch {}
+
+  let current = 'ebook';
+  try {
+    const savedNext = localStorage.getItem(STARTUP_INVITE_NEXT_KEY);
+    if (savedNext === 'channel' || savedNext === 'ebook') current = savedNext;
+    localStorage.setItem(STARTUP_INVITE_NEXT_KEY, current === 'ebook' ? 'channel' : 'ebook');
+  } catch {}
+  try {
+    sessionStorage.setItem(STARTUP_INVITE_SESSION_TYPE_KEY, current);
+  } catch {}
+  sessionInviteType = current;
+  return sessionInviteType;
+}
+
+function shouldShowInvite() {
+  if (isPlayStoreBuild || sessionInviteDismissed) return false;
+  try {
+    if (sessionStorage.getItem(STARTUP_INVITE_SESSION_DISMISSED_KEY) === '1') {
+      sessionInviteDismissed = true;
+      return false;
+    }
+  } catch {}
+  return resolveSessionInviteType() !== null;
 }
 
 function ebookInvite(base, t) {
@@ -152,7 +181,8 @@ export function renderHomeScreen({ english, user, wallet, base }) {
   const photo = getSavedProfilePhoto();
   const initial = displayName.slice(0, 1).toUpperCase();
   const unread = getUnreadNotificationCount(wallet);
-  const inviteKey = activeInviteKey();
+  const showInvite = shouldShowInvite();
+  const inviteType = showInvite ? resolveSessionInviteType() : null;
 
   return `
     <div class="ios-home-bg">
@@ -262,7 +292,7 @@ export function renderHomeScreen({ english, user, wallet, base }) {
       </div>
     ` : ''}
 
-    ${!shouldShowInvite(inviteKey) ? '' : inviteKey === ebookInviteKey ? ebookInvite(base, t) : `
+    ${!showInvite ? '' : inviteType === 'ebook' ? ebookInvite(base, t) : `
       <div class="ios-modal-backdrop" id="ios-channel-invite-backdrop" style="background:rgba(8,10,28,0.76)">
         <section role="dialog" aria-modal="true" style="width:min(420px,92vw);padding:30px 24px 24px;border-radius:26px;background:linear-gradient(135deg,#33427a,#0d1736);border:1px solid #d6b36b;box-shadow:0 18px 40px rgba(0,0,0,0.45);text-align:center;color:#fff">
           <div style="width:98px;height:98px;margin:0 auto 18px;border-radius:50%;background:rgba(59,76,135,0.5);border:1px solid #d6b36b;display:grid;place-items:center;position:relative">
@@ -310,10 +340,9 @@ export function bindHomeScreen(rerender) {
     });
   });
 
-  const inviteKey = activeInviteKey();
   const dismiss = () => {
-    dismissedInvites.add(inviteKey);
-    try { sessionStorage.setItem(inviteKey, '1'); } catch {}
+    sessionInviteDismissed = true;
+    try { sessionStorage.setItem(STARTUP_INVITE_SESSION_DISMISSED_KEY, '1'); } catch {}
     rerender();
   };
   document.querySelector('#ios-channel-later-btn')?.addEventListener('click', dismiss);
@@ -321,13 +350,4 @@ export function bindHomeScreen(rerender) {
   document.querySelector('#ios-channel-invite-backdrop')?.addEventListener('click', e => {
     if (e.target.id === 'ios-channel-invite-backdrop') dismiss();
   });
-  clearTimeout(inviteTimer);
-  if (checkInviteOnResume) document.removeEventListener('visibilitychange', checkInviteOnResume);
-  if (!isPlayStoreBuild && inviteKey === ebookInviteKey) {
-    checkInviteOnResume = () => {
-      if (!isNadiEbookOfferOpen() && document.querySelector('.ios-home-scroll')) rerender();
-    };
-    document.addEventListener('visibilitychange', checkInviteOnResume);
-    inviteTimer = setTimeout(checkInviteOnResume, Math.min(nadiEbookOffer.endsAt - Date.now(), 2_147_483_647));
-  }
 }
