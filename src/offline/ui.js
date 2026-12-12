@@ -86,6 +86,10 @@ const activationErrors = {
     'Key စစ်တဲ့ server ကို ချိတ်မရသေးပါ။',
     'Could not connect to the activation server.',
   ],
+  BOT_CLAIM_REQUIRED: [
+    'VPN မလိုဘဲ Key ဖွင့်ရန် Device Code ကိုကူးပြီး Telegram Bot ထံ /claim PlanKey DeviceCode ပုံစံနဲ့ပို့ပါ။ Bot ပြန်ပေးတဲ့ Offline License ကို ဒီနေရာမှာထည့်ပါ။',
+    'To activate without a VPN, copy the Device Code and send /claim PlanKey DeviceCode to @AstroKpro_bot. Paste the Offline License the bot returns here.',
+  ],
   LEGACY_KEY: [
     'မဖွင့်ရသေးတဲ့ Key အဟောင်းကို Admin ဆီက ပြန်ထုတ်ပေးဖို့ တောင်းပါ။',
     'Ask the admin to reissue this unused legacy key.',
@@ -110,11 +114,15 @@ export function renderOfflineKeyResult(english, { license, error, cash }) {
     'You need a new, unused key to unlock your plan.');
   const offline = t('ဖွင့်ပြီးတဲ့ Plan ကို ဒီစက်မှာ VPN မလိုဘဲ offline သုံးနိုင်ပါတယ်။',
     'Once unlocked, your plan works offline on this device without a VPN.');
-  const connection = t('Key ပထမဆုံးဖွင့်ဖို့ အင်တာနက်လိုပါတယ်။ ချိတ်ဆက်မှုကို စစ်ပြီး ထပ်စမ်းပေးပါ။',
-    'First activation needs an internet connection. Check your connection and try again.');
+  const connection = error === 'BOT_CLAIM_REQUIRED'
+    ? choose(english, activationErrors.BOT_CLAIM_REQUIRED)
+    : t('အင်တာနက်ချိတ်ဆက်မှုကို စစ်ပြီး ထပ်စမ်းပေးပါ။',
+      'Check your internet connection and try again.');
   const plans = license ? (Array.isArray(license) ? license : [license]).map(item =>
     [choose(english, names[item.system] ?? ['Plan', 'Plan']), planDisplayName(item.plan)].join(' ')) : [];
-  const failure = choose(english, activationErrors[error] ?? [
+  const failure = choose(english, error === 'BOT_CLAIM_REQUIRED' ? [
+    'ဒီနေရာကနေ တိုက်ရိုက် Key စစ်မရပါ။', 'Direct key verification is unavailable here.',
+  ] : activationErrors[error] ?? [
     'Bot ပို့ထားတဲ့ Key ကို အပြည့်အစုံ ကူးထည့်ပြီး ထပ်စမ်းပါ။',
     'Paste the complete key from the bot and try again.',
   ]);
@@ -162,8 +170,14 @@ export function offlinePlanPanel(english, error, busy, wallet) {
     <section class="key-entry-card">
       <h2>${t('Key ဖြည့်ရန်', 'Enter Key')}</h2>
       <form id="kp-unlock-form" aria-busy="${busy}">
-        <label for="kp-key" class="key-label">${t('Plan Key သို့မဟုတ် ကျပ်ငွေ Key', 'Plan or Kyat Key')}</label>
-        <input id="kp-key" name="code" required maxlength="610" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="AKR1-… / AKC1-…">
+        <label for="kp-key" class="key-label">${t('Plan Key၊ Offline License သို့မဟုတ် ကျပ်ငွေ Key', 'Plan Key, Offline License, or Kyat Key')}</label>
+        <input id="kp-key" name="code" required maxlength="4500" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="AKR1-… / AKO1.… / AKC1-…">
+        <div class="key-device-claim">
+          <button class="key-device-button" id="copy-activation-device" type="button">${t('VPN မလိုဘဲ Key ဖွင့်ရန် Device Code ကူးမည်', 'Copy Device Code for VPN-free activation')}</button>
+          <p>${t('အပေါ်က Device Code နဲ့ Telegram Bot ရရှိထားသော Plan Key ကို /claim PlanKey DeviceCode ပုံစံနဲ့ပို့ပါ။ Bot ပြန်ပေးသော Offline License ကို Key နေရာမှာထည့်ပါ။', 'Send your Telegram Plan Key and Device Code to the bot as /claim PlanKey DeviceCode. Paste the Offline License the bot returns into the Key field.')}</p>
+          <input id="offline-device-code" aria-label="${t('Device Code', 'Device Code')}" readonly hidden>
+          <a class="key-bot-link" href="https://t.me/AstroKpro_bot" target="_blank" rel="noopener noreferrer">${t('AstroK Bot ဖွင့်ရန်', 'Open AstroK Bot')}</a>
+        </div>
         <button class="key-submit" type="submit" ${busy ? 'disabled' : ''}>
           <span class="key-spinner" aria-hidden="true" ${busy ? '' : 'hidden'}></span>
           <span data-key-label data-idle="${idle}" data-pending="${pending}">${busy ? pending : idle}</span>

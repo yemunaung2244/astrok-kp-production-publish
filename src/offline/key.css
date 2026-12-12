@@ -48,6 +48,11 @@
   .key-spinner { animation-duration: 1.6s; }
 }
 .key-error { color: #9d2938; margin: 0; font-size: .875rem; }
+.key-device-claim { display: grid; gap: 8px; padding: 12px; border: 1px solid #e3e5f2; border-radius: 12px; background: #f7f8fd; }
+.key-device-claim p { margin: 0; color: #59617d; font-size: .8125rem; line-height: 1.55; }
+.key-device-button { min-height: 42px; padding: 8px 10px; border: 1px solid #c9cce0; border-radius: 9px; background: #fff; color: #34407e; font: inherit; font-size: .875rem; font-weight: 700; cursor: pointer; }
+.key-bot-link { color: #4f3bb5; font-size: .875rem; font-weight: 700; text-decoration: none; }
+#offline-device-code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .key-plan-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .key-plan, .key-plans-empty { padding: 12px 15px; color: #454e6f; box-sizing: border-box; }
 .key-plan-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: #202d62; }
