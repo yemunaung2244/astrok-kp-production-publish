@@ -3146,3 +3146,152 @@
   line-height: 1.65;
 }
 
+/* Muhurat Matching Time Picker & Burmese Guide Styles */
+.ios-muh-autopick-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  border: 1.5px solid #D9A234;
+  background: linear-gradient(135deg, #FFF1C4 0%, #F1C96D 100%);
+  color: #3B2457;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.45;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(180, 120, 20, 0.18);
+  text-align: center;
+}
+.ios-muh-autopick-btn:active {
+  transform: scale(0.985);
+}
+.ios-muh-match-card {
+  background: #fff;
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid rgba(128, 82, 20, 0.24);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+.ios-muh-match-card header {
+  background: linear-gradient(135deg, #4D337A 0%, #6D46A6 100%);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  padding: 12px 14px;
+  line-height: 1.4;
+}
+.ios-muh-match-note {
+  margin: 0;
+  padding: 10px 14px 4px;
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--ak-secondary-ink);
+}
+.ios-muh-match-list {
+  display: flex;
+  flex-direction: column;
+  padding: 6px 12px 12px;
+  gap: 8px;
+}
+.ios-muh-match-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--ak-divider);
+  background: var(--ak-page);
+}
+.ios-muh-match-row.active {
+  background: #ECFDF5;
+  border-color: rgba(22, 163, 74, 0.42);
+}
+.ios-muh-match-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.ios-muh-match-info strong {
+  font-size: 13.5px;
+  color: var(--ak-ink);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.ios-muh-match-info small {
+  font-size: 12px;
+  color: var(--ak-secondary-ink);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.ios-muh-pick-btn {
+  flex-shrink: 0;
+  min-height: 36px;
+  padding: 6px 13px;
+  border-radius: 10px;
+  border: none;
+  background: var(--ak-primary);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ios-muh-pick-btn.active {
+  background: #16A34A;
+}
+.ios-muh-guide-cta {
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1.5px solid rgba(79, 51, 199, 0.25);
+  background: var(--ak-primary-soft);
+  color: var(--ak-primary);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  cursor: pointer;
+}
+.ios-muh-guide-scroll {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-top: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-right: 2px;
+}
+.ios-muh-guide-block {
+  background: #fff;
+  border: 1px solid var(--ak-divider);
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.ios-muh-guide-block h4 {
+  margin: 0 0 8px;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--ak-primary);
+  line-height: 1.4;
+}
+.ios-muh-guide-block p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: var(--ak-ink);
+}
+.ios-muh-guide-block ul,
+.ios-muh-guide-block ol {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--ak-ink);
+}
+
+

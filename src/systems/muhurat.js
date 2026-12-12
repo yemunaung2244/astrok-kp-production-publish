@@ -1,4 +1,4 @@
-import { calculate, normalize, SIGN_MM } from '../kp-core.js';
+import { calculate, normalize, SIGN_MM, ephemeris, prepareTransitReader, PLANETS } from '../kp-core.js';
 import { FAVORITE_CITIES, loadCityCatalog, searchCities, displayCity } from '../city-catalog.js';
 import { escHtml, toMyDigits } from './script-loader.js';
 
@@ -17,7 +17,11 @@ const muhuratState = {
   showsAppointment: false,
   loading: false,
   error: '',
-  data: null
+  data: null,
+  matchingSlots: [],
+  matchingLoading: false,
+  matchingKey: '',
+  matchingAnchorDate: ''
 };
 
 const IOS_TABS = [
@@ -273,6 +277,151 @@ async function computeMuhurat(dateStr, timeStr, city) {
   };
 }
 
+function isMatchTab(tabIdx) {
+  return tabIdx === 6 || tabIdx === 7 || (tabIdx >= 9 && tabIdx <= 20);
+}
+
+async function findMatchingSlots(tabIdx, startDateStr, city, maxResults = 5, maxDays = 90) {
+  const swe = await ephemeris();
+  const reader = await prepareTransitReader({ ayanamsaIndex: 0 });
+  const [y0, m0, d0] = startDateStr.split('-').map(Number);
+  const lat = Number(city.lat);
+  const lon = Number(city.lon);
+  const tz = Number(city.tz);
+  const sector = 360 / 27;
+  const results = [];
+
+  for (let off = 0; off <= maxDays && results.length < maxResults; off++) {
+    const dt = new Date(y0, m0 - 1, d0 + off);
+    const y = dt.getFullYear();
+    const m = dt.getMonth() + 1;
+    const d = dt.getDate();
+    const wd = dt.getDay();
+
+    if (tabIdx === 9 && ![1, 3, 4, 5].includes(wd)) continue;
+    if (tabIdx >= 11 && tabIdx <= 18 && !CEREMONY_DAYS[tabIdx - 11].includes(wd)) continue;
+
+    const ds = `${y}-${pad(m)}-${pad(d)}`;
+    const solar = calcSunTimes(ds, lat, lon, tz);
+    const dayStep8 = (solar.set - solar.rise) / 8;
+    const rahuStart = solar.rise + RAHU_SLOTS[wd] * dayStep8;
+    const rahuEnd = rahuStart + dayStep8;
+    const abhijitMid = wd === 3 ? null : Math.round(solar.rise + 7.5 * ((solar.set - solar.rise) / 15));
+
+    const rawCandidates = [
+      Math.round(solar.rise + 35),
+      480, 570, 660,
+      ...(abhijitMid ? [abhijitMid] : []),
+      810, 900, 990, 1080
+    ];
+    const seen = new Set();
+    const candidates = rawCandidates
+      .filter(min => min >= 360 && min <= 1140)
+      .filter(min => { const k = Math.round(min / 5); if (seen.has(k)) return false; seen.add(k); return true; })
+      .sort((a, b) => a - b);
+
+    let bestClean = null;
+    for (const candMin of candidates) {
+      if (candMin >= rahuStart - 5 && candMin <= rahuEnd + 5) continue;
+      let hh = Math.floor(candMin / 60);
+      let mm = Math.round(candMin % 60);
+      if (mm >= 60) { hh += 1; mm = 0; }
+      if (hh > 23) continue;
+
+      const utc = new Date(Date.UTC(y, m - 1, d, hh, mm, 0) - tz * 3600000);
+      const jd = swe.dateToJulianDay(utc);
+      const sunLon = reader(jd, PLANETS[0][1]);
+      const moonLon = reader(jd, PLANETS[1][1]);
+      const phase = normalize(moonLon - sunLon);
+      const tithiIndex = Math.floor(phase / 12);
+      const pakshaMm = phase < 180 ? 'လဆန်း' : 'လဆုတ်';
+      const tithiNum = (tithiIndex % 15) + 1;
+      const tithiName = tithiIndex === 14 ? 'လပြည့်' : tithiIndex === 29 ? 'လကွယ်' : TITHI_MM[tithiIndex % 15];
+      const halfTithi = Math.floor(phase / 6);
+      const nakIndex = Math.floor(moonLon / sector);
+      const nakNum = nakIndex + 1;
+      const pada = Math.floor((moonLon % sector) / (sector / 4)) + 1;
+      const isBhadra = halfTithi > 0 && halfTithi < 57 && halfTithi % 7 === 0;
+      const isPanchaka = moonLon >= 300;
+
+      let ok = false;
+      if (tabIdx === 6) ok = !isPanchaka;
+      else if (tabIdx === 7) ok = !isBhadra;
+      else if (tabIdx >= 9 && tabIdx <= 18) ok = checkCeremony(tabIdx, nakNum, pada, tithiNum, wd, halfTithi, isBhadra).ok;
+      else if (tabIdx === 19) ok = SIDDHI_STARS[wd].includes(nakNum);
+      else if (tabIdx === 20) ok = AMRIT_STARS[wd] === nakNum;
+
+      if (ok) {
+        bestClean = {
+          dateStr: ds,
+          timeStr: `${pad(hh)}:${pad(mm)}`,
+          varaMm: VARA_MM[wd],
+          nakName: NAKSHATRA_MM[nakIndex],
+          pada,
+          pakshaMm,
+          tithiNum,
+          tithiName
+        };
+        break;
+      }
+    }
+    if (bestClean) results.push(bestClean);
+  }
+  return results;
+}
+
+function renderMatchingSuggestions(d, isCurrentlyGood, tabLabel) {
+  const slots = muhuratState.matchingSlots;
+  const first = slots[0];
+  const quickPickBtn = !isCurrentlyGood && first ? `
+    <button type="button" class="ios-muh-autopick-btn" data-pick-muh-slot="0">
+      ✨ အနီးဆုံး ကိုက်ညီသောအချိန် တစ်ခါတည်းရွေးမည် (${escHtml(first.dateStr)} · ${escHtml(first.timeStr)})
+    </button>
+  ` : '';
+
+  if (muhuratState.matchingLoading) {
+    return `
+      <section class="ios-muh-match-card">
+        <header>✨ ကိုက်ညီသော အခါကောင်းများ ရှာဖွေနေသည်</header>
+        <p class="ios-muh-match-note">${escHtml(tabLabel)} အတွက် ရာဟုကာလကင်းပြီး ကိုက်ညီသော ရက်/အချိန်များကို စစ်ဆေးနေပါသည်…</p>
+      </section>
+    `;
+  }
+
+  if (!slots.length) {
+    return `
+      <section class="ios-muh-match-card">
+        <header>✨ ကိုက်ညီသော အခါကောင်းများ</header>
+        <p class="ios-muh-match-note">လာမည့် ရက် ၉၀ အတွင်း ကိုက်ညီသော အချိန် မတွေ့သေးပါ။ အခြားလ/ရက်စွဲ ပြောင်း၍ စစ်ဆေးကြည့်ပါ။</p>
+      </section>
+    `;
+  }
+
+  return `
+    ${quickPickBtn}
+    <section class="ios-muh-match-card">
+      <header>✨ ${escHtml(tabLabel)} — ကိုက်ညီသော အခါကောင်းများ</header>
+      <p class="ios-muh-match-note">ရာဟုကာလရှောင်၍ နက္ခတ်/တိထိ/နေ့ရက် ကိုက်ညီသော အနီးဆုံးအချိန်များ ဖြစ်ပါသည်။ နှစ်သက်ရာအချိန်ကို တစ်ချက်နှိပ်၍ ရွေးသုံးနိုင်ပါသည်။</p>
+      <div class="ios-muh-match-list">
+        ${slots.map((s, idx) => {
+          const isActive = d && d.dateStr === s.dateStr && d.timeStr === s.timeStr;
+          return `
+            <div class="ios-muh-match-row${isActive ? ' active' : ''}">
+              <div class="ios-muh-match-info">
+                <strong>${escHtml(s.dateStr)} · ${escHtml(s.timeStr)} (${escHtml(s.varaMm)})</strong>
+                <small>${escHtml(s.nakName)} (ပါဒ ${toMyDigits(s.pada)}) · ${escHtml(s.pakshaMm)} ${toMyDigits(s.tithiNum)} (${escHtml(s.tithiName)})</small>
+              </div>
+              <button type="button" class="ios-muh-pick-btn${isActive ? ' active' : ''}" data-pick-muh-slot="${idx}">
+                ${isActive ? '✓ ရွေးထားသည်' : 'ရွေးမည်'}
+              </button>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    </section>
+  `;
+}
+
 function iosTableCard(titleText, rows, palette = 'purple', threeCol = false) {
   const palettes = {
     purple: { accent: '#523382', tint: '#F2EBFC' },
@@ -341,7 +490,8 @@ export function renderMuhuratScreen(appHeader, english) {
           ['ဂုလိကကာလ', d.gulika[0], d.gulika[1]]
         ], 'teal', true),
         iosTableCard('အကန်း/အမြင် (မုဟုတ္တမူ)', [['', d.sightMm]], 'rose'),
-        iosTableCard('အချိန်ရွေးရန် အကြံပြုချက်', [['', 'မုဟုတ္တမူအရ နက္ခတ်တစ်လုံးရဲ့ နောက်ဆုံး ၂၆ လိတ္တာ ၄၀ ဝိလိတ္တာအတွင်း အရေးကြီးကိစ္စ စတင်ခြင်းကို ရှောင်ရန် ဖော်ပြထားပါသည်။']], 'rose')
+        iosTableCard('အချိန်ရွေးရန် အကြံပြုချက်', [['', 'မုဟုတ္တမူအရ နက္ခတ်တစ်လုံးရဲ့ နောက်ဆုံး ၂၆ လိတ္တာ ၄၀ ဝိလိတ္တာအတွင်း အရေးကြီးကိစ္စ စတင်ခြင်းကို ရှောင်ရန် ဖော်ပြထားပါသည်။']], 'rose'),
+        `<button type="button" class="ios-muh-guide-cta" data-open-muh-help="1">📖 မုဟုတ္တဆိုတာ ဘာလဲ &amp; အသုံးပြုနည်း အသေးစိတ်ဖတ်ရန်</button>`
       ].join('');
     } else if (tab === 2) {
       resultHtml = iosTableCard('ဟိုရာ (နေ့ ၁၂ + ည ၁၂)', d.horas.map(h => [h.lord, h.window[0], h.window[1]]), 'teal', true);
@@ -352,9 +502,15 @@ export function renderMuhuratScreen(appHeader, english) {
     } else if (tab === 5) {
       resultHtml = iosTableCard('ရာဟုကာလ (၇ ရက်စာ)', d.rahuWeek.map(r => [r.day, r.window[0], r.window[1]]), 'teal', true);
     } else if (tab === 6) {
-      resultHtml = iosTableCard('ပဉ္စက (Panchaka)', [['အခြေအနေ', d.isPanchaka ? '⚠ ပဉ္စကကျရောက်နေသည် (ကုမ်/မိန် စန်း)' : '✓ ဤအချိန်တွင် ပဉ္စက မရှိပါ']], 'blue');
+      resultHtml = [
+        iosTableCard('ပဉ္စက (Panchaka)', [['အခြေအနေ', d.isPanchaka ? '⚠ ပဉ္စကကျရောက်နေသည် (ကုမ်/မိန် စန်း)' : '✓ ဤအချိန်တွင် ပဉ္စက မရှိပါ']], 'blue'),
+        ...(d.isPanchaka ? [renderMatchingSuggestions(d, false, 'ပဉ္စကကင်းသောအချိန်')] : [])
+      ].join('');
     } else if (tab === 7) {
-      resultHtml = iosTableCard('ဘဒြာ (Bhadra)', [['အခြေအနေ', d.isBhadra ? '⚠ ဘဒြာ (ဝိဋ္ဌိကရဏ) ကျရောက်နေသည်' : '✓ ဤအချိန်တွင် ဘဒြာ မရှိပါ']], 'blue');
+      resultHtml = [
+        iosTableCard('ဘဒြာ (Bhadra)', [['အခြေအနေ', d.isBhadra ? '⚠ ဘဒြာ (ဝိဋ္ဌိကရဏ) ကျရောက်နေသည်' : '✓ ဤအချိန်တွင် ဘဒြာ မရှိပါ']], 'blue'),
+        ...(d.isBhadra ? [renderMatchingSuggestions(d, false, 'ဘဒြာကင်းသောအချိန်')] : [])
+      ].join('');
     } else if (tab === 8) {
       resultHtml = iosTableCard('လဂ်ဇယား (Lagna Table)', d.lagnaRows.map(l => [l.sign, l.window[0], l.window[1]]), 'blue', true);
     } else if (tab >= 9 && tab <= 18) {
@@ -362,22 +518,24 @@ export function renderMuhuratScreen(appHeader, english) {
       resultHtml = [
         iosTableCard('အခမ်းအနား မုဟုတ္တ', [['', 'အခမ်းအနားအလိုက် နက္ခတ်၊ တိထိ၊ ကရဏနှင့် သတ်မှတ်နေ့များကို စစ်ထားသော ပဏာမအချိန်များ။ အိမ်ထောင်မင်္ဂလာအတွက် ပါဒကိုပါ စစ်ပါသည်။']], 'gold'),
         iosTableCard(IOS_TABS[tab], [
-          ['အဖြေ', check.ok ? '✓ သင့်တော်ကောင်းမွန်ပါသည်' : '△ ဤအချိန် မကိုက်ညီပါ — အခြားရက်/အချိန် စစ်ပါ'],
+          ['အဖြေ', check.ok ? '✓ သင့်တော်ကောင်းမွန်ပါသည်' : '△ ဤအချိန် မကိုက်ညီပါ — အောက်ပါ ကိုက်ညီသောအချိန်မှ တစ်ချက်နှိပ်၍ ရွေးနိုင်ပါသည်'],
           ['အသေးစိတ်', check.reason],
           ['နက္ခတ် / ပါဒ', `${d.nakName} · ပါဒ ${toMyDigits(d.pada)}`],
           ['တိထိ / နေ့', `${d.pakshaMm} ${toMyDigits(d.tithiNum)} (${d.tithiName}) · ${d.varaMm}`],
           ['အဘိဇိတ်', d.abhijit ? `${d.abhijit[0]} – ${d.abhijit[1]}` : 'ဗုဒ္ဓဟူးနေ့တွင် မယူပါ'],
           ['ရာဟုကာလ (ရှောင်)', `${d.rahuKalam[0]} – ${d.rahuKalam[1]}`]
-        ], 'gold')
+        ], 'gold'),
+        renderMatchingSuggestions(d, check.ok, IOS_TABS[tab])
       ].join('');
     } else if (tab === 19 || tab === 20) {
       const hit = tab === 19 ? d.isSarvartha : d.isAmrit;
       resultHtml = [
         iosTableCard('အထွေထွေ အခါကောင်းများ', [['', 'ဒေသနေထွက်ချိန်မှ စသည့် နေ့နှင့် လနက္ခတ် ကိုက်ညီသောအချိန်များ။']], 'rose'),
         iosTableCard(IOS_TABS[tab], [
-          ['အခြေအနေ', hit ? `✓ ${IOS_TABS[tab]} ကျရောက်နေပါသည် (အလွန်ကောင်း)` : '— ရွေးထားသောအချိန်တွင် မကျရောက်ပါ'],
+          ['အခြေအနေ', hit ? `✓ ${IOS_TABS[tab]} ကျရောက်နေပါသည် (အလွန်ကောင်း)` : '— ရွေးထားသောအချိန်တွင် မကျရောက်ပါ (အောက်မှ ကိုက်ညီသောအချိန် ရွေးနိုင်သည်)'],
           ['နေ့ / နက္ခတ်', `${d.varaMm} · ${d.nakName}`]
-        ], 'rose')
+        ], 'rose'),
+        renderMatchingSuggestions(d, hit, IOS_TABS[tab])
       ].join('');
     } else {
       resultHtml = [
@@ -453,17 +611,51 @@ export function renderMuhuratScreen(appHeader, english) {
 
     ${muhuratState.showHelp ? `
       <div class="ios-modal-backdrop" id="muh-help-backdrop">
-        <section class="ios-modal-sheet" role="dialog" aria-modal="true" style="max-height:82dvh;display:flex;flex-direction:column">
+        <section class="ios-modal-sheet" role="dialog" aria-modal="true" style="max-height:84dvh;display:flex;flex-direction:column">
           <header class="ios-modal-head">
-            <strong>${t('အသုံးပြုနည်း', 'How to use')}</strong>
+            <strong>📖 ${t('မုဟုတ္တ ရှင်းလင်းချက်နှင့် အသုံးပြုနည်း', 'Muhurat Guide & How to Use')}</strong>
             <button type="button" id="muh-help-close">×</button>
           </header>
-          <div style="overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:10px">
-            <p class="ak-reading-text" style="margin:0">
-              ၁။ မြို့ရွေးပြီး ယနေ့ကို နှိပ်ပါ၊ သို့မဟုတ် ရက်နှင့်အချိန် ရွေးပါ။ အချိန်များသည် ရွေးထားသောမြို့၏ ဒေသစံတော်ချိန် ဖြစ်ပါသည်။<br><br>
-              ၂။ နက္ခတ်နှင့် ပါဒသည် ရွေးထားသောအချိန်ရှိ လ၏တည်နေရာ ဖြစ်ပါသည်။<br><br>
-              ၃။ အခမ်းအနား ၁၀ မျိုး၊ ဟိုရာ၊ ချိုဃဒိယာ၊ ဒိုဃဋီ၊ ရာဟုကာလ (၇ ရက်)၊ ပဉ္စက၊ ဘဒြာ၊ လဂ်ဇယား၊ သဗ္ဗတ္ထသိဒ္ဓိ/အမရိတသိဒ္ဓိယောဂနှင့် ခွဲမွေးချိန်းတို့ကို Tab အလိုက် စစ်ဆေးနိုင်ပါသည်။
-            </p>
+          <div class="ios-muh-guide-scroll">
+            <div class="ios-muh-guide-block">
+              <h4>၁။ မုဟုတ္တ (Muhurat) ဆိုတာ ဘာလဲ?</h4>
+              <p>မုဟုတ္တဆိုသည်မှာ မင်္ဂလာဆောင်ခြင်း၊ အိမ်သစ်တက်ခြင်း၊ လုပ်ငန်းသစ်စတင်ခြင်း၊ ယာဉ်/အိမ်ခြံမြေဝယ်ယူခြင်း စသည့် အရေးကြီးကိစ္စများကို မစတင်မီ နေ၊ လနှင့် နက္ခတ်တို့၏ စွမ်းအင်အားကောင်းပြီး အနှောင့်အယှက်ကင်းသော <strong>အခါကောင်း (အချိန်ကောင်း)</strong> ကို ရွေးချယ်သည့် နက္ခတ်ဗေဒင်ပညာရပ် ဖြစ်ပါသည်။</p>
+            </div>
+
+            <div class="ios-muh-guide-block">
+              <h4>၂။ ပဉ္စင်္ဂ (အင်္ဂါ ၅ ပါး) ကို နားလည်ခြင်း</h4>
+              <ul>
+                <li><strong>နေ့ (Vara)</strong> — တနင်္ဂနွေမှ စနေအထိ နေ့အလိုက် အုပ်စိုးသော ဂြိုဟ်စွမ်းအင်။</li>
+                <li><strong>တိထိ (Tithi)</strong> — လဆန်း/လဆုတ်အလိုက် နေနှင့်လ အကွာအဝေး (၁၂° စီ) ဖြစ်ပြီး ကိစ္စအောင်မြင်မှုနှင့် စိတ်ချမ်းသာမှုကို ပြသည်။</li>
+                <li><strong>နက္ခတ် (Nakshatra) နှင့် ပါဒ</strong> — ရွေးထားသောအချိန်ရှိ လ၏တည်နေရာ (နက္ခတ် ၂၇ လုံးနှင့် ၄ ပိုင်း) ဖြစ်ပြီး မုဟုတ္တတွင် အရေးအကြီးဆုံး ဖြစ်သည်။</li>
+                <li><strong>ယောဂ (Yoga)</strong> — နေနှင့်လ ပေါင်းစပ်စွမ်းအင် (၂၇ မျိုး)။</li>
+                <li><strong>ကရဏ (Karana)</strong> — တိထိတစ်ဝက်စီဖြစ်ပြီး ဝိဋ္ဌိကရဏ (ဘဒြာ) ကျချိန်တွင် မင်္ဂလာကိစ္စ ရှောင်ရသည်။</li>
+              </ul>
+            </div>
+
+            <div class="ios-muh-guide-block">
+              <h4>၃။ ဆောင်ရန်နှင့် ရှောင်ရန် အချိန်များ</h4>
+              <ul>
+                <li><strong>အဘိဇိတ် (Abhijit)</strong> — နေ့လယ် မွန်းတည့်ဝန်းကျင် အကောင်းဆုံးအခါ (ဗုဒ္ဓဟူးနေ့တွင် မယူပါ)။</li>
+                <li><strong>ရာဟုကာလ / ယမဂဏ္ဍ / ဂုလိကကာလ</strong> — နေ့စဉ် ၁ နာရီခွဲခန့်စီ ကျရောက်သော ရှောင်ရန်အချိန်များ ဖြစ်၍ ကိစ္စသစ် စတင်ခြင်း ရှောင်ပါ။</li>
+                <li><strong>ပဉ္စက နှင့် ဘဒြာ</strong> — ကုမ်/မိန် စန်းကျချိန် (ပဉ္စက) နှင့် ဝိဋ္ဌိကရဏ (ဘဒြာ) ကျချိန်များတွင် အိမ်သစ်တက်၊ မင်္ဂလာကိစ္စ စသည်တို့ ရှောင်ရသည်။</li>
+                <li><strong>တာရာဗလ နှင့် စန္ဒြဗလ</strong> — မိမိမွေးနက္ခတ်/မွေးလရာသီသည် ဖော်ပြထားသော စာရင်းထဲတွင် ပါဝင်ပါက ထိုနေ့သည် မိမိအတွက် အားကောင်းသည်။</li>
+                <li><strong>ဟိုရာ / ချိုဃဒိယာ / ဒိုဃဋီ</strong> — တစ်နေ့တာအတွင်း အချိန်ပိုင်းအလိုက် ကောင်း/ဆိုး ခွဲကြည့်နိုင်သည်။ ချိုဃဒိယာတွင် <strong>✓</strong> ပြထားသော (အမရိတ၊ သုဘ၊ လာဘ၊ စလ) အချိန်များ ကောင်းသည်။</li>
+                <li><strong>သဗ္ဗတ္ထသိဒ္ဓိ / အမရိတသိဒ္ဓိယောဂ</strong> — နေ့နှင့် နက္ခတ် အထူးကိုက်ညီ၍ ကိစ္စအမျိုးမျိုး အောင်မြင်စေသော အခါကြီးများ ဖြစ်သည်။</li>
+                <li><strong>နက္ခတ်အဆုံးပိုင်း ရှောင်ရန်</strong> — နက္ခတ်တစ်လုံး၏ နောက်ဆုံး ၂၆ လိတ္တာ ၄၀ ဝိလိတ္တာအတွင်း အရေးကြီးကိစ္စ စတင်ခြင်း ရှောင်ပါ။</li>
+              </ul>
+            </div>
+
+            <div class="ios-muh-guide-block">
+              <h4>၄။ အဆင့်ဆင့် အသုံးပြုနည်း</h4>
+              <ol>
+                <li>မိမိနေထိုင်ရာ (သို့မဟုတ် အခမ်းအနားပြုလုပ်မည့်) <strong>မြို့</strong> ကို ရွေးပါ။ အချိန်အားလုံးသည် ထိုမြို့၏ ဒေသစံတော်ချိန် ဖြစ်ပါသည်။</li>
+                <li><strong>ရက်နှင့် အချိန်</strong> ရွေးပြီး <strong>တွက်ချက်မည်</strong> (သို့မဟုတ် <strong>ယနေ့</strong>) ကို နှိပ်ပါ။</li>
+                <li>အပေါ်ရှိ Tab ဘားကို ဘေးတိုက်ဆွဲပြီး မိမိစစ်လိုသော အခမ်းအနား (ဥပမာ - အိမ်ထောင်မင်္ဂလာ၊ အိမ်သစ်တက်၊ ယာဉ်ဝယ်ယူ) ကို ရွေးပါ။</li>
+                <li>ရွေးထားသောအချိန် မကိုက်ညီပါက <strong>「✨ အနီးဆုံး ကိုက်ညီသောအချိန် တစ်ခါတည်းရွေးမည်」</strong> ခလုတ် သို့မဟုတ် အောက်ရှိ အခါကောင်းစာရင်းမှ <strong>「ရွေးမည်」</strong> ကို တစ်ချက်နှိပ်ရုံဖြင့် ကိုက်ညီသော ရက်/အချိန်သို့ အလိုအလျောက် ပြောင်းပေးပါမည်။</li>
+                <li>ရွေးထားသောနေ့၏ <strong>ရာဟုကာလ</strong> ကို ရှောင်၍ <strong>အဘိဇိတ်</strong> သို့မဟုတ် ချိုဃဒိယာ (✓) အချိန်အတွင်း စတင်လုပ်ဆောင်ပါ။</li>
+              </ol>
+            </div>
           </div>
         </section>
       </div>
@@ -472,10 +664,41 @@ export function renderMuhuratScreen(appHeader, english) {
 }
 
 export function bindMuhuratScreen(rerender) {
-  const runCalc = async () => {
+  const ensureMatchingSlots = async (forceResetAnchor = false) => {
+    if (!muhuratState.data || !isMatchTab(muhuratState.tab)) return;
+    if (forceResetAnchor || !muhuratState.matchingAnchorDate) {
+      muhuratState.matchingAnchorDate = muhuratState.date;
+    }
+    const anchor = muhuratState.matchingAnchorDate;
+    const key = `${muhuratState.tab}|${anchor}|${muhuratState.city.name}|${muhuratState.city.lat}|${muhuratState.city.lon}|${muhuratState.city.tz}`;
+    if (muhuratState.matchingKey === key) return;
+    muhuratState.matchingKey = key;
+    muhuratState.matchingLoading = true;
+    muhuratState.matchingSlots = [];
+    rerender();
+    try {
+      const slots = await findMatchingSlots(muhuratState.tab, anchor, muhuratState.city, 5, 90);
+      if (muhuratState.matchingKey === key) {
+        muhuratState.matchingSlots = slots;
+      }
+    } catch {
+      if (muhuratState.matchingKey === key) muhuratState.matchingSlots = [];
+    } finally {
+      if (muhuratState.matchingKey === key) {
+        muhuratState.matchingLoading = false;
+        rerender();
+      }
+    }
+  };
+
+  const runCalc = async (resetAnchor = true) => {
     muhuratState.loading = true;
     muhuratState.error = '';
     muhuratState.showsAppointment = false;
+    if (resetAnchor) {
+      muhuratState.matchingAnchorDate = muhuratState.date;
+      muhuratState.matchingKey = '';
+    }
     rerender();
     try {
       muhuratState.data = await computeMuhurat(muhuratState.date, muhuratState.time, muhuratState.city);
@@ -484,11 +707,16 @@ export function bindMuhuratScreen(rerender) {
     } finally {
       muhuratState.loading = false;
       rerender();
+      if (muhuratState.data && isMatchTab(muhuratState.tab)) {
+        void ensureMatchingSlots(false);
+      }
     }
   };
 
   if (!muhuratState.data && !muhuratState.loading && !muhuratState.error) {
-    void runCalc();
+    void runCalc(true);
+  } else if (muhuratState.data && isMatchTab(muhuratState.tab) && !muhuratState.matchingLoading) {
+    void ensureMatchingSlots(false);
   }
 
   document.querySelector('#muh-show-appt-btn')?.addEventListener('click', () => {
@@ -518,7 +746,7 @@ export function bindMuhuratScreen(rerender) {
       if (picked) {
         muhuratState.city = picked;
         muhuratState.cityPickerOpen = false;
-        void runCalc();
+        void runCalc(true);
       }
     });
   });
@@ -528,21 +756,33 @@ export function bindMuhuratScreen(rerender) {
     const fd = new FormData(e.currentTarget);
     muhuratState.date = String(fd.get('date') || muhuratState.date);
     muhuratState.time = String(fd.get('time') || muhuratState.time);
-    void runCalc();
+    void runCalc(true);
   });
 
   document.querySelector('#muh-today-btn')?.addEventListener('click', () => {
     const now = new Date();
     muhuratState.date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
     muhuratState.time = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
-    void runCalc();
+    void runCalc(true);
+  });
+
+  document.querySelectorAll('[data-pick-muh-slot]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const slot = muhuratState.matchingSlots[Number(btn.dataset.pickMuhSlot)];
+      if (!slot) return;
+      muhuratState.date = slot.dateStr;
+      muhuratState.time = slot.timeStr;
+      void runCalc(false);
+    });
   });
 
   document.querySelector('#muh-help-btn')?.addEventListener('click', () => { muhuratState.showHelp = true; rerender(); });
+  document.querySelectorAll('[data-open-muh-help]').forEach(btn => btn.addEventListener('click', () => { muhuratState.showHelp = true; rerender(); }));
   document.querySelector('#muh-help-close')?.addEventListener('click', () => { muhuratState.showHelp = false; rerender(); });
   document.querySelector('#muh-help-backdrop')?.addEventListener('click', e => { if (e.target.id === 'muh-help-backdrop') { muhuratState.showHelp = false; rerender(); } });
   document.querySelectorAll('[data-muhurat-tab]').forEach(btn => btn.addEventListener('click', () => {
     muhuratState.tab = Number(btn.dataset.muhuratTab);
+    muhuratState.matchingAnchorDate = muhuratState.date;
     rerender();
     requestAnimationFrame(() => {
       document.querySelector(`[data-muhurat-tab="${muhuratState.tab}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' });
