@@ -5,24 +5,32 @@ const storageKey = 'astrok.offline.licenses.v1';
 const installationKey = 'astrok.offline.installation.v1';
 const redeemedPrefix = 'astrok.offline.redeemed.v1.';
 const activationRelayUrl = 'https://astrok-key-activation.netlify.app/activate';
-const activationUrls = [
-  activationRelayUrl,
-  'https://astrok-pro-auth-gateway.pages.dev/activate',
-  'https://astrok-telegram-sales-bot.astrok-pro-mobile.workers.dev/activate',
+const activationRoutes = [
+  { url: activationRelayUrl, relay: true, timeoutMs: 12000 },
+  { url: 'https://astrok-pro-auth-gateway.pages.dev/activate', timeoutMs: 8000 },
+  { url: 'https://astrok-telegram-sales-bot.astrok-pro-mobile.workers.dev/activate', timeoutMs: 8000 },
+];
+const planActivationRoutes = [
+  { ...activationRoutes[0], timeoutMs: 5500 },
+  { url: 'https://astrok-key-activation.netlify.app/.netlify/functions/activate', relay: true, timeoutMs: 10000 },
+  ...activationRoutes.slice(1),
+  activationRoutes[0],
 ];
 const activationErrors = new Set(['INVALID_CODE', 'ALREADY_CLAIMED', 'EXPIRED', 'UPDATE_REQUIRED']);
 
-async function activationRequest(payload, accepts, errors) {
-  for (const url of activationUrls) {
+async function activationRequest(payload, accepts, errors, routes = activationRoutes) {
+  // Every attempt carries the same installation ID so the server can recover
+  // an earlier claim if the connection dropped after it was saved.
+  const body = JSON.stringify(payload);
+  for (const { url, relay, timeoutMs } of routes) {
     const controller = new AbortController();
-    const throughRelay = url === activationRelayUrl;
-    const timeout = setTimeout(() => controller.abort(), throughRelay ? 12000 : 8000);
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
     try {
       const response = await fetch(url, {
         method: 'POST',
         // Plain text lets the relay receive JSON without a separate CORS preflight.
-        headers: { 'Content-Type': throughRelay ? 'text/plain;charset=UTF-8' : 'application/json' },
-        body: JSON.stringify(payload),
+        headers: { 'Content-Type': relay ? 'text/plain;charset=UTF-8' : 'application/json' },
+        body,
         redirect: 'error',
         signal: controller.signal,
       });
@@ -174,7 +182,7 @@ export async function verifyKPKey(rawKey) {
 
   const device = await installation();
   const result = await activationRequest({ code, device, bundleVersion: 1 },
-    item => typeof item.token === 'string' || Array.isArray(item.tokens), activationErrors);
+    item => typeof item.token === 'string' || Array.isArray(item.tokens), activationErrors, planActivationRoutes);
   if (result.error) throw new Error(result.error);
   const tokens = result.tokens ?? [result.token];
   if (!tokens.length || tokens.length > 8 || tokens.some(token => typeof token !== 'string')) {
