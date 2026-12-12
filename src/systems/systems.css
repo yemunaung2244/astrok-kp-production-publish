@@ -237,6 +237,9 @@
 }
 
 /* Home Section Heading & 2-Column Gold Artwork Cards */
+.ios-home-section + .ios-home-section {
+  margin-top: 24px;
+}
 .ios-section-heading {
   margin: 0 2px 14px;
   font-size: 21px;

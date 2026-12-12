@@ -6,17 +6,29 @@ import { getUnreadNotificationCount } from './notifications.js';
 import { isPlayStoreBuild } from './play-mode.js';
 import { isNadiEbookOfferOpen, nadiEbookOffer } from '../nadi-ebook-offer.js';
 
-export const HOME_SYSTEMS = [
-  { id: 'entry', img: 'KPGoldCardV2.jpg', titleMm: 'KP စနစ်', titleEn: 'KP System', bottomPad: 6 },
+export const FREE_HOME_SYSTEMS = [
   { id: 'numerology', img: 'NumerologyGoldCardV2.jpg', titleMm: 'ဂဏန်းဗေဒင်', titleEn: 'Numerology', bottomPad: 6 },
   { id: 'gypsy', img: 'SarodayaGoldCard.jpg', titleMm: 'ဂျပ်ပစီဟောကိန်း', titleEn: 'Gypsy Numerology', bottomPad: 12 },
+  { id: 'muhurat', img: 'PanchangGoldCard.jpg', titleMm: 'မုဟုတ္တ', titleEn: 'Muhurat', bottomPad: 12 },
+  { id: 'destiny-matrix', img: 'DestinyMatrixGoldCard.jpg', bottomPad: 12, titleMm: 'Destiny Matrix', titleEn: 'Destiny Matrix' }
+];
+
+export const ADVANCED_HOME_SYSTEMS = [
+  { id: 'entry', img: 'KPGoldCardV2.jpg', titleMm: 'KP စနစ်', titleEn: 'KP System', bottomPad: 6 },
   { id: 'trisakka', img: 'TrisakkaGoldCard.jpg', titleMm: 'တြိစက္ကဇာတာ', titleEn: 'Trisakka Chart', bottomPad: 12 },
   { id: 'msann', img: 'MSannGoldCard.jpg', titleMm: 'M-Sann', titleEn: 'M-Sann', bottomPad: 12 },
-  { id: 'muhurat', img: 'PanchangGoldCard.jpg', titleMm: 'မုဟုတ္တ', titleEn: 'Muhurat', bottomPad: 12 },
   { id: 'tarot', img: 'TarotGoldCard.jpg', titleMm: 'တားရော့', titleEn: 'Tarot', bottomPad: 12 },
-  { id: 'destiny-matrix', img: 'DestinyMatrixGoldCard.jpg', bottomPad: 12, titleMm: 'Destiny Matrix', titleEn: 'Destiny Matrix' },
-  { id: 'vargas', img: 'SannAlinkarGoldCard.jpg', bottomPad: 12, titleMm: 'ဝဂ္ဂစက်များ', titleEn: 'Varga Charts' },
+  { id: 'vargas', img: 'SannAlinkarGoldCard.jpg', bottomPad: 12, titleMm: 'ဝဂ္ဂစက်များ', titleEn: 'Varga Charts' }
+];
+
+export const COURSE_HOME_SYSTEMS = [
   { id: 'courses', img: 'CoursesGoldCard.jpg', titleMm: 'သင်တန်း', titleEn: 'Courses', bottomPad: 12 }
+];
+
+export const HOME_SYSTEMS = [
+  ...FREE_HOME_SYSTEMS,
+  ...ADVANCED_HOME_SYSTEMS,
+  ...COURSE_HOME_SYSTEMS
 ];
 
 function compactKyat(value, english) {
@@ -150,17 +162,24 @@ ${offlineEdition ? '' : `        <section class="ios-profile-hero" data-entry-ta
           </div>
         </section>`}
 
-        <h1 class="ios-section-heading">${t('ဗေဒင်စနစ်များ', 'Astrology Systems')}</h1>
-
-        <div class="ios-gold-grid">
-          ${HOME_SYSTEMS.map(sys => `
-            <button type="button" class="ios-gold-card" ${sys.upcoming
-              ? `data-upcoming-system="${sys.id}" aria-haspopup="dialog"` : `data-open-system="${sys.id}"`}>
-              <img src="${escHtml(base)}ios-assets/${escHtml(sys.img)}" alt="" loading="eager">
-              <span class="ios-gold-label" style="padding-bottom:${sys.bottomPad}px">${escHtml(english ? sys.titleEn : sys.titleMm)}</span>
-            </button>
-          `).join('')}
-        </div>
+        ${[
+          { heading: t('အခမဲ့သုံးနိုင်သော ဗေဒင်စနစ်များ', 'Free Astrology Systems'), systems: FREE_HOME_SYSTEMS, first: true },
+          { heading: t('အဆင့်မြင့်ဗေဒင်စနစ်များ', 'Advanced Astrology Systems'), systems: ADVANCED_HOME_SYSTEMS, first: false },
+          { heading: t('သင်တန်းများ', 'Courses'), systems: COURSE_HOME_SYSTEMS, first: false }
+        ].map(group => `
+          <section class="ios-home-section">
+            <${group.first ? 'h1' : 'h2'} class="ios-section-heading">${escHtml(group.heading)}</${group.first ? 'h1' : 'h2'}>
+            <div class="ios-gold-grid">
+              ${group.systems.map(sys => `
+                <button type="button" class="ios-gold-card" ${sys.upcoming
+                  ? `data-upcoming-system="${sys.id}" aria-haspopup="dialog"` : `data-open-system="${sys.id}"`}>
+                  <img src="${escHtml(base)}ios-assets/${escHtml(sys.img)}" alt="" loading="eager">
+                  <span class="ios-gold-label" style="padding-bottom:${sys.bottomPad}px">${escHtml(english ? sys.titleEn : sys.titleMm)}</span>
+                </button>
+              `).join('')}
+            </div>
+          </section>
+        `).join('')}
       </main>
     </div>
 
