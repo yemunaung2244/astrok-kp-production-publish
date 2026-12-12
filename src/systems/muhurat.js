@@ -283,17 +283,19 @@ function iosTableCard(titleText, rows, palette = 'purple', threeCol = false) {
   };
   const p = palettes[palette] || palettes.purple;
   return `
-    <section class="ios-muh-table-card" style="--m-accent:${p.accent};--m-tint:${p.tint}">
+    <section class="ios-muh-table-card${threeCol ? ' three-col' : ''}" style="--m-accent:${p.accent};--m-tint:${p.tint}">
       <header>${escHtml(titleText)}</header>
-      <table>
-        <tbody>
-          ${rows.map(r => threeCol ? `
-            <tr><th>${escHtml(r[0])}</th><td>${escHtml(r[1])}</td><td>${escHtml(r[2])}</td></tr>
-          ` : `
-            <tr>${r[0] ? `<th>${escHtml(r[0])}</th><td>${escHtml(r[1])}</td>` : `<td colspan="2">${escHtml(r[1])}</td>`}</tr>
-          `).join('')}
-        </tbody>
-      </table>
+      <div class="ios-muh-table-scroll">
+        <table>
+          <tbody>
+            ${rows.map(r => threeCol ? `
+              <tr><th>${escHtml(r[0])}</th><td>${escHtml(r[1])}</td><td>${escHtml(r[2])}</td></tr>
+            ` : `
+              <tr>${r[0] ? `<th>${escHtml(r[0])}</th><td>${escHtml(r[1])}</td>` : `<td colspan="2">${escHtml(r[1])}</td>`}</tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
     </section>
   `;
 }
@@ -404,7 +406,7 @@ export function renderMuhuratScreen(appHeader, english) {
       <form id="muhurat-form" class="ios-muh-hero-form">
         <button type="button" id="muh-open-city" class="ios-muh-picker" style="border:none;cursor:pointer;text-align:left;width:100%">
           <span>📍</span>
-          <strong style="flex:1;font-size:15px;color:var(--ak-ink)">${escHtml(displayCity(muhuratState.city))}</strong>
+          <strong style="flex:1;min-width:0;font-size:15px;color:var(--ak-ink);overflow-wrap:anywhere;line-height:1.35">${escHtml(displayCity(muhuratState.city))}</strong>
           <span>▾</span>
         </button>
         <div class="ios-muh-dt-label">${t('ရက်နှင့်အချိန်', 'Date and time')}</div>
@@ -451,16 +453,18 @@ export function renderMuhuratScreen(appHeader, english) {
 
     ${muhuratState.showHelp ? `
       <div class="ios-modal-backdrop" id="muh-help-backdrop">
-        <section class="ios-modal-sheet" role="dialog" aria-modal="true">
+        <section class="ios-modal-sheet" role="dialog" aria-modal="true" style="max-height:82dvh;display:flex;flex-direction:column">
           <header class="ios-modal-head">
             <strong>${t('အသုံးပြုနည်း', 'How to use')}</strong>
             <button type="button" id="muh-help-close">×</button>
           </header>
-          <p class="ak-reading-text" style="margin-top:10px">
-            ၁။ မြို့ရွေးပြီး ယနေ့ကို နှိပ်ပါ၊ သို့မဟုတ် ရက်နှင့်အချိန် ရွေးပါ။ အချိန်များသည် ရွေးထားသောမြို့၏ ဒေသစံတော်ချိန် ဖြစ်ပါသည်။<br><br>
-            ၂။ နက္ခတ်နှင့် ပါဒသည် ရွေးထားသောအချိန်ရှိ လ၏တည်နေရာ ဖြစ်ပါသည်။<br><br>
-            ၃။ အခမ်းအနား ၁၀ မျိုး၊ ဟိုရာ၊ ချိုဃဒိယာ၊ ဒိုဃဋီ၊ ရာဟုကာလ (၇ ရက်)၊ ပဉ္စက၊ ဘဒြာ၊ လဂ်ဇယား၊ သဗ္ဗတ္ထသိဒ္ဓိ/အမရိတသိဒ္ဓိယောဂနှင့် ခွဲမွေးချိန်းတို့ကို Tab အလိုက် စစ်ဆေးနိုင်ပါသည်။
-          </p>
+          <div style="overflow-y:auto;-webkit-overflow-scrolling:touch;margin-top:10px">
+            <p class="ak-reading-text" style="margin:0">
+              ၁။ မြို့ရွေးပြီး ယနေ့ကို နှိပ်ပါ၊ သို့မဟုတ် ရက်နှင့်အချိန် ရွေးပါ။ အချိန်များသည် ရွေးထားသောမြို့၏ ဒေသစံတော်ချိန် ဖြစ်ပါသည်။<br><br>
+              ၂။ နက္ခတ်နှင့် ပါဒသည် ရွေးထားသောအချိန်ရှိ လ၏တည်နေရာ ဖြစ်ပါသည်။<br><br>
+              ၃။ အခမ်းအနား ၁၀ မျိုး၊ ဟိုရာ၊ ချိုဃဒိယာ၊ ဒိုဃဋီ၊ ရာဟုကာလ (၇ ရက်)၊ ပဉ္စက၊ ဘဒြာ၊ လဂ်ဇယား၊ သဗ္ဗတ္ထသိဒ္ဓိ/အမရိတသိဒ္ဓိယောဂနှင့် ခွဲမွေးချိန်းတို့ကို Tab အလိုက် စစ်ဆေးနိုင်ပါသည်။
+            </p>
+          </div>
         </section>
       </div>
     ` : ''}
@@ -540,5 +544,8 @@ export function bindMuhuratScreen(rerender) {
   document.querySelectorAll('[data-muhurat-tab]').forEach(btn => btn.addEventListener('click', () => {
     muhuratState.tab = Number(btn.dataset.muhuratTab);
     rerender();
+    requestAnimationFrame(() => {
+      document.querySelector(`[data-muhurat-tab="${muhuratState.tab}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    });
   }));
 }
