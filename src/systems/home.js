@@ -144,7 +144,7 @@ ${offlineEdition ? `<button type="button" class="ios-kyat-capsule" data-entry-ta
 `}
         </div>
 
-${offlineEdition ? '' : `        <section class="ios-profile-hero" data-entry-tab="profile" role="button" tabindex="0">
+        <section class="ios-profile-hero" data-entry-tab="profile" role="button" tabindex="0">
           <div class="ios-avatar-wrap">
             <div class="ios-avatar-circle">${photo ? `<img src="${escHtml(photo)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : escHtml(initial)}</div>
             <span class="ios-camera-badge" aria-hidden="true">
@@ -160,7 +160,7 @@ ${offlineEdition ? '' : `        <section class="ios-profile-hero" data-entry-ta
               ${hasVault ? `<span class="ios-vault-pill">${t('ဘဏ်တိုက်', 'Bank Vault')}</span>` : ''}
             </div>
           </div>
-        </section>`}
+        </section>
 
         ${[
           { heading: t('အခမဲ့သုံးနိုင်သော ဗေဒင်စနစ်များ', 'Free Astrology Systems'), systems: FREE_HOME_SYSTEMS, first: true },

@@ -11,6 +11,7 @@ import {
   signOut,
   formatAuthError
 } from '../auth.js';
+import { offlineEdition } from '../offline/ui.js';
 import { escHtml } from './script-loader.js';
 
 const PROFILE_PHOTO_KEY = 'astrok.web.profile.photo';
@@ -114,6 +115,53 @@ const APPLE_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="current
 
 export function renderProfileScreen({ english, user, base }) {
   const t = (mm, en) => (english ? en : mm);
+
+  if (offlineEdition) {
+    const name = getSavedProfileName(null);
+    const photo = getSavedProfilePhoto();
+    const initial = name.slice(0, 1).toUpperCase();
+    return `
+      <header class="ios-nav-bar">
+        <button type="button" data-back class="ios-text-link-btn" style="padding:4px 8px;font-size:15px">← ${t('နောက်သို့', 'Back')}</button>
+        <strong>${t('ပရိုဖိုင်', 'Profile')}</strong>
+        <span style="width:56px"></span>
+      </header>
+      <main class="ios-profile-page">
+        <div class="ios-profile-avatar-section">
+          <div class="ios-avatar-wrap large">
+            <div class="ios-avatar-circle large">${photo ? `<img src="${escHtml(photo)}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:50%">` : escHtml(initial)}</div>
+            <span class="ios-camera-badge large" aria-hidden="true">📷</span>
+          </div>
+          <h2>${escHtml(name)}</h2>
+          <div class="ak-badge-row" style="justify-content:center">
+            <label class="ak-chip selected" style="cursor:pointer">
+              📷 ${t('ပုံရွေးမည် / ပြောင်းမည်', 'Choose photo')}
+              <input id="prof-photo-input" type="file" accept="image/*" hidden>
+            </label>
+            ${photo ? `<button type="button" id="prof-photo-remove" class="ak-chip">${t('ပုံဖယ်ရှားမည်', 'Remove')}</button>` : ''}
+          </div>
+        </div>
+
+        <section class="ios-white-card">
+          <form id="ios-profile-save-form" class="ios-auth-form">
+            <label class="ios-input-box">
+              <span>${t('အမည်', 'Display name')}</span>
+              <input name="displayName" value="${escHtml(name)}" placeholder="${t('အမည်ထည့်ပါ', 'Enter your name')}" required>
+            </label>
+            <button type="submit" class="ios-primary-rect-btn">
+              ✓ ${t('Profile သိမ်းမည်', 'Save profile')}
+            </button>
+          </form>
+          <p class="ios-muted-note" style="margin:12px 0 0">${t('သင့် Profile ပုံနှင့် အမည်ကို ဤစက်ထဲတွင်သာ Offline သိမ်းဆည်းထားပါသည်။', 'Your profile photo and name are saved offline on this device only.')}</p>
+        </section>
+
+        ${profState.error ? `<p class="ios-notice-banner error">${escHtml(profState.error)}</p>` : ''}
+        ${profState.notice ? `<p class="ios-notice-banner info">${escHtml(profState.notice)}</p>` : ''}
+
+        <p class="ios-version-footer">AstroK Pro · Version 5.0</p>
+      </main>
+    `;
+  }
 
   if (profState.mode === 'recovery') {
     return `
@@ -425,6 +473,14 @@ export function bindProfileScreen(rerender, onSignedOut, english = false) {
     const fd = new FormData(e.currentTarget);
     const displayName = String(fd.get('displayName') || '').trim();
     if (!displayName) return;
+    if (offlineEdition) {
+      profState.displayName = displayName;
+      try { localStorage.setItem(PROFILE_NAME_KEY, displayName); } catch {}
+      profState.error = '';
+      profState.notice = english ? 'Profile saved on this device.' : 'Profile ကို ဤစက်ထဲတွင် သိမ်းဆည်းပြီးပါပြီ။';
+      rerender();
+      return;
+    }
     profState.busy = true;
     profState.error = '';
     profState.notice = '';
