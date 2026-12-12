@@ -4,8 +4,9 @@ import { encode, readLicense } from './license.js';
 const storageKey = 'astrok.offline.licenses.v1';
 const installationKey = 'astrok.offline.installation.v1';
 const redeemedPrefix = 'astrok.offline.redeemed.v1.';
+const activationRelayUrl = 'https://astrok-key-activation.netlify.app/activate';
 const activationUrls = [
-  'https://astrok-key-activation.netlify.app/activate',
+  activationRelayUrl,
   'https://astrok-pro-auth-gateway.pages.dev/activate',
   'https://astrok-telegram-sales-bot.astrok-pro-mobile.workers.dev/activate',
 ];
@@ -14,11 +15,13 @@ const activationErrors = new Set(['INVALID_CODE', 'ALREADY_CLAIMED', 'EXPIRED', 
 async function activationRequest(payload, accepts, errors) {
   for (const url of activationUrls) {
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
+    const throughRelay = url === activationRelayUrl;
+    const timeout = setTimeout(() => controller.abort(), throughRelay ? 12000 : 8000);
     try {
       const response = await fetch(url, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        // Plain text lets the relay receive JSON without a separate CORS preflight.
+        headers: { 'Content-Type': throughRelay ? 'text/plain;charset=UTF-8' : 'application/json' },
         body: JSON.stringify(payload),
         redirect: 'error',
         signal: controller.signal,

@@ -16,7 +16,7 @@ export async function relayActivation(request, fetchUpstream = fetch) {
   const error = (code, status) => Response.json({ error: code }, { status, headers });
   if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers });
   if (request.method !== 'POST') return error('METHOD_NOT_ALLOWED', 405);
-  if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get('Content-Type') ?? '')) {
+  if (!/^(?:application\/json|text\/plain)(?:\s*;|$)/i.test(request.headers.get('Content-Type') ?? '')) {
     return error('INVALID_REQUEST', 415);
   }
 
