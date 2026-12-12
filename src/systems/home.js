@@ -158,7 +158,7 @@ export function renderHomeScreen({ english, user, wallet, base }) {
   const displayName = getSavedProfileName(user);
   const photo = getSavedProfilePhoto();
   const initial = displayName.slice(0, 1).toUpperCase();
-  const unread = getUnreadNotificationCount();
+  const unread = getUnreadNotificationCount(wallet);
   const inviteKey = activeInviteKey();
 
   return `
@@ -176,20 +176,19 @@ export function renderHomeScreen({ english, user, wallet, base }) {
             </button>
           </div>
 
-${offlineEdition ? `<button type="button" class="ios-kyat-capsule" data-entry-tab="wallet" aria-label="${t('ငွေဖြည့်ရန်','Top Up')}">
+          <div class="ios-top-right-pills">
+            ${offlineEdition ? `<button type="button" class="ios-kyat-capsule" data-entry-tab="wallet" aria-label="${t('ငွေဖြည့်ရန်','Top Up')}">
               <span class="ios-kyat-icon" aria-hidden="true">💵</span>
               <strong data-offline-wallet-balance>${renderOfflineBalance(english)}</strong>
-            </button>` : `          <div class="ios-top-right-pills">
-            ${isPlayStoreBuild ? '' : `<button type="button" class="ios-kyat-capsule" data-entry-tab="wallet">
+            </button>` : (isPlayStoreBuild ? '' : `<button type="button" class="ios-kyat-capsule" data-entry-tab="wallet">
               <span class="ios-kyat-icon" aria-hidden="true">💵</span>
               <strong>${escHtml(compactKyat(kyat, english))}</strong>
-            </button>`}
+            </button>`)}
             <button type="button" class="ios-bell-circle" data-entry-tab="notifications" aria-label="${t('အသိပေးချက်များ', 'Notifications')}" title="${t('အသိပေးချက်များ', 'Notifications')}">
               <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6v-5a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg>
               ${unread > 0 ? `<span class="ios-bell-badge">${unread > 99 ? '99+' : unread}</span>` : ''}
             </button>
           </div>
-`}
         </div>
 
         <section class="ios-profile-hero" data-entry-tab="profile" role="button" tabindex="0">

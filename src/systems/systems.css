@@ -2905,3 +2905,95 @@
 .tri-ebook-preview::backdrop { background: #18152baf; }
 .tri-ebook-preview form { position: sticky; top: 0; padding-bottom: 8px; }
 .tri-ebook-preview img { display: block; width: 100%; height: auto; margin-bottom: 12px; }
+
+/* Billing & Plan Notifications */
+.ak-notif-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.ak-notif-subtitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ak-secondary-ink);
+}
+.ak-notif-toolbar-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ak-notif-card {
+  border-left: 4px solid var(--ak-primary);
+}
+.ak-notif-card.tone-danger { border-left-color: #dc2626; }
+.ak-notif-card.tone-warn { border-left-color: #d97706; }
+.ak-notif-card.tone-good { border-left-color: #16a34a; }
+.ak-notif-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.ak-notif-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--ak-primary-soft);
+  color: var(--ak-primary);
+}
+.ak-notif-badge.tone-danger { background: #fee2e2; color: #991b1b; }
+.ak-notif-badge.tone-warn { background: #fef3c7; color: #92400e; }
+.ak-notif-badge.tone-good { background: #dcfce7; color: #166534; }
+.ak-notif-time {
+  font-size: 11.5px;
+  color: var(--ak-secondary-ink);
+}
+.ak-notif-title {
+  margin: 0 0 6px !important;
+  font-size: 15.5px !important;
+  color: var(--ak-ink) !important;
+}
+.ak-notif-body {
+  margin: 0 0 10px !important;
+  font-size: 13.5px !important;
+  color: var(--ak-secondary-ink) !important;
+}
+.ak-notif-cta {
+  margin-top: 2px;
+}
+
+/* Offline Backup & Restore Card */
+.ios-backup-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 14px;
+}
+.ios-backup-stats span {
+  font-size: 12.5px;
+  color: var(--ak-secondary-ink);
+  background: var(--ak-page);
+  border: 1px solid var(--ak-divider);
+  border-radius: 999px;
+  padding: 4px 10px;
+}
+.ios-backup-stats b {
+  color: var(--ak-primary);
+}
+.ios-backup-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ios-backup-import-btn {
+  box-sizing: border-box;
+  width: 100%;
+}
+

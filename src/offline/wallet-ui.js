@@ -2,6 +2,7 @@ import { currentWallet, hasOfflineWallet, offlineWalletAction } from './access.j
 import { encode, SYSTEMS, TERMS } from './license.js';
 import { planDisplayName } from '../plan-labels.js';
 import { showOfflineKeyResult } from './ui.js';
+import { recordLocalBillingNotification } from '../systems/notifications.js';
 
 const status = { busy: false, synced: false, message: '', error: false };
 const pendingPurchaseKey = 'astrok.offline.wallet-purchase.v1';
@@ -159,9 +160,37 @@ export function bindOfflineWallet(english, rerender) {
       if (action === 'redeem') {
         status.message = redemptionMessage(result, english);
         walletForm.reset();
+        if (!result.recovered && result.credited) {
+          const addedMm = formatMoney(result.credited, false);
+          const addedEn = formatMoney(result.credited, true);
+          const balMm = formatMoney(result.balance, false);
+          const balEn = formatMoney(result.balance, true);
+          recordLocalBillingNotification({
+            type: 'topup',
+            titleMm: `ငွေဖြည့်ပြီးပါပြီ · ${addedMm}`,
+            titleEn: `Top-Up Successful · ${addedEn}`,
+            bodyMm: `လက်ကျန်ကျပ်ငွေ ${balMm} ရှိပါပြီ။`,
+            bodyEn: `Current Kyat balance: ${balEn}.`,
+            actionTab: 'wallet'
+          });
+        }
       } else if (action === 'purchase') {
         localStorage.removeItem(pendingPurchaseKey);
         purchased = { system: fields.system, plan: fields.plan, term: fields.term };
+        const termMm = { month: 'တစ်လစာ', year: 'တစ်နှစ်စာ', lifetime: 'တစ်သက်တာ' }[fields.term] || fields.term;
+        const termEn = { month: '1 Month', year: '1 Year', lifetime: 'Lifetime' }[fields.term] || fields.term;
+        const priceMm = formatMoney(fields.price, false);
+        const priceEn = formatMoney(fields.price, true);
+        const sysUpper = String(fields.system || '').toUpperCase();
+        recordLocalBillingNotification({
+          type: 'purchase',
+          titleMm: `${sysUpper} · ${planDisplayName(fields.plan)} ဝယ်ယူပြီးပါပြီ`,
+          titleEn: `${sysUpper} · ${planDisplayName(fields.plan)} Purchased`,
+          bodyMm: `${termMm} (${priceMm}) ကို လက်ကျန်ကျပ်ငွေဖြင့် ဝယ်ယူဖွင့်လှစ်ပြီးပါပြီ။`,
+          bodyEn: `${termEn} (${priceEn}) purchased and activated with your Kyat balance.`,
+          actionTab: 'plans',
+          dedupeKey: fields.requestId ? `purchase:${fields.requestId}` : ''
+        });
       }
     } catch (error) {
       if (action === 'purchase' && Object.hasOwn(messages, error.message) && error.message !== 'NETWORK_REQUIRED') {

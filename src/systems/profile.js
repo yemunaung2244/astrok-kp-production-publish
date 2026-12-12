@@ -12,10 +12,91 @@ import {
   formatAuthError
 } from '../auth.js';
 import { offlineEdition } from '../offline/ui.js';
-import { escHtml } from './script-loader.js';
+import { escHtml, toMyDigits } from './script-loader.js';
 
 const PROFILE_PHOTO_KEY = 'astrok.web.profile.photo';
 const PROFILE_NAME_KEY = 'astrok.web.profile.displayName';
+
+const BACKUP_KEYS = {
+  profileName: PROFILE_NAME_KEY,
+  profilePhoto: PROFILE_PHOTO_KEY,
+  kpCharts: 'astrok.kp.web.charts.v2',
+  kpDisplay: 'astrok.kp.web.chart.display.v1',
+  trisakkaCharts: 'astrok.web.trisakka.saved.v1',
+  trisakkaStyle: 'astrok.web.trisakka.style.v1',
+  trisakkaTheme: 'astrok.web.trisakka.theme.v1',
+  msannCharts: 'astrok.web.msann.saved.v1',
+  vargasCharts: 'astrok.web.vargas.saved.v1',
+  lang: 'astrok.kp.web.lang',
+  billingNotifs: 'astrok.notifications.billing.v1'
+};
+
+function readLocalArray(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function getBackupStats() {
+  const kp = readLocalArray(BACKUP_KEYS.kpCharts).length;
+  const trisakka = readLocalArray(BACKUP_KEYS.trisakkaCharts).length;
+  const msann = readLocalArray(BACKUP_KEYS.msannCharts).length;
+  const vargas = readLocalArray(BACKUP_KEYS.vargasCharts).length;
+  return { kp, trisakka, msann, vargas, total: kp + trisakka + msann + vargas };
+}
+
+function buildOfflineBackupPayload() {
+  const data = {};
+  for (const [field, key] of Object.entries(BACKUP_KEYS)) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw === null) continue;
+      if (['kpCharts', 'kpDisplay', 'trisakkaCharts', 'msannCharts', 'vargasCharts', 'billingNotifs'].includes(field)) {
+        data[field] = JSON.parse(raw);
+      } else {
+        data[field] = raw;
+      }
+    } catch {}
+  }
+  return {
+    app: 'AstroK Pro',
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    data
+  };
+}
+
+function renderBackupRestoreCard(english) {
+  const t = (mm, en) => (english ? en : mm);
+  const stats = getBackupStats();
+  const n = v => (english ? String(v) : toMyDigits(v));
+  return `
+    <section class="ios-white-card ios-backup-card">
+      <h3 class="ios-card-h3">💾 ${t('Offline Backup & Restore', 'Offline Backup & Restore')}</h3>
+      <p class="ios-muted-note">${t('Profile ပုံ/အမည်နှင့် သိမ်းထားသောဇာတာများကို JSON ဖိုင်အဖြစ် Offline သိမ်းဆည်းနိုင်ပြီး စက်ပြောင်းသည့်အခါ ပြန်တင်နိုင်ပါသည်။', 'Export your profile and saved charts to a JSON file offline, and restore them anytime on a new device.')}</p>
+      <div class="ios-backup-stats">
+        <span>KP: <b>${n(stats.kp)}</b></span>
+        <span>${t('တြိစက္က', 'Trisakka')}: <b>${n(stats.trisakka)}</b></span>
+        <span>M-Sann: <b>${n(stats.msann)}</b></span>
+        <span>${t('ဝဂ္ဂစက်', 'Vargas')}: <b>${n(stats.vargas)}</b></span>
+      </div>
+      <div class="ios-backup-actions">
+        <button type="button" id="prof-backup-export" class="ios-primary-rect-btn">⬇ ${t('Backup ဖိုင်ထုတ်မည် (.json)', 'Export Backup (.json)')}</button>
+        <label class="ios-soft-action-btn ios-backup-import-btn">
+          <span>⬆ ${t('Backup ဖိုင်မှ ပြန်တင်မည်', 'Restore from Backup')}</span>
+          <span>›</span>
+          <input id="prof-backup-import" type="file" accept="application/json,.json" hidden>
+        </label>
+      </div>
+      <p class="ios-muted-note" style="margin:10px 0 0;font-size:12px">${t('မှတ်ချက် — Plan Key နှင့် ကျပ်ငွေလက်ကျန်များကို ထိခိုက်မည်မဟုတ်ပါ။', 'Note: Device Plan Keys and Kyat wallet balances are never overwritten.')}</p>
+    </section>
+  `;
+}
 
 const profState = {
   mode: 'login', // 'login' | 'signup' | 'recovery'
@@ -154,6 +235,8 @@ export function renderProfileScreen({ english, user, base }) {
           </form>
           <p class="ios-muted-note" style="margin:12px 0 0">${t('သင့် Profile ပုံနှင့် အမည်ကို ဤစက်ထဲတွင်သာ Offline သိမ်းဆည်းထားပါသည်။', 'Your profile photo and name are saved offline on this device only.')}</p>
         </section>
+
+        ${renderBackupRestoreCard(english)}
 
         ${profState.error ? `<p class="ios-notice-banner error">${escHtml(profState.error)}</p>` : ''}
         ${profState.notice ? `<p class="ios-notice-banner info">${escHtml(profState.notice)}</p>` : ''}
@@ -318,6 +401,8 @@ export function renderProfileScreen({ english, user, base }) {
         </form>
       </section>
 
+      ${renderBackupRestoreCard(english)}
+
       ${profState.error ? `<p class="ios-notice-banner error">${escHtml(profState.error)}</p>` : ''}
       ${profState.notice ? `<p class="ios-notice-banner info">${escHtml(profState.notice)}</p>` : ''}
 
@@ -334,7 +419,97 @@ export function renderProfileScreen({ english, user, base }) {
   `;
 }
 
-export function bindProfileScreen(rerender, onSignedOut, english = false) {
+export function bindProfileScreen(rerender, onSignedOut, english = false, onBackupRestored = null) {
+  document.querySelector('#prof-backup-export')?.addEventListener('click', () => {
+    try {
+      const payload = buildOfflineBackupPayload();
+      const json = JSON.stringify(payload, null, 2);
+      const blob = new Blob([json], { type: 'application/json' });
+      const dateTag = new Date().toISOString().slice(0, 10);
+      const filename = `astrok-pro-backup-${dateTag}.json`;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      profState.error = '';
+      profState.notice = english
+        ? `Backup exported (${filename}).`
+        : `Backup ဖိုင် (${filename}) ကို သိမ်းဆည်းပြီးပါပြီ။`;
+      rerender();
+    } catch {
+      profState.notice = '';
+      profState.error = english ? 'Could not export backup file.' : 'Backup ဖိုင်ထုတ်၍ မရပါ။';
+      rerender();
+    }
+  });
+
+  document.querySelector('#prof-backup-import')?.addEventListener('change', e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || ''));
+        if (parsed?.app !== 'AstroK Pro' || !parsed?.data || typeof parsed.data !== 'object') {
+          throw new Error('INVALID_BACKUP');
+        }
+        const d = parsed.data;
+        const kpCount = Array.isArray(d.kpCharts) ? d.kpCharts.length : 0;
+        const triCount = Array.isArray(d.trisakkaCharts) ? d.trisakkaCharts.length : 0;
+        const msCount = Array.isArray(d.msannCharts) ? d.msannCharts.length : 0;
+        const vgCount = Array.isArray(d.vargasCharts) ? d.vargasCharts.length : 0;
+        const totalCharts = kpCount + triCount + msCount + vgCount;
+        const confirmMsg = english
+          ? `Restore backup from ${file.name}? (${totalCharts} saved charts + profile). Your Plan Keys and wallet balance will remain untouched.`
+          : `${file.name} မှ Backup ဒေတာများ (သိမ်းထားသောဇာတာ ${toMyDigits(totalCharts)} ခု နှင့် Profile) ကို ပြန်တင်မည်လား။ Plan Key နှင့် ကျပ်ငွေလက်ကျန်များကို ထိခိုက်မည်မဟုတ်ပါ။`;
+        if (!window.confirm(confirmMsg)) return;
+
+        const setStr = (key, val) => {
+          if (typeof val === 'string') localStorage.setItem(key, val);
+        };
+        const setArr = (key, val) => {
+          if (Array.isArray(val)) localStorage.setItem(key, JSON.stringify(val));
+        };
+        const setObj = (key, val) => {
+          if (val && typeof val === 'object' && !Array.isArray(val)) localStorage.setItem(key, JSON.stringify(val));
+        };
+
+        setStr(BACKUP_KEYS.profileName, d.profileName);
+        setStr(BACKUP_KEYS.profilePhoto, d.profilePhoto);
+        setArr(BACKUP_KEYS.kpCharts, d.kpCharts);
+        setObj(BACKUP_KEYS.kpDisplay, d.kpDisplay);
+        setArr(BACKUP_KEYS.trisakkaCharts, d.trisakkaCharts);
+        setStr(BACKUP_KEYS.trisakkaStyle, d.trisakkaStyle);
+        setStr(BACKUP_KEYS.trisakkaTheme, d.trisakkaTheme);
+        setArr(BACKUP_KEYS.msannCharts, d.msannCharts);
+        setArr(BACKUP_KEYS.vargasCharts, d.vargasCharts);
+        setStr(BACKUP_KEYS.lang, d.lang);
+        setArr(BACKUP_KEYS.billingNotifs, d.billingNotifs);
+
+        if (typeof d.profileName === 'string') profState.displayName = d.profileName;
+        if (typeof d.profilePhoto === 'string') profState.photoDataUrl = d.profilePhoto;
+        if (typeof onBackupRestored === 'function') onBackupRestored();
+
+        profState.error = '';
+        profState.notice = english
+          ? `Backup restored successfully (${totalCharts} saved charts).`
+          : `Backup ဒေတာများ (ဇာတာ ${toMyDigits(totalCharts)} ခု နှင့် Profile) ကို ပြန်တင်ပြီးပါပြီ။`;
+        rerender();
+      } catch {
+        profState.notice = '';
+        profState.error = english
+          ? 'Invalid AstroK Pro backup file. Please choose a valid .json backup.'
+          : 'AstroK Pro Backup ဖိုင် မမှန်ကန်ပါ။ မှန်ကန်သော .json Backup ဖိုင်ကို ရွေးချယ်ပါ။';
+        rerender();
+      }
+    };
+    reader.readAsText(file);
+  });
+
   document.querySelectorAll('[data-prof-mode]').forEach(btn => {
     btn.addEventListener('click', () => {
       profState.mode = btn.dataset.profMode;
