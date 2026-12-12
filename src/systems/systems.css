@@ -2997,3 +2997,109 @@
   width: 100%;
 }
 
+/* Adjustable App-Wide Text / Font Size Controls */
+.ios-hero-font-btn {
+  flex-shrink: 0;
+  height: 36px;
+  min-width: 44px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(79, 51, 199, 0.22);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ak-primary);
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(79, 51, 199, 0.1);
+  transition: transform 0.12s ease, background 0.14s ease;
+}
+.ios-hero-font-btn:hover {
+  background: var(--ak-primary-soft);
+}
+.ios-hero-font-btn:active {
+  transform: scale(0.94);
+}
+.ios-font-control-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ios-font-stepper {
+  display: grid;
+  grid-template-columns: 56px 1fr 56px;
+  align-items: center;
+  gap: 10px;
+  background: var(--ak-page);
+  border: 1px solid var(--ak-divider);
+  border-radius: 16px;
+  padding: 8px;
+}
+.ios-font-step-btn {
+  height: 44px;
+  border-radius: 12px;
+  border: 1px solid rgba(79, 51, 199, 0.22);
+  background: #fff;
+  color: var(--ak-primary);
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.14s ease;
+}
+.ios-font-step-btn:active:not(:disabled) {
+  transform: scale(0.95);
+  background: var(--ak-primary-soft);
+}
+.ios-font-step-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.ios-font-value {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ios-font-value strong {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--ak-ink);
+}
+.ios-font-value small {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ak-secondary-ink);
+}
+.ios-font-presets {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.ios-font-preset-btn {
+  min-height: 38px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  border: 1px solid var(--ak-divider);
+  background: #fff;
+  color: var(--ak-ink);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+.ios-font-preset-btn.selected {
+  background: var(--ak-primary);
+  color: #fff;
+  border-color: var(--ak-primary);
+}
+.ios-font-preview {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--ak-primary-soft);
+  border: 1px solid rgba(79, 51, 199, 0.16);
+  color: var(--ak-ink);
+  font-size: 14px;
+  line-height: 1.65;
+}
+

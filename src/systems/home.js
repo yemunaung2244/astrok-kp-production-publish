@@ -6,6 +6,9 @@ import { getUnreadNotificationCount } from './notifications.js';
 import { isPlayStoreBuild } from './play-mode.js';
 import { isNadiEbookOfferOpen, nadiEbookOffer } from '../nadi-ebook-offer.js';
 import { hasSystemPremiumAccess } from './plans-wallet.js';
+import { renderFontSizeControls, bindFontSizeControls } from './font-size.js';
+
+let fontModalOpen = false;
 
 export const FREE_HOME_SYSTEMS = [
   { id: 'numerology', img: 'NumerologyGoldCardV2.jpg', titleMm: 'ဂဏန်းဗေဒင်', titleEn: 'Numerology', bottomPad: 6 },
@@ -194,6 +197,7 @@ export function renderHomeScreen({ english, user, wallet, base }) {
               <h2>${escHtml(displayName)}</h2>
             </div>
           </div>
+          <button type="button" id="home-font-size-btn" class="ios-hero-font-btn" aria-label="${t('စာလုံးအရွယ်အစား ပြောင်းရန်', 'Adjust text size')}" title="${t('စာလုံးအရွယ်အစား', 'Text size')}">Aa</button>
         </section>
 
         <button type="button" class="ios-today-strip" data-open-system="muhurat">
@@ -244,6 +248,20 @@ export function renderHomeScreen({ english, user, wallet, base }) {
       <form method="dialog"><button type="submit">OK</button></form>
     </dialog>
 
+    ${fontModalOpen ? `
+      <div class="ios-modal-backdrop" id="home-font-modal-backdrop">
+        <section class="ios-modal-sheet" role="dialog" aria-modal="true" aria-labelledby="home-font-modal-title">
+          <div class="ios-modal-head">
+            <strong id="home-font-modal-title">Aa · ${t('စာလုံးအရွယ်အစား', 'Text Size')}</strong>
+            <button type="button" id="home-font-modal-close" aria-label="${t('ပိတ်ရန်', 'Close')}">×</button>
+          </div>
+          <div style="margin-top:14px">
+            ${renderFontSizeControls(english, { showPreview: true })}
+          </div>
+        </section>
+      </div>
+    ` : ''}
+
     ${!shouldShowInvite(inviteKey) ? '' : inviteKey === ebookInviteKey ? ebookInvite(base, t) : `
       <div class="ios-modal-backdrop" id="ios-channel-invite-backdrop" style="background:rgba(8,10,28,0.76)">
         <section role="dialog" aria-modal="true" style="width:min(420px,92vw);padding:30px 24px 24px;border-radius:26px;background:linear-gradient(135deg,#33427a,#0d1736);border:1px solid #d6b36b;box-shadow:0 18px 40px rgba(0,0,0,0.45);text-align:center;color:#fff">
@@ -267,6 +285,23 @@ export function renderHomeScreen({ english, user, wallet, base }) {
 }
 
 export function bindHomeScreen(rerender) {
+  document.querySelector('#home-font-size-btn')?.addEventListener('click', e => {
+    e.stopPropagation();
+    fontModalOpen = true;
+    rerender();
+  });
+  document.querySelector('#home-font-modal-close')?.addEventListener('click', () => {
+    fontModalOpen = false;
+    rerender();
+  });
+  document.querySelector('#home-font-modal-backdrop')?.addEventListener('click', e => {
+    if (e.target.id === 'home-font-modal-backdrop') {
+      fontModalOpen = false;
+      rerender();
+    }
+  });
+  if (fontModalOpen) bindFontSizeControls(rerender);
+
   const systemDialog = document.querySelector('#ios-upcoming-system-dialog');
   document.querySelectorAll('[data-upcoming-system]').forEach(button => {
     button.addEventListener('click', () => {

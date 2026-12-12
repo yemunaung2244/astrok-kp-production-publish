@@ -13,6 +13,7 @@ import {
 } from '../auth.js';
 import { offlineEdition } from '../offline/ui.js';
 import { escHtml, toMyDigits } from './script-loader.js';
+import { FONT_SCALE_KEY, initFontScale, renderFontSizeControls, bindFontSizeControls } from './font-size.js';
 
 const PROFILE_PHOTO_KEY = 'astrok.web.profile.photo';
 const PROFILE_NAME_KEY = 'astrok.web.profile.displayName';
@@ -28,7 +29,8 @@ const BACKUP_KEYS = {
   msannCharts: 'astrok.web.msann.saved.v1',
   vargasCharts: 'astrok.web.vargas.saved.v1',
   lang: 'astrok.kp.web.lang',
-  billingNotifs: 'astrok.notifications.billing.v1'
+  billingNotifs: 'astrok.notifications.billing.v1',
+  fontScale: FONT_SCALE_KEY
 };
 
 function readLocalArray(key) {
@@ -69,6 +71,17 @@ function buildOfflineBackupPayload() {
     exportedAt: new Date().toISOString(),
     data
   };
+}
+
+function renderFontSizeCard(english) {
+  const t = (mm, en) => (english ? en : mm);
+  return `
+    <section class="ios-white-card ios-font-card">
+      <h3 class="ios-card-h3">Aa · ${t('စာလုံးအရွယ်အစား', 'Text Size')}</h3>
+      <p class="ios-muted-note">${t('App တစ်ခုလုံးရှိ စာလုံးအရွယ်အစားကို ကြီးချင်ကြီး၊ သေးချင်သေး ချိန်ညှိနိုင်ပါသည်။', 'Adjust the text size across all screens in AstroK Pro.')}</p>
+      ${renderFontSizeControls(english, { showPreview: true })}
+    </section>
+  `;
 }
 
 function renderBackupRestoreCard(english) {
@@ -236,6 +249,8 @@ export function renderProfileScreen({ english, user, base }) {
           <p class="ios-muted-note" style="margin:12px 0 0">${t('သင့် Profile ပုံနှင့် အမည်ကို ဤစက်ထဲတွင်သာ Offline သိမ်းဆည်းထားပါသည်။', 'Your profile photo and name are saved offline on this device only.')}</p>
         </section>
 
+        ${renderFontSizeCard(english)}
+
         ${renderBackupRestoreCard(english)}
 
         ${profState.error ? `<p class="ios-notice-banner error">${escHtml(profState.error)}</p>` : ''}
@@ -401,6 +416,8 @@ export function renderProfileScreen({ english, user, base }) {
         </form>
       </section>
 
+      ${renderFontSizeCard(english)}
+
       ${renderBackupRestoreCard(english)}
 
       ${profState.error ? `<p class="ios-notice-banner error">${escHtml(profState.error)}</p>` : ''}
@@ -420,6 +437,7 @@ export function renderProfileScreen({ english, user, base }) {
 }
 
 export function bindProfileScreen(rerender, onSignedOut, english = false, onBackupRestored = null) {
+  bindFontSizeControls(rerender);
   document.querySelector('#prof-backup-export')?.addEventListener('click', () => {
     try {
       const payload = buildOfflineBackupPayload();
@@ -489,6 +507,8 @@ export function bindProfileScreen(rerender, onSignedOut, english = false, onBack
         setArr(BACKUP_KEYS.vargasCharts, d.vargasCharts);
         setStr(BACKUP_KEYS.lang, d.lang);
         setArr(BACKUP_KEYS.billingNotifs, d.billingNotifs);
+        setStr(BACKUP_KEYS.fontScale, d.fontScale);
+        initFontScale();
 
         if (typeof d.profileName === 'string') profState.displayName = d.profileName;
         if (typeof d.profilePhoto === 'string') profState.photoDataUrl = d.profilePhoto;
