@@ -1,0 +1,9 @@
+[build]
+  publish = "public"
+  functions = "functions"
+
+[[redirects]]
+  from = "/activate"
+  to = "/.netlify/functions/activate"
+  status = 200
+  force = true

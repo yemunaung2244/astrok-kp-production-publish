@@ -5,6 +5,7 @@ const storageKey = 'astrok.offline.licenses.v1';
 const installationKey = 'astrok.offline.installation.v1';
 const redeemedPrefix = 'astrok.offline.redeemed.v1.';
 const activationUrls = [
+  'https://astrok-key-activation.netlify.app/activate',
   'https://astrok-pro-auth-gateway.pages.dev/activate',
   'https://astrok-telegram-sales-bot.astrok-pro-mobile.workers.dev/activate',
 ];

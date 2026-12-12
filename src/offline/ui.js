@@ -110,8 +110,8 @@ export function renderOfflineKeyResult(english, { license, error, cash }) {
     'You need a new, unused key to unlock your plan.');
   const offline = t('ဖွင့်ပြီးတဲ့ Plan ကို ဒီစက်မှာ VPN မလိုဘဲ offline သုံးနိုင်ပါတယ်။',
     'Once unlocked, your plan works offline on this device without a VPN.');
-  const connection = t('Key ပထမဆုံးဖွင့်ဖို့ အင်တာနက်လိုပါတယ်။ Server ဆီ ချိတ်မရသေးရင် VPN နဲ့ ထပ်စမ်းနိုင်ပါတယ်။',
-    'First activation needs an internet connection. If the server is still unreachable, you can retry with a VPN.');
+  const connection = t('Key ပထမဆုံးဖွင့်ဖို့ အင်တာနက်လိုပါတယ်။ ချိတ်ဆက်မှုကို စစ်ပြီး ထပ်စမ်းပေးပါ။',
+    'First activation needs an internet connection. Check your connection and try again.');
   const plans = license ? (Array.isArray(license) ? license : [license]).map(item =>
     [choose(english, names[item.system] ?? ['Plan', 'Plan']), planDisplayName(item.plan)].join(' ')) : [];
   const failure = choose(english, activationErrors[error] ?? [
