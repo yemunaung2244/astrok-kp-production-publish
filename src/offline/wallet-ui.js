@@ -75,10 +75,9 @@ export function showOfflineKyatKeyResult(english, result, error) {
 }
 
 export function renderOfflineBalance(english) {
-  const { kyatBalance, kyatBalanceFresh } = currentWallet();
+  const { kyatBalance } = currentWallet();
   if (kyatBalance === null) return '—';
-  const amount = formatMoney(kyatBalance, english);
-  return kyatBalanceFresh && navigator.onLine !== false ? amount : `${amount} · ${english ? 'Last synced' : 'နောက်ဆုံးလက်ကျန်'}`;
+  return formatMoney(kyatBalance, english);
 }
 
 export function renderOfflineTopUp(appHeader, english) {
