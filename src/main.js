@@ -307,17 +307,13 @@ function bindCommon(){
   document.querySelector('[data-back]')?.addEventListener('click',goBack);
   document.querySelectorAll('[data-kp-unlock]').forEach(button=>button.addEventListener('click',()=>openKPUnlock(button.dataset.kpUnlock)));
   document.querySelector('#kp-unlock-close')?.addEventListener('click',()=>{state.unlockOpen=false;state.unlockError='';render();});
-  document.querySelector('#copy-activation-device')?.addEventListener('click',async event=>{
-    const button=event.currentTarget, field=document.querySelector('#offline-device-code');
-    try{
-      const code=await offlineDeviceCode();
-      field.value=code;field.hidden=false;
-      let copied=false;
-      try{if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(code);copied=true;}}catch{}
-      button.textContent=copied?title('Device Code ကူးပြီးပါပြီ','Device Code copied'):title('Device Code ကို အပေါ်မှာပြထားပါတယ်','Device Code is shown above');
-    }catch{
-      button.textContent=title('Device Code မထုတ်နိုင်ပါ။ စာမျက်နှာကို Refresh လုပ်ပါ။','Could not create Device Code. Refresh the page.');
-    }
+  document.querySelectorAll('[data-telegram-activation]').forEach(link => {
+    offlineDeviceCode().then(device => {
+      link.href = 'https://t.me/AstroKpro_bot?start=activate_' + device;
+      link.removeAttribute('aria-disabled');
+    }).catch(() => {
+      link.textContent = title('Telegram ချိတ်မရပါ။ စာမျက်နှာ ပြန်ဖွင့်ပါ။', 'Could not prepare Telegram. Reload this page.');
+    });
   });
   document.querySelector('#kp-unlock-form')?.addEventListener('submit',async event=>{
     event.preventDefault();

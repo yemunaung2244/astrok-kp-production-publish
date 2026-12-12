@@ -87,8 +87,8 @@ const activationErrors = {
     'Could not connect to the activation server.',
   ],
   BOT_CLAIM_REQUIRED: [
-    'VPN မလိုဘဲ Key ဖွင့်ရန် Device Code ကိုကူးပြီး Telegram Bot ထံ /claim PlanKey DeviceCode ပုံစံနဲ့ပို့ပါ။ Bot ပြန်ပေးတဲ့ Offline License ကို ဒီနေရာမှာထည့်ပါ။',
-    'To activate without a VPN, copy the Device Code and send /claim PlanKey DeviceCode to @AstroKpro_bot. Paste the Offline License the bot returns here.',
+    'Telegram နဲ့ Key ဖွင့်ရန် ကိုနှိပ်ပါ။ Bot ဆီ Plan Key ပို့ပြီး ပြန်ရတဲ့ License ကို ဒီမှာထည့်ပါ။',
+    'Choose Activate via Telegram. Send the bot your Plan Key and paste the license it returns here.',
   ],
   LEGACY_KEY: [
     'မဖွင့်ရသေးတဲ့ Key အဟောင်းကို Admin ဆီက ပြန်ထုတ်ပေးဖို့ တောင်းပါ။',
@@ -172,16 +172,11 @@ export function offlinePlanPanel(english, error, busy, wallet) {
       <form id="kp-unlock-form" aria-busy="${busy}">
         <label for="kp-key" class="key-label">${t('Plan Key၊ Offline License သို့မဟုတ် ကျပ်ငွေ Key', 'Plan Key, Offline License, or Kyat Key')}</label>
         <input id="kp-key" name="code" required maxlength="4500" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="AKR1-… / AKO1.… / AKC1-…">
-        <div class="key-device-claim">
-          <button class="key-device-button" id="copy-activation-device" type="button">${t('VPN မလိုဘဲ Key ဖွင့်ရန် Device Code ကူးမည်', 'Copy Device Code for VPN-free activation')}</button>
-          <p>${t('အပေါ်က Device Code နဲ့ Telegram Bot ရရှိထားသော Plan Key ကို /claim PlanKey DeviceCode ပုံစံနဲ့ပို့ပါ။ Bot ပြန်ပေးသော Offline License ကို Key နေရာမှာထည့်ပါ။', 'Send your Telegram Plan Key and Device Code to the bot as /claim PlanKey DeviceCode. Paste the Offline License the bot returns into the Key field.')}</p>
-          <input id="offline-device-code" aria-label="${t('Device Code', 'Device Code')}" readonly hidden>
-          <a class="key-bot-link" href="https://t.me/AstroKpro_bot" target="_blank" rel="noopener noreferrer">${t('AstroK Bot ဖွင့်ရန်', 'Open AstroK Bot')}</a>
-        </div>
         <button class="key-submit" type="submit" ${busy ? 'disabled' : ''}>
           <span class="key-spinner" aria-hidden="true" ${busy ? '' : 'hidden'}></span>
           <span data-key-label data-idle="${idle}" data-pending="${pending}">${busy ? pending : idle}</span>
         </button>
+        <a class="key-bot-link" data-telegram-activation aria-disabled="true" target="_blank" rel="noopener noreferrer">${t('Telegram နဲ့ Key ဖွင့်ရန်', 'Activate via Telegram')}</a>
         ${error ? `<p class="key-error" role="alert">${escapeHtml(error)}</p>` : ''}
       </form>
     </section>
