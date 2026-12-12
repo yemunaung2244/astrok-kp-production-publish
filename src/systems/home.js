@@ -146,6 +146,15 @@ export function renderHomeScreen({ english, user, wallet, base }) {
   const t = (mm, en) => (english ? en : mm);
   const kyat = wallet?.kyatBalance ?? 0;
   const hasVault = Boolean(wallet?.bankVault && (wallet?.bankVaultLifetime || (wallet?.bankVaultExpiresAt && Date.parse(wallet.bankVaultExpiresAt) > Date.now())));
+  const totalAdvanced = ADVANCED_HOME_SYSTEMS.length;
+  const unlockedCount = hasVault
+    ? totalAdvanced
+    : ADVANCED_HOME_SYSTEMS.filter(sys => isSystemUnlocked(wallet, sys.planKey)).length;
+  const planSummaryPill = hasVault
+    ? `<span class="ios-vault-pill">✦ ${wallet?.bankVaultLifetime ? t('ဘဏ်တိုက် · တစ်သက်တာ', 'Bank Vault · Lifetime') : t('ဘဏ်တိုက်', 'Bank Vault')}</span>`
+    : unlockedCount > 0
+      ? `<span class="ios-unlocked-summary-pill">✓ ${t(`ဖွင့်ပြီး ${toMyDigits(unlockedCount)}/${toMyDigits(totalAdvanced)}`, `${unlockedCount}/${totalAdvanced} Unlocked`)}</span>`
+      : `<span class="ios-free-summary-pill">${t(`အခမဲ့ ${toMyDigits(FREE_HOME_SYSTEMS.length)} ခု`, `${FREE_HOME_SYSTEMS.length} Free`)}</span>`;
   const displayName = getSavedProfileName(user);
   const photo = getSavedProfilePhoto();
   const initial = displayName.slice(0, 1).toUpperCase();
@@ -199,7 +208,7 @@ ${offlineEdition ? `<button type="button" class="ios-kyat-capsule" data-entry-ta
               <p>${t('KP နက္ခတ်ဗေဒင်', 'KP Astrology')}</p>
               <div class="ios-hero-badges">
                 <span class="ios-ver-pill">v5.0</span>
-                ${hasVault ? `<span class="ios-vault-pill">${t('ဘဏ်တိုက်', 'Bank Vault')}</span>` : ''}
+                ${planSummaryPill}
               </div>
             </div>
           </div>

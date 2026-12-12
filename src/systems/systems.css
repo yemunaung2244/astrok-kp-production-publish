@@ -243,12 +243,56 @@
 .ios-vault-pill {
   display: inline-block;
   font-size: 11px;
-  font-weight: 600;
-  color: var(--ak-primary);
-  background: rgba(255, 255, 255, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  padding: 2px 8px;
+  font-weight: 700;
+  color: #92400E;
+  background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  padding: 2px 9px;
   border-radius: 999px;
+}
+.ios-unlocked-summary-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
+  color: #166534;
+  background: rgba(220, 252, 231, 0.92);
+  border: 1px solid rgba(22, 163, 74, 0.28);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+.ios-free-summary-pill {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  color: #166534;
+  background: rgba(240, 253, 244, 0.88);
+  border: 1px solid rgba(22, 163, 74, 0.22);
+  padding: 2px 9px;
+  border-radius: 999px;
+}
+
+/* Tactile Press Feedback & Touch Polish */
+.ios-profile-hero,
+.ios-today-strip,
+.ios-gold-card,
+.ios-tab-btn,
+.ios-kyat-capsule,
+.ios-bell-circle,
+.ios-lang-btn {
+  -webkit-tap-highlight-color: transparent;
+}
+.ios-profile-hero {
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.14s ease;
+}
+.ios-profile-hero:active {
+  transform: scale(0.98);
+  box-shadow: 0 2px 8px rgba(79, 51, 199, 0.14);
+}
+.ios-tab-btn {
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ios-tab-btn:active {
+  transform: scale(0.93);
 }
 
 /* Today's Quick Strip */
@@ -266,11 +310,15 @@
   box-shadow: 0 2px 8px rgba(112, 79, 33, 0.08);
   text-align: left;
   cursor: pointer;
-  transition: transform 0.14s ease, background 0.14s ease;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), background 0.14s ease, box-shadow 0.14s ease;
 }
 .ios-today-strip:hover {
   background: rgba(255, 251, 242, 0.94);
   transform: translateY(-1px);
+}
+.ios-today-strip:active {
+  transform: scale(0.98);
+  box-shadow: 0 1px 5px rgba(214, 153, 31, 0.22);
 }
 .ios-today-icon {
   width: 28px;
@@ -337,11 +385,16 @@
   padding: 0;
   cursor: pointer;
   box-shadow: 0 4px 10px rgba(214, 153, 31, 0.16);
-  transition: transform 0.16s ease, box-shadow 0.16s ease;
+  transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.16s ease, border-color 0.16s ease;
 }
 .ios-gold-card:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 18px rgba(214, 153, 31, 0.26);
+}
+.ios-gold-card:active {
+  transform: scale(0.965);
+  border-color: rgba(214, 153, 31, 0.85);
+  box-shadow: 0 0 0 3px rgba(214, 153, 31, 0.22), 0 3px 10px rgba(214, 153, 31, 0.28);
 }
 .ios-card-badge {
   position: absolute;
