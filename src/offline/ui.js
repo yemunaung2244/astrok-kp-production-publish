@@ -86,14 +86,6 @@ const activationErrors = {
     'Key စစ်တဲ့ server ကို ချိတ်မရသေးပါ။',
     'Could not connect to the activation server.',
   ],
-  BOT_CLAIM_REQUIRED: [
-    'Telegram နဲ့ Key ဖွင့်ရန် ကိုနှိပ်ပါ။ Bot ဆီ Plan Key ပို့ပြီး ပြန်ရတဲ့ License ကို ဒီမှာထည့်ပါ။',
-    'Choose Activate via Telegram. Send the bot your Plan Key and paste the license it returns here.',
-  ],
-  LEGACY_KEY: [
-    'မဖွင့်ရသေးတဲ့ Key အဟောင်းကို Admin ဆီက ပြန်ထုတ်ပေးဖို့ တောင်းပါ။',
-    'Ask the admin to reissue this unused legacy key.',
-  ],
   EXPIRED: [
     'ဒီ Key ရဲ့ သက်တမ်း ကုန်သွားပါပြီ။',
     'This key has expired.',
@@ -114,15 +106,10 @@ export function renderOfflineKeyResult(english, { license, error, cash }) {
     'You need a new, unused key to unlock your plan.');
   const offline = t('ဖွင့်ပြီးတဲ့ Plan ကို ဒီစက်မှာ VPN မလိုဘဲ offline သုံးနိုင်ပါတယ်။',
     'Once unlocked, your plan works offline on this device without a VPN.');
-  const connection = error === 'BOT_CLAIM_REQUIRED'
-    ? choose(english, activationErrors.BOT_CLAIM_REQUIRED)
-    : t('အင်တာနက်ချိတ်ဆက်မှုကို စစ်ပြီး ထပ်စမ်းပေးပါ။',
-      'Check your internet connection and try again.');
+  const connection = t('အင်တာနက်ချိတ်ဆက်မှုကို စစ်ပြီး ထပ်စမ်းပေးပါ။', 'Check your internet connection and try again.');
   const plans = license ? (Array.isArray(license) ? license : [license]).map(item =>
     [choose(english, names[item.system] ?? ['Plan', 'Plan']), planDisplayName(item.plan)].join(' ')) : [];
-  const failure = choose(english, error === 'BOT_CLAIM_REQUIRED' ? [
-    'ဒီနေရာကနေ တိုက်ရိုက် Key စစ်မရပါ။', 'Direct key verification is unavailable here.',
-  ] : activationErrors[error] ?? [
+  const failure = choose(english, activationErrors[error] ?? [
     'Bot ပို့ထားတဲ့ Key ကို အပြည့်အစုံ ကူးထည့်ပြီး ထပ်စမ်းပါ။',
     'Paste the complete key from the bot and try again.',
   ]);
@@ -170,13 +157,12 @@ export function offlinePlanPanel(english, error, busy, wallet) {
     <section class="key-entry-card">
       <h2>${t('Key ဖြည့်ရန်', 'Enter Key')}</h2>
       <form id="kp-unlock-form" aria-busy="${busy}">
-        <label for="kp-key" class="key-label">${t('Plan Key၊ Offline License သို့မဟုတ် ကျပ်ငွေ Key', 'Plan Key, Offline License, or Kyat Key')}</label>
-        <input id="kp-key" name="code" required maxlength="4500" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="AKR1-… / AKO1.… / AKC1-…">
+        <label for="kp-key" class="key-label">${t('Plan Key သို့မဟုတ် ကျပ်ငွေ Key', 'Plan Key or Kyat Key')}</label>
+        <input id="kp-key" name="code" required maxlength="4500" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="AKR1-… / AKC1-…">
         <button class="key-submit" type="submit" ${busy ? 'disabled' : ''}>
           <span class="key-spinner" aria-hidden="true" ${busy ? '' : 'hidden'}></span>
           <span data-key-label data-idle="${idle}" data-pending="${pending}">${busy ? pending : idle}</span>
         </button>
-        <a class="key-bot-link" data-telegram-activation aria-disabled="true" target="_blank" rel="noopener noreferrer">${t('Telegram နဲ့ Key ဖွင့်ရန်', 'Activate via Telegram')}</a>
         ${error ? `<p class="key-error" role="alert">${escapeHtml(error)}</p>` : ''}
       </form>
     </section>

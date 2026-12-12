@@ -48,8 +48,6 @@
   .key-spinner { animation-duration: 1.6s; }
 }
 .key-error { color: #9d2938; margin: 0; font-size: .875rem; }
-.key-bot-link { color: #4f3bb5; font-size: .875rem; font-weight: 700; text-align: center; }
-.key-bot-link[aria-disabled="true"] { opacity: .6; }
 .key-plan-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
 .key-plan, .key-plans-empty { padding: 12px 15px; color: #454e6f; box-sizing: border-box; }
 .key-plan-title { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; color: #202d62; }

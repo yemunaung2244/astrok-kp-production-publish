@@ -19,7 +19,6 @@ import { RECTIFICATION_EVENTS, RECTIFICATION_APPEARANCE, rectifyBirthTime, recti
 import { horaryReading } from './kp-horary-readings.js';
 import { tspReading } from './kp-tsp-reading.js';
 import { hasKPAccess, verifyKPKey, restoreKPAccess, clearKPAccess, currentKPPlan, currentWallet } from './kp-access.js';
-import { offlineDeviceCode } from './offline/access.js';
 import { renderHomeScreen, bindHomeScreen, renderIOSFloatingTabBar } from './systems/home.js';
 import { renderProfileScreen, bindProfileScreen, enterPasswordRecoveryMode, setAuthErrorBanner, loadCloudProfile, clearCachedProfile } from './systems/profile.js';
 import { renderNotificationsScreen, bindNotificationsScreen, refreshUnreadNotifications } from './systems/notifications.js';
@@ -307,14 +306,6 @@ function bindCommon(){
   document.querySelector('[data-back]')?.addEventListener('click',goBack);
   document.querySelectorAll('[data-kp-unlock]').forEach(button=>button.addEventListener('click',()=>openKPUnlock(button.dataset.kpUnlock)));
   document.querySelector('#kp-unlock-close')?.addEventListener('click',()=>{state.unlockOpen=false;state.unlockError='';render();});
-  document.querySelectorAll('[data-telegram-activation]').forEach(link => {
-    offlineDeviceCode().then(device => {
-      link.href = 'https://t.me/AstroKpro_bot?start=activate_' + device;
-      link.removeAttribute('aria-disabled');
-    }).catch(() => {
-      link.textContent = title('Telegram ချိတ်မရပါ။ စာမျက်နှာ ပြန်ဖွင့်ပါ။', 'Could not prepare Telegram. Reload this page.');
-    });
-  });
   document.querySelector('#kp-unlock-form')?.addEventListener('submit',async event=>{
     event.preventDefault();
     if(state.unlockBusy)return;
