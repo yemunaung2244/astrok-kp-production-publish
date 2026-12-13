@@ -360,7 +360,7 @@ html,body,#app,.web-stage,.ios-app{max-width:100%;overflow-x:clip}
 .kp-entry-navigation button{border:0;background:transparent;color:#717183;display:flex;align-items:center;flex-direction:column;gap:3px;min-height:54px;cursor:pointer;border-radius:13px;font-family:inherit}
 .kp-entry-navigation button>span{font-size:25px;line-height:29px}.kp-entry-navigation button>b{font-size:13px}
 .kp-entry-navigation button[aria-current]{color:#5334c7;background:#f0ebff}
-.ios-app:has(.kp-entry-navigation) .entry-content{padding-bottom:110px}
+.ios-app:has(.kp-entry-navigation) .entry-content,.ios-app:has(.ios-floating-tabbar) .entry-content{padding-bottom:110px}
 .kp-entry-panel{width:min(100%,680px);margin:auto;padding:18px 16px 115px}
 .kp-plans{display:grid;gap:16px}.kp-plan-card,.kp-key-panel{background:white;border:1px solid #e3e0ee;border-radius:18px;padding:18px;box-shadow:0 4px 18px #25224c06}
 .kp-plan-card h2{display:flex;align-items:center;flex-wrap:wrap;gap:10px;font-size:23px;color:#29264e;margin:0 0 15px}.current-plan{font-size:12px;color:#18764d}
@@ -368,7 +368,7 @@ html,body,#app,.web-stage,.ios-app{max-width:100%;overflow-x:clip}
 .kp-plan-card button,.kp-key-panel button,#plan-contact-dialog a,#plan-contact-dialog button{display:block;width:100%;border:0;border-radius:12px;padding:12px;background:#5135bf;color:white;font:inherit;font-weight:700;cursor:pointer;text-align:center;text-decoration:none}
 .kp-key-panel h2{font-size:20px;color:#383079}.kp-key-panel p{font-size:14px;line-height:1.8;color:#686579}.kp-key-panel input{width:100%;border:1px solid #c9c3df;border-radius:11px;min-height:49px;padding:12px;font:inherit;margin:8px 0 15px}.kp-key-panel .key-plan-link{background:#f0ecfb;color:#5034b9;margin-top:14px}.kp-key-panel button:disabled{opacity:.6;cursor:wait}
 #plan-contact-dialog{border:0;border-radius:20px;padding:24px;width:min(90vw,420px);box-shadow:0 20px 80px #20193640;color:#2d254c}#plan-contact-dialog::backdrop{background:#14102866}#plan-contact-dialog h2{font-size:18px;line-height:1.9;margin:0 0 20px}#plan-contact-dialog button{margin-top:10px;background:#f0ecfb;color:#5034b9}
-@media print{.kp-entry-navigation{display:none}}
+@media print{.kp-entry-navigation,.ios-floating-tabbar{display:none}}
 
 /* First-open KP channel invitation */
 .channel-invite-backdrop{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:20px;background:rgba(7,10,29,.75);backdrop-filter:blur(9px)}

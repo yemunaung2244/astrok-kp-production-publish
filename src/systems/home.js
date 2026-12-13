@@ -89,19 +89,19 @@ export function renderIOSFloatingTabBar(screen, english) {
     },
     ...(isPlayStoreBuild ? [] : [{
       id: 'plans',
-      label: offlineEdition ? t('အစီအစဉ်','Plans') : t('ငွေဖြည့်ရန်', 'Top Up'),
+      label: t('အစီအစဉ်', 'Plans'),
       icon: '<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M2 10h20M6 15h4"/>'
     }]),
     {
-      id: offlineEdition ? 'key' : 'profile',
-      label: offlineEdition ? t('Key ဖြည့်ရန်','Enter Key') : t('ပရိုဖိုင်', 'Profile'),
-      icon: '<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>'
+      id: 'key',
+      label: t('Key ဖြည့်ရန်', 'Enter Key'),
+      icon: '<circle cx="8" cy="9" r="5"/><path d="m12 13 8 8m-4-4 3-3m-6 0 3-3"/>'
     }
   ];
   return `
     <nav class="ios-floating-tabbar" aria-label="${t('မူလလမ်းညွှန်', 'Main navigation')}">
       ${tabs.map(tab => {
-        const selected = screen === tab.id || (tab.id === 'plans' && screen === 'key');
+        const selected = screen === tab.id;
         return `
           <button type="button" class="ios-tab-btn ${selected ? 'selected' : ''}" data-entry-tab="${tab.id}" ${selected ? 'aria-current="page"' : ''}>
             <span class="ios-tab-icon" aria-hidden="true">
