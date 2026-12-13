@@ -13,64 +13,34 @@ import {
 } from '../auth.js';
 import { offlineEdition } from '../offline/ui.js';
 import { escHtml, toMyDigits } from './script-loader.js';
-import { FONT_SCALE_KEY, initFontScale, renderFontSizeControls, bindFontSizeControls } from './font-size.js';
+import { renderFontSizeControls, bindFontSizeControls } from './font-size.js';
+import {
+  PROFILE_PHOTO_KEY,
+  PROFILE_NAME_KEY,
+  getBackupStats,
+  buildOfflineBackupPayload,
+  applyBackupPayload,
+  isValidBackupPayload,
+  countPayloadCharts,
+  getAutoBackupStatus,
+  saveAutoBackupNow
+} from './auto-backup.js';
 
-const PROFILE_PHOTO_KEY = 'astrok.web.profile.photo';
-const PROFILE_NAME_KEY = 'astrok.web.profile.displayName';
-
-const BACKUP_KEYS = {
-  profileName: PROFILE_NAME_KEY,
-  profilePhoto: PROFILE_PHOTO_KEY,
-  kpCharts: 'astrok.kp.web.charts.v2',
-  kpDisplay: 'astrok.kp.web.chart.display.v1',
-  trisakkaCharts: 'astrok.web.trisakka.saved.v1',
-  trisakkaStyle: 'astrok.web.trisakka.style.v1',
-  trisakkaTheme: 'astrok.web.trisakka.theme.v1',
-  msannCharts: 'astrok.web.msann.saved.v1',
-  vargasCharts: 'astrok.web.vargas.saved.v1',
-  lang: 'astrok.kp.web.lang',
-  billingNotifs: 'astrok.notifications.billing.v1',
-  fontScale: FONT_SCALE_KEY
-};
-
-function readLocalArray(key) {
+function formatAutoBackupTime(iso, english) {
+  if (!iso) return '';
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return '';
   try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    return new Intl.DateTimeFormat(english ? 'en-US' : 'my-MM', {
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: 'Asia/Yangon'
+    }).format(new Date(ts));
   } catch {
-    return [];
+    return iso.slice(0, 16).replace('T', ' ');
   }
-}
-
-function getBackupStats() {
-  const kp = readLocalArray(BACKUP_KEYS.kpCharts).length;
-  const trisakka = readLocalArray(BACKUP_KEYS.trisakkaCharts).length;
-  const msann = readLocalArray(BACKUP_KEYS.msannCharts).length;
-  const vargas = readLocalArray(BACKUP_KEYS.vargasCharts).length;
-  return { kp, trisakka, msann, vargas, total: kp + trisakka + msann + vargas };
-}
-
-function buildOfflineBackupPayload() {
-  const data = {};
-  for (const [field, key] of Object.entries(BACKUP_KEYS)) {
-    try {
-      const raw = localStorage.getItem(key);
-      if (raw === null) continue;
-      if (['kpCharts', 'kpDisplay', 'trisakkaCharts', 'msannCharts', 'vargasCharts', 'billingNotifs'].includes(field)) {
-        data[field] = JSON.parse(raw);
-      } else {
-        data[field] = raw;
-      }
-    } catch {}
-  }
-  return {
-    app: 'AstroK Pro',
-    version: 1,
-    exportedAt: new Date().toISOString(),
-    data
-  };
 }
 
 function renderFontSizeCard(english) {
@@ -87,11 +57,19 @@ function renderFontSizeCard(english) {
 function renderBackupRestoreCard(english) {
   const t = (mm, en) => (english ? en : mm);
   const stats = getBackupStats();
+  const autoStatus = getAutoBackupStatus();
+  const savedTime = formatAutoBackupTime(autoStatus.lastSavedAt, english);
   const n = v => (english ? String(v) : toMyDigits(v));
   return `
     <section class="ios-white-card ios-backup-card">
-      <h3 class="ios-card-h3">💾 ${t('Offline Backup & Restore', 'Offline Backup & Restore')}</h3>
-      <p class="ios-muted-note">${t('Profile ပုံ/အမည်နှင့် သိမ်းထားသောဇာတာများကို JSON ဖိုင်အဖြစ် Offline သိမ်းဆည်းနိုင်ပြီး စက်ပြောင်းသည့်အခါ ပြန်တင်နိုင်ပါသည်။', 'Export your profile and saved charts to a JSON file offline, and restore them anytime on a new device.')}</p>
+      <h3 class="ios-card-h3">💾 ${t('Auto Backup & Restore', 'Auto Backup & Restore')}</h3>
+      <div class="ios-autobackup-badge">
+        <strong>✓ ${t('Auto Backup & Auto Restore ဖွင့်ထားသည်', 'Auto Backup & Auto Restore active')}</strong>
+        <small>${autoStatus.nativeBridge
+          ? t('Android Auto Backup + စက်တွင်း ၂ ထပ်သိမ်းဆည်းမှု ချိတ်ဆက်ထားပြီး App ပြန်တင်သည့်အခါ အလိုအလျောက် ပြန်တင်ပေးပါမည်။', 'Android Auto Backup + dual local protection active. Your charts restore automatically when reinstalling the app.')
+          : t('ဇာတာနှင့် Profile ပြောင်းလဲတိုင်း စက်တွင်း၌ အလိုအလျောက် ၂ ထပ် Backup သိမ်းဆည်းပေးနေပါသည်။', 'Your charts and profile are automatically mirrored locally after every change.')}${savedTime ? ` · ${t('နောက်ဆုံးသိမ်းချိန်', 'Last saved')}: ${escHtml(savedTime)}` : ''}</small>
+        ${autoStatus.lastRestored ? `<small class="ios-autobackup-restored">✨ ${t(`အလိုအလျောက် ပြန်တင်ပြီးပါပြီ (ဇာတာ ${n(autoStatus.lastRestored.charts)} ခု)`, `Automatically restored (${n(autoStatus.lastRestored.charts)} charts)`)}</small>` : ''}
+      </div>
       <div class="ios-backup-stats">
         <span>KP: <b>${n(stats.kp)}</b></span>
         <span>${t('တြိစက္က', 'Trisakka')}: <b>${n(stats.trisakka)}</b></span>
@@ -472,43 +450,18 @@ export function bindProfileScreen(rerender, onSignedOut, english = false, onBack
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result || ''));
-        if (parsed?.app !== 'AstroK Pro' || !parsed?.data || typeof parsed.data !== 'object') {
+        if (!isValidBackupPayload(parsed)) {
           throw new Error('INVALID_BACKUP');
         }
         const d = parsed.data;
-        const kpCount = Array.isArray(d.kpCharts) ? d.kpCharts.length : 0;
-        const triCount = Array.isArray(d.trisakkaCharts) ? d.trisakkaCharts.length : 0;
-        const msCount = Array.isArray(d.msannCharts) ? d.msannCharts.length : 0;
-        const vgCount = Array.isArray(d.vargasCharts) ? d.vargasCharts.length : 0;
-        const totalCharts = kpCount + triCount + msCount + vgCount;
+        const totalCharts = countPayloadCharts(parsed);
         const confirmMsg = english
           ? `Restore backup from ${file.name}? (${totalCharts} saved charts + profile). Your Plan Keys and wallet balance will remain untouched.`
           : `${file.name} မှ Backup ဒေတာများ (သိမ်းထားသောဇာတာ ${toMyDigits(totalCharts)} ခု နှင့် Profile) ကို ပြန်တင်မည်လား။ Plan Key နှင့် ကျပ်ငွေလက်ကျန်များကို ထိခိုက်မည်မဟုတ်ပါ။`;
         if (!window.confirm(confirmMsg)) return;
 
-        const setStr = (key, val) => {
-          if (typeof val === 'string') localStorage.setItem(key, val);
-        };
-        const setArr = (key, val) => {
-          if (Array.isArray(val)) localStorage.setItem(key, JSON.stringify(val));
-        };
-        const setObj = (key, val) => {
-          if (val && typeof val === 'object' && !Array.isArray(val)) localStorage.setItem(key, JSON.stringify(val));
-        };
-
-        setStr(BACKUP_KEYS.profileName, d.profileName);
-        setStr(BACKUP_KEYS.profilePhoto, d.profilePhoto);
-        setArr(BACKUP_KEYS.kpCharts, d.kpCharts);
-        setObj(BACKUP_KEYS.kpDisplay, d.kpDisplay);
-        setArr(BACKUP_KEYS.trisakkaCharts, d.trisakkaCharts);
-        setStr(BACKUP_KEYS.trisakkaStyle, d.trisakkaStyle);
-        setStr(BACKUP_KEYS.trisakkaTheme, d.trisakkaTheme);
-        setArr(BACKUP_KEYS.msannCharts, d.msannCharts);
-        setArr(BACKUP_KEYS.vargasCharts, d.vargasCharts);
-        setStr(BACKUP_KEYS.lang, d.lang);
-        setArr(BACKUP_KEYS.billingNotifs, d.billingNotifs);
-        setStr(BACKUP_KEYS.fontScale, d.fontScale);
-        initFontScale();
+        applyBackupPayload(parsed);
+        void saveAutoBackupNow();
 
         if (typeof d.profileName === 'string') profState.displayName = d.profileName;
         if (typeof d.profilePhoto === 'string') profState.photoDataUrl = d.profilePhoto;

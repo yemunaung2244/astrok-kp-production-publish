@@ -23,6 +23,7 @@ import { renderHomeScreen, bindHomeScreen, renderIOSFloatingTabBar } from './sys
 import { renderProfileScreen, bindProfileScreen, enterPasswordRecoveryMode, setAuthErrorBanner, loadCloudProfile, clearCachedProfile } from './systems/profile.js';
 import { renderNotificationsScreen, bindNotificationsScreen, refreshUnreadNotifications, recordLocalBillingNotification } from './systems/notifications.js';
 import { initFontScale } from './systems/font-size.js';
+import { initAutoBackup } from './systems/auto-backup.js';
 import { renderNumerologyScreen, bindNumerologyScreen } from './systems/numerology.js';
 import { renderGypsyScreen, bindGypsyScreen } from './systems/gypsy.js';
 import { renderTrisakkaScreen, bindTrisakkaScreen } from './systems/trisakka.js';
@@ -483,7 +484,7 @@ function formatDate(value){return new Intl.DateTimeFormat(state.english?'en-GB':
 
 const hasAuthCallback=/[?&#](access_token|refresh_token|code|type=recovery|error_description)=/.test(location.href);
 if(!offlineEdition)authClient.auth.onAuthStateChange((event,session)=>{const previousUser=account.user?.id;account.user=session?.user||null;account.busy=false;if(session)account.open=false;if(event==='PASSWORD_RECOVERY'){enterPasswordRecoveryMode();state.screen='profile';history.replaceState({screen:'profile'},'','#profile');}else if(event==='SIGNED_IN'&&/[?&#](access_token|code)=/.test(location.href)){history.replaceState({screen:state.screen},'',`${location.pathname}#${state.screen}`);}if(previousUser!==account.user?.id){clearKPAccess();state.kpAuthorized=false;if(account.user){const userId=account.user.id;restoreAccountCharts(userId);setTimeout(async()=>{const [active]=await Promise.all([restoreKPAccess(),loadCloudProfile(userId),refreshUnreadNotifications(userId)]);if(userId===account.user?.id){state.kpAuthorized=active;render();}},0);}else{clearCachedProfile();state.saved=localCharts();}}render();});
-initFontScale();const initialHash=location.hash.slice(1);state.screen=['home','wallet','profile','notifications','entry','plans','key','numerology','gypsy','trisakka','msann','muhurat','tarot','destiny-matrix','vargas','courses'].includes(initialHash)?initialHash:'home';channelInviteOpen=false;if(offlineEdition||!hasAuthCallback)history.replaceState({screen:state.screen},'',`#${state.screen}`);render();
+void initAutoBackup(()=>{state.saved=localCharts();state.chartDisplay=savedChartDisplay();state.english=localStorage.getItem('astrok.kp.web.lang')==='en';initFontScale();render();});initFontScale();const initialHash=location.hash.slice(1);state.screen=['home','wallet','profile','notifications','entry','plans','key','numerology','gypsy','trisakka','msann','muhurat','tarot','destiny-matrix','vargas','courses'].includes(initialHash)?initialHash:'home';channelInviteOpen=false;if(offlineEdition||!hasAuthCallback)history.replaceState({screen:state.screen},'',`#${state.screen}`);render();
 if(offlineEdition){
   initOfflineWalletConnection();
   void refreshWallet();

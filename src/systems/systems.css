@@ -3013,6 +3013,30 @@
 }
 
 /* Offline Backup & Restore Card */
+.ios-autobackup-badge {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  margin: 8px 0 12px;
+  border-radius: 13px;
+  background: #ECFDF5;
+  border: 1px solid rgba(22, 163, 74, 0.28);
+  color: #166534;
+}
+.ios-autobackup-badge strong {
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.ios-autobackup-badge small {
+  font-size: 12px;
+  line-height: 1.5;
+  color: #15803D;
+}
+.ios-autobackup-restored {
+  font-weight: 700;
+  color: #0F5132 !important;
+}
 .ios-backup-stats {
   display: flex;
   flex-wrap: wrap;
