@@ -1303,9 +1303,20 @@
 .ios-book-info h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--ak-ink); line-height: 1.4; }
 .ios-book-desc { margin: 0; font-size: 12.5px; color: var(--ak-secondary-ink); line-height: 1.5; }
 .ios-book-meta { margin: 0; font-size: 11.5px; color: var(--ak-secondary-ink); }
-.ios-book-price { margin: 0; font-size: 12.5px; font-weight: 700; }
+.ios-book-price { margin: 0; font-size: 12.5px; font-weight: 700; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ios-book-price.free { color: var(--ak-accent); }
 .ios-book-price.paid { color: var(--ak-gold); }
+.ios-book-price.vault { color: #15803d; }
+.ios-book-price-old { color: var(--ak-secondary-ink); font-weight: 500; opacity: 0.78; }
+.ios-books-vault-banner {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 14px; border-radius: 14px;
+  background: linear-gradient(135deg, #FEF9E7, #FDF2D0);
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  color: #78350F; font-size: 13px; font-weight: 600; line-height: 1.5;
+}
+.ios-books-vault-banner span { font-size: 18px; line-height: 1.2; flex-shrink: 0; }
+.ios-books-vault-banner p { margin: 0; }
 .ios-book-action-btn {
   width: 100%; height: 42px; border: none; border-radius: 9px;
   background: var(--ak-primary); color: #fff;

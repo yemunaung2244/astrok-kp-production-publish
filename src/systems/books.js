@@ -1,5 +1,6 @@
 import { loadJson, escHtml } from './script-loader.js';
 import { nadiEbookOffer } from '../nadi-ebook-offer.js';
+import { isBankVaultActive } from './plans-wallet.js';
 
 const BOT_USERNAME = 'AstroKpro_bot';
 
@@ -63,19 +64,23 @@ function onlineCoverUrl(coverName) {
   return `${base}book-covers/${encodeURIComponent(file)}`;
 }
 
-function telegramBookUrl(book) {
+function telegramBookUrl(book, hasVault = false) {
+  if (hasVault && Number(book.priceKyat || 0) > 0) {
+    return `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(`vbook_${book.id}`)}`;
+  }
   const startParam = book.id === nadiEbookOffer.id
     ? nadiEbookOffer.id
     : `book_${book.id}`;
   return `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(startParam)}`;
 }
 
-export function renderBooksScreen(appHeader, english) {
+export function renderBooksScreen(appHeader, english, wallet = null) {
   const t = (mm, en) => (english ? en : mm);
   const items = booksState.books || [];
   const onlineItems = booksState.onlineSources || [];
   const q = booksState.search.trim().toLowerCase();
   const isPremiumTab = booksState.tab !== 'free';
+  const hasVault = isBankVaultActive(wallet);
 
   const premiumCount = items.filter(b => Number(b.priceKyat || 0) > 0).length;
   const freeCount = items.filter(b => Number(b.priceKyat || 0) === 0).length + onlineItems.length;
@@ -117,6 +122,13 @@ export function renderBooksScreen(appHeader, english) {
         </button>
       </div>
 
+      ${isPremiumTab && hasVault ? `
+        <div class="ios-books-vault-banner">
+          <span>👑</span>
+          <p>${t('ဘဏ်တိုက် User အထူးအခွင့်အရေး — Premium စာအုပ်ဖိုင်အားလုံးကို ဝယ်စရာမလိုဘဲ Telegram Bot မှ အခမဲ့ရယူနိုင်ပါသည်။', 'Bank Vault Perk — All Premium ebooks are free for you via Telegram Bot.')}</p>
+        </div>
+      ` : ''}
+
       <div class="ios-books-search-wrap">
         <span class="ios-books-search-icon" aria-hidden="true">🔍</span>
         <input id="book-search" class="ios-books-search-input" type="search" value="${escHtml(booksState.search)}" placeholder="${t('စာအုပ်အမည်ရှာရန်', 'Search books')}">
@@ -137,11 +149,13 @@ export function renderBooksScreen(appHeader, english) {
           ${filteredBooks.map(book => {
             const price = Number(book.priceKyat || 0);
             const isFree = price === 0;
+            const isVaultFree = !isFree && hasVault;
+            const freeAccess = isFree || isVaultFree;
             const titleText = english ? (book.titleEn || book.title) : book.title;
             const descText = english ? (book.descriptionEn || book.description) : book.description;
             const metaText = english ? (book.metaEn || book.meta) : book.meta;
             const imgSrc = coverUrl(book);
-            const botHref = telegramBookUrl(book);
+            const botHref = telegramBookUrl(book, hasVault);
             return `
               <article class="ios-book-row">
                 <div class="ios-book-row-top">
@@ -154,14 +168,16 @@ export function renderBooksScreen(appHeader, english) {
                     <h3>${escHtml(titleText)}</h3>
                     ${descText ? `<p class="ios-book-desc">${escHtml(descText)}</p>` : ''}
                     ${metaText ? `<p class="ios-book-meta">${escHtml(metaText)}</p>` : ''}
-                    <p class="ios-book-price ${isFree ? 'free' : 'paid'}">
-                      ${isFree ? t('အခမဲ့', 'Free') : escHtml(formatKyatIOS(price, english))}
+                    <p class="ios-book-price ${isVaultFree ? 'vault' : (isFree ? 'free' : 'paid')}">
+                      ${isVaultFree
+                        ? `<del class="ios-book-price-old">${escHtml(formatKyatIOS(price, english))}</del> <span>👑 ${t('ဘဏ်တိုက် User အခမဲ့', 'Free for Vault')}</span>`
+                        : (isFree ? t('အခမဲ့', 'Free') : escHtml(formatKyatIOS(price, english)))}
                     </p>
                   </div>
                 </div>
                 <div class="ios-online-btn-row">
-                  <a href="${escHtml(botHref)}" target="_blank" rel="noopener noreferrer" class="ios-book-action-btn ${isFree ? 'ready' : ''}" style="text-decoration:none">
-                    ${TELEGRAM_SVG}<span>${isFree
+                  <a href="${escHtml(botHref)}" target="_blank" rel="noopener noreferrer" class="ios-book-action-btn ${freeAccess ? 'ready' : ''}" style="text-decoration:none">
+                    ${TELEGRAM_SVG}<span>${freeAccess
                       ? t('Telegram Bot မှ အခမဲ့ရယူမည်', 'Get Free on Telegram Bot')
                       : t('Telegram Bot မှ ဝယ်ယူမည်', 'Buy on Telegram Bot')}</span>
                   </a>
