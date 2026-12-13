@@ -71,7 +71,7 @@ export function showOfflineKyatKeyResult(english, result, error) {
   const cash = result
     ? { success: true, message: redemptionMessage(result, english), balance: formatMoney(result.balance, english) }
     : { success: false, message: (messages[error?.message] ?? messages.NETWORK_REQUIRED)[english ? 1 : 0] };
-  showOfflineKeyResult(english, { cash });
+  showOfflineKeyResult(english, { cash, error: error?.message });
 }
 
 export function renderOfflineBalance(english) {

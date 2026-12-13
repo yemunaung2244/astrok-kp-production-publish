@@ -106,7 +106,10 @@ export function renderOfflineKeyResult(english, { license, error, cash }) {
     'You need a new, unused key to unlock your plan.');
   const offline = t('ဖွင့်ပြီးတဲ့ Plan ကို ဒီစက်မှာ VPN မလိုဘဲ offline သုံးနိုင်ပါတယ်။',
     'Once unlocked, your plan works offline on this device without a VPN.');
-  const connection = t('အင်တာနက်ချိတ်ဆက်မှုကို စစ်ပြီး ထပ်စမ်းပေးပါ။', 'Check your internet connection and try again.');
+  const vpnRetry = t(
+    'အင်တာနက် ချိတ်ထားပြီးသားဆိုရင် VPN ဖွင့်ပြီး Key ပြန်ဖြည့်ကြည့်ပါ။',
+    'If you are already connected to the internet, turn on a VPN and try entering the key again.',
+  );
   const plans = license ? (Array.isArray(license) ? license : [license]).map(item =>
     [choose(english, names[item.system] ?? ['Plan', 'Plan']), planDisplayName(item.plan)].join(' ')) : [];
   const failure = choose(english, activationErrors[error] ?? [
@@ -121,7 +124,8 @@ export function renderOfflineKeyResult(english, { license, error, cash }) {
         : success ? (plans.length > 1
         ? `<p>${t('အောက်ပါ Plan များ ပွင့်သွားပါပြီ။', 'These plans are unlocked.')}</p><ul>${plans.map(plan => `<li>${escapeHtml(plan)}</li>`).join('')}</ul>`
         : `<p><strong>${escapeHtml(plans[0])}</strong> ${t('ပွင့်သွားပါပြီ။', 'is unlocked.')}</p>`)
-        : `<p>${failure}</p>${error === 'UPDATE_REQUIRED' ? '' : `<p>${alreadyUsed ? newKey : connection}</p>`}`}
+        : `<p>${failure}</p>${alreadyUsed ? `<p>${newKey}</p>` : ''}`}
+      ${!success && error === 'NETWORK_REQUIRED' ? `<p>${vpnRetry}</p>` : ''}
       ${cash || alreadyUsed ? '' : `<p>${offline}</p>`}
     </div>
     <form method="dialog"><button type="submit" class="key-submit" autofocus>${t('နားလည်ပါပြီ', 'OK')}</button></form>
