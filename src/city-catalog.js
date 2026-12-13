@@ -4,7 +4,9 @@ export const FAVORITE_CITIES = [
   {cityName:'Mandalay',country:'Myanmar',lat:21.9588,lon:96.0891,tz:6.5,timeZoneId:'Asia/Yangon'},
   {cityName:'Naypyidaw',country:'Myanmar',lat:19.7633,lon:96.0785,tz:6.5,timeZoneId:'Asia/Yangon'},
   {cityName:'Taunggyi',country:'Myanmar',lat:20.7888,lon:97.0335,tz:6.5,timeZoneId:'Asia/Yangon'},
-  {cityName:'Mawlamyine',country:'Myanmar',lat:16.4833,lon:97.6333,tz:6.5,timeZoneId:'Asia/Yangon'}
+  {cityName:'Mawlamyine',country:'Myanmar',lat:16.4833,lon:97.6333,tz:6.5,timeZoneId:'Asia/Yangon'},
+  {cityName:'ရွှေညောင် (Shwenyaung)',region:'Shan State',country:'Myanmar',lat:20.76149,lon:96.93768,tz:6.5,timeZoneId:'Asia/Yangon',searchName:'ရွှေညောင်မြို့ Shwe Nyaung Shwanyaung'},
+  {cityName:'ချောင်းဆုံ (Chaungzon)',region:'Mon State',country:'Myanmar',lat:16.35361,lon:97.55178,tz:6.5,timeZoneId:'Asia/Yangon',searchName:'ချောင်းဆုံမြို့ Chaung Zon Chaungsone Chaung Sone Chaung Son'}
 ];
 
 export const displayCity = city => [city.cityName,city.region,city.country].filter(Boolean).join(', ');
