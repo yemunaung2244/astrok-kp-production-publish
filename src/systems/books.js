@@ -5,8 +5,6 @@ const BOT_USERNAME = 'AstroKpro_bot';
 
 const CATEGORIES = [
   { id: 'all', mm: 'အားလုံး', en: 'All' },
-  { id: 'free', mm: 'အခမဲ့', en: 'Free' },
-  { id: 'paid', mm: 'အရောင်း', en: 'Paid' },
   { id: 'kp', mm: 'KP', en: 'KP' },
   { id: 'course', mm: 'သင်တန်းမူ', en: 'Course Notes' },
   { id: 'reference', mm: 'အခြားကျမ်းများ', en: 'Other Books' }
@@ -25,6 +23,7 @@ const booksState = {
   loading: false,
   error: '',
   search: '',
+  tab: 'premium',
   category: 'all'
 };
 
@@ -76,22 +75,21 @@ export function renderBooksScreen(appHeader, english) {
   const items = booksState.books || [];
   const onlineItems = booksState.onlineSources || [];
   const q = booksState.search.trim().toLowerCase();
+  const isPremiumTab = booksState.tab !== 'free';
+
+  const premiumCount = items.filter(b => Number(b.priceKyat || 0) > 0).length;
+  const freeCount = items.filter(b => Number(b.priceKyat || 0) === 0).length + onlineItems.length;
 
   const filteredBooks = items.filter(book => {
     const price = Number(book.priceKyat || 0);
-    let catOk = true;
-    if (booksState.category === 'free') catOk = price === 0;
-    else if (booksState.category === 'paid') catOk = price > 0;
-    else if (booksState.category !== 'all') catOk = book.categoryKey === booksState.category;
-    if (!catOk) return false;
+    if (isPremiumTab ? price <= 0 : price > 0) return false;
+    if (booksState.category !== 'all' && book.categoryKey !== booksState.category) return false;
     if (!q) return true;
     return `${book.title} ${book.titleEn} ${book.description} ${book.descriptionEn}`.toLowerCase().includes(q);
   });
 
-  const filteredOnline = booksState.category === 'paid' ? [] : onlineItems.filter(src => {
-    const catOk = booksState.category === 'all'
-      || booksState.category === 'free'
-      || src.category === booksState.category;
+  const filteredOnline = isPremiumTab ? [] : onlineItems.filter(src => {
+    const catOk = booksState.category === 'all' || src.category === booksState.category;
     if (!catOk) return false;
     if (!q) return true;
     return `${src.title} ${src.topicMm} ${src.topicEn} ${src.publisher}`.toLowerCase().includes(q);
@@ -107,6 +105,17 @@ export function renderBooksScreen(appHeader, english) {
           <p>${t('အခမဲ့စာအုပ်များကို နှိပ်လိုက်ရုံဖြင့် Telegram Bot မှ PDF ဖိုင် တိုက်ရိုက်ပို့ပေးပါမည်။ အရောင်းစာအုပ်များကိုလည်း Telegram Bot မှတစ်ဆင့် လွယ်ကူစွာ ဝယ်ယူရယူနိုင်ပါသည်။', 'Tap any free book to receive the PDF directly from our Telegram Bot, or purchase paid ebooks through the same Bot.')}</p>
         </div>
       </section>
+
+      <div class="ios-books-tabs" role="tablist" aria-label="${t('စာအုပ်အမျိုးအစား', 'Book tier')}">
+        <button type="button" role="tab" aria-selected="${isPremiumTab ? 'true' : 'false'}" data-book-tab="premium" class="ios-books-tab-btn ${isPremiumTab ? 'selected' : ''}">
+          <span>Premium</span>
+          ${booksState.books ? `<span class="ios-books-tab-count">${premiumCount}</span>` : ''}
+        </button>
+        <button type="button" role="tab" aria-selected="${!isPremiumTab ? 'true' : 'false'}" data-book-tab="free" class="ios-books-tab-btn ${!isPremiumTab ? 'selected' : ''}">
+          <span>Free</span>
+          ${booksState.books ? `<span class="ios-books-tab-count">${freeCount}</span>` : ''}
+        </button>
+      </div>
 
       <div class="ios-books-search-wrap">
         <span class="ios-books-search-icon" aria-hidden="true">🔍</span>
@@ -203,6 +212,8 @@ export function renderBooksScreen(appHeader, english) {
           </section>
         ` : ''}
 
+        ${!filteredBooks.length && !filteredOnline.length ? `<p class="ios-books-empty">${t('ကိုက်ညီသောစာအုပ် မတွေ့ပါ။', 'No matching books found.')}</p>` : ''}
+
         <p class="ios-books-footer-note">
           ${t('စာအုပ်ဖိုင်အားလုံးကို @AstroKpro_bot Telegram Bot မှတစ်ဆင့် တိုက်ရိုက်ပေးပို့ပါသည်။', 'All ebooks are delivered directly through the @AstroKpro_bot Telegram Bot.')}
         </p>
@@ -292,6 +303,16 @@ export function bindBooksScreen(rerender) {
     rerender();
     const el = document.querySelector('#book-search');
     if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  });
+
+  document.querySelectorAll('[data-book-tab]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const nextTab = btn.dataset.bookTab === 'free' ? 'free' : 'premium';
+      if (booksState.tab === nextTab) return;
+      booksState.tab = nextTab;
+      booksState.category = 'all';
+      rerender();
+    });
   });
 
   document.querySelectorAll('[data-book-cat]').forEach(btn => {

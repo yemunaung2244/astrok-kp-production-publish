@@ -1237,6 +1237,32 @@
 }
 .ios-books-intro-copy h2 { margin: 0 0 5px; font-size: 17px; font-weight: 700; color: var(--ak-ink); }
 .ios-books-intro-copy p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--ak-secondary-ink); }
+.ios-books-tabs {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+  background: var(--ak-primary-soft); padding: 4px; border-radius: 14px;
+}
+.ios-books-tab-btn {
+  border: none; background: transparent; border-radius: 11px; min-height: 42px;
+  padding: 6px 10px; font-size: 14.5px; font-weight: 700; color: var(--ak-secondary-ink);
+  cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  transition: background 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.ios-books-tab-btn.selected {
+  background: #fff; color: var(--ak-primary);
+  box-shadow: 0 2px 8px rgba(79, 51, 199, 0.14);
+}
+.ios-books-tab-count {
+  font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  background: rgba(79, 51, 199, 0.1); color: var(--ak-primary);
+}
+.ios-books-tab-btn.selected .ios-books-tab-count {
+  background: var(--ak-primary); color: #fff;
+}
+.ios-books-empty {
+  text-align: center; padding: 28px 16px; border-radius: 16px;
+  background: #fff; border: 1px solid var(--ak-divider);
+  color: var(--ak-secondary-ink); font-size: 14px; margin: 0;
+}
 .ios-books-search-wrap {
   display: flex; align-items: center; gap: 8px;
   background: #fff; border: 1px solid var(--ak-divider); border-radius: 12px;
