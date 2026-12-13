@@ -1,6 +1,9 @@
 import { loadJson, escHtml } from './script-loader.js';
 import { nadiEbookOffer } from '../nadi-ebook-offer.js';
 import { isBankVaultActive } from './plans-wallet.js';
+import { offlineEdition } from '../offline/ui.js';
+import { offlineWalletAction } from '../offline/access.js';
+import { recordLocalBillingNotification } from './notifications.js';
 
 const BOT_USERNAME = 'AstroKpro_bot';
 
@@ -16,12 +19,34 @@ const DOWNLOAD_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none
 const TELEGRAM_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.426 3.574a1.25 1.25 0 0 0-1.3-.21L2.95 10.22a1.25 1.25 0 0 0 .08 2.34l4.46 1.49 1.72 5.45a1.2 1.2 0 0 0 2.02.45l2.58-2.67 4.44 3.25a1.25 1.25 0 0 0 1.96-.76l2.54-14.9a1.25 1.25 0 0 0-.324-1.296ZM9.62 13.7l8.15-5.6-6.56 7.05-.24 2.79-1.35-4.24Z"/></svg>`;
 const EXT_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5h5v5m0-5-9 9M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg>`;
 
+const OWNED_BOOKS_KEY = 'astrok.offline.owned-books.v1';
+
+function readOwnedBooks() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(OWNED_BOOKS_KEY) || '{}');
+    return raw && typeof raw === 'object' ? raw : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveOwnedBook(bookId, claimCode) {
+  try {
+    const map = readOwnedBooks();
+    map[bookId] = claimCode;
+    localStorage.setItem(OWNED_BOOKS_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage failures.
+  }
+}
+
 const booksState = {
   books: null,
   onlineSources: null,
   coverFiles: {},
   coverPack: {},
   loading: false,
+  buyingId: '',
   error: '',
   search: '',
   tab: 'premium',
@@ -146,45 +171,60 @@ export function renderBooksScreen(appHeader, english, wallet = null) {
 
       ${booksState.loading ? `<div class="chart-pending">${t('စာအုပ်စာရင်း ဖတ်နေပါသည်…', 'Loading books catalog…')}</div>` : `
         <div class="ios-books-list">
-          ${filteredBooks.map(book => {
-            const price = Number(book.priceKyat || 0);
-            const isFree = price === 0;
-            const isVaultFree = !isFree && hasVault;
-            const freeAccess = isFree || isVaultFree;
-            const titleText = english ? (book.titleEn || book.title) : book.title;
-            const descText = english ? (book.descriptionEn || book.description) : book.description;
-            const metaText = english ? (book.metaEn || book.meta) : book.meta;
-            const imgSrc = coverUrl(book);
-            const botHref = telegramBookUrl(book, hasVault);
-            return `
-              <article class="ios-book-row">
-                <div class="ios-book-row-top">
-                  <div class="ios-book-cover-wrap">
-                    ${imgSrc
-                      ? `<img class="ios-book-cover" src="${escHtml(imgSrc)}" alt="${escHtml(titleText)}" loading="lazy" decoding="async">`
-                      : `<div class="ios-book-cover-fallback">${BOOKS_SVG}</div>`}
+          ${(() => {
+            const ownedBooks = readOwnedBooks();
+            const kyatBalance = Number(wallet?.kyatBalance ?? 0);
+            return filteredBooks.map(book => {
+              const price = Number(book.priceKyat || 0);
+              const isFree = price === 0;
+              const isVaultFree = !isFree && hasVault;
+              const ownedClaim = !isFree && !isVaultFree ? ownedBooks[book.id] : '';
+              const freeAccess = isFree || isVaultFree;
+              const canAutoKyat = !freeAccess && !ownedClaim && offlineEdition && kyatBalance >= price;
+              const isBuying = booksState.buyingId === book.id;
+              const titleText = english ? (book.titleEn || book.title) : book.title;
+              const descText = english ? (book.descriptionEn || book.description) : book.description;
+              const metaText = english ? (book.metaEn || book.meta) : book.meta;
+              const imgSrc = coverUrl(book);
+              const botHref = ownedClaim
+                ? `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(`kbook_${ownedClaim}`)}`
+                : telegramBookUrl(book, hasVault);
+              return `
+                <article class="ios-book-row">
+                  <div class="ios-book-row-top">
+                    <div class="ios-book-cover-wrap">
+                      ${imgSrc
+                        ? `<img class="ios-book-cover" src="${escHtml(imgSrc)}" alt="${escHtml(titleText)}" loading="lazy" decoding="async">`
+                        : `<div class="ios-book-cover-fallback">${BOOKS_SVG}</div>`}
+                    </div>
+                    <div class="ios-book-info">
+                      <h3>${escHtml(titleText)}</h3>
+                      ${descText ? `<p class="ios-book-desc">${escHtml(descText)}</p>` : ''}
+                      ${metaText ? `<p class="ios-book-meta">${escHtml(metaText)}</p>` : ''}
+                      <p class="ios-book-price ${isVaultFree || ownedClaim ? 'vault' : (isFree ? 'free' : 'paid')}">
+                        ${isVaultFree
+                          ? `<del class="ios-book-price-old">${escHtml(formatKyatIOS(price, english))}</del> <span>👑 ${t('ဘဏ်တိုက် User အခမဲ့', 'Free for Vault')}</span>`
+                          : ownedClaim
+                            ? `<span>✓ ${t('ဝယ်ယူပြီးသား', 'Purchased')}</span>`
+                            : (isFree ? t('အခမဲ့', 'Free') : escHtml(formatKyatIOS(price, english)))}
+                      </p>
+                    </div>
                   </div>
-                  <div class="ios-book-info">
-                    <h3>${escHtml(titleText)}</h3>
-                    ${descText ? `<p class="ios-book-desc">${escHtml(descText)}</p>` : ''}
-                    ${metaText ? `<p class="ios-book-meta">${escHtml(metaText)}</p>` : ''}
-                    <p class="ios-book-price ${isVaultFree ? 'vault' : (isFree ? 'free' : 'paid')}">
-                      ${isVaultFree
-                        ? `<del class="ios-book-price-old">${escHtml(formatKyatIOS(price, english))}</del> <span>👑 ${t('ဘဏ်တိုက် User အခမဲ့', 'Free for Vault')}</span>`
-                        : (isFree ? t('အခမဲ့', 'Free') : escHtml(formatKyatIOS(price, english)))}
-                    </p>
+                  <div class="ios-online-btn-row">
+                    ${canAutoKyat
+                      ? `<button type="button" data-book-kyat-buy="${escHtml(book.id)}" class="ios-book-action-btn" ${booksState.buyingId ? 'disabled' : ''}>
+                          ${TELEGRAM_SVG}<span>${isBuying ? t('ဝယ်ယူနေပါသည်…', 'Purchasing…') : t('ဝယ်ယူမည်', 'Buy')}</span>
+                        </button>`
+                      : `<a href="${escHtml(botHref)}" target="_blank" rel="noopener noreferrer" class="ios-book-action-btn ${freeAccess || ownedClaim ? 'ready' : ''}" style="text-decoration:none">
+                          ${TELEGRAM_SVG}<span>${freeAccess || ownedClaim
+                            ? t('အခမဲ့ရယူမည်', 'Get Free')
+                            : t('ဝယ်ယူမည်', 'Buy')}</span>
+                        </a>`}
                   </div>
-                </div>
-                <div class="ios-online-btn-row">
-                  <a href="${escHtml(botHref)}" target="_blank" rel="noopener noreferrer" class="ios-book-action-btn ${freeAccess ? 'ready' : ''}" style="text-decoration:none">
-                    ${TELEGRAM_SVG}<span>${freeAccess
-                      ? t('Telegram Bot မှ အခမဲ့ရယူမည်', 'Get Free on Telegram Bot')
-                      : t('Telegram Bot မှ ဝယ်ယူမည်', 'Buy on Telegram Bot')}</span>
-                  </a>
-                </div>
-              </article>
-            `;
-          }).join('')}
+                </article>
+              `;
+            }).join('');
+          })()}
         </div>
 
         ${filteredOnline.length ? `
@@ -290,7 +330,7 @@ function normalizeBooks(coreList, importedRaw) {
   return [featuredNadi, ...core, ...imported];
 }
 
-export function bindBooksScreen(rerender) {
+export function bindBooksScreen(rerender, english = false, wallet = null) {
   if (!booksState.books && !booksState.loading) {
     booksState.loading = true;
     rerender();
@@ -335,6 +375,57 @@ export function bindBooksScreen(rerender) {
     btn.addEventListener('click', () => {
       booksState.category = btn.dataset.bookCat;
       rerender();
+    });
+  });
+
+  document.querySelectorAll('[data-book-kyat-buy]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      if (booksState.buyingId) return;
+      const bookId = btn.dataset.bookKyatBuy;
+      const book = (booksState.books || []).find(b => b.id === bookId);
+      if (!book) return;
+      const price = Number(book.priceKyat || 0);
+      const t = (mm, en) => (english ? en : mm);
+      if (navigator.onLine === false) {
+        booksState.error = t('ကျပ်ငွေဖြင့် ဝယ်ယူရန် အင်တာနက်ချိတ်ပေးပါ။', 'Connect to the internet to buy with your Kyat balance.');
+        rerender();
+        return;
+      }
+      booksState.buyingId = book.id;
+      booksState.error = '';
+      rerender();
+      try {
+        const result = await offlineWalletAction('purchaseBook', { bookId: book.id, price });
+        if (!result?.claimCode) throw new Error('NETWORK_REQUIRED');
+        saveOwnedBook(book.id, result.claimCode);
+        if (result.charged > 0) {
+          const fmtPriceMm = `${Number(result.charged).toLocaleString('en-US')} ကျပ်`;
+          const fmtPriceEn = `MMK ${Number(result.charged).toLocaleString('en-US')}`;
+          recordLocalBillingNotification({
+            type: 'purchase',
+            titleMm: `စာအုပ်ဝယ်ယူပြီးပါပြီ · ${book.title}`,
+            titleEn: `Book Purchased · ${book.titleEn || book.title}`,
+            bodyMm: `လက်ကျန်ကျပ်ငွေမှ ${fmtPriceMm} နုတ်ယူပြီးပါပြီ။`,
+            bodyEn: `Deducted ${fmtPriceEn} from your Kyat balance.`,
+            actionTab: 'books',
+            dedupeKey: `book:${book.id}:${result.claimCode}`,
+          });
+        }
+        booksState.buyingId = '';
+        rerender();
+        window.location.href = `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(`kbook_${result.claimCode}`)}`;
+      } catch (err) {
+        booksState.buyingId = '';
+        if (err?.message === 'INSUFFICIENT_FUNDS') {
+          rerender();
+          window.location.href = telegramBookUrl(book, isBankVaultActive(wallet));
+          return;
+        }
+        booksState.error = err?.message === 'PRICE_CHANGED'
+          ? t('စာအုပ်ဈေးနှုန်း ပြောင်းလဲသွားပါသည်။ စာမျက်နှာပြန်ဖွင့်ပေးပါ။', 'Book price changed. Please reload.')
+          : t('ကျပ်ငွေစနစ် ချိတ်မရသေးပါ။ အင်တာနက်စစ်ပြီး ထပ်စမ်းပါ။', 'Could not connect to wallet server. Check your internet and try again.');
+        rerender();
+      }
     });
   });
 }
