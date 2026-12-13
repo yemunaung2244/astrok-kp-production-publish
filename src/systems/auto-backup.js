@@ -16,6 +16,9 @@ export const BACKUP_KEYS = {
   vargasCharts: 'astrok.web.vargas.saved.v1',
   lang: 'astrok.kp.web.lang',
   billingNotifs: 'astrok.notifications.billing.v1',
+  notifSeenIds: 'astrok.notifications.seenIds.v1',
+  offlineLicenses: 'astrok.offline.licenses.v1',
+  offlineInstallation: 'astrok.offline.installation.v1',
   fontScale: FONT_SCALE_KEY
 };
 
@@ -26,7 +29,9 @@ const JSON_FIELDS = new Set([
   'trisakkaCharts',
   'msannCharts',
   'vargasCharts',
-  'billingNotifs'
+  'billingNotifs',
+  'notifSeenIds',
+  'offlineLicenses'
 ]);
 
 const IDB_NAME = 'AstroKProAutoBackupDB';
@@ -54,7 +59,9 @@ export function getBackupStats() {
   const trisakka = readLocalArray(BACKUP_KEYS.trisakkaCharts).length;
   const msann = readLocalArray(BACKUP_KEYS.msannCharts).length;
   const vargas = readLocalArray(BACKUP_KEYS.vargasCharts).length;
-  return { kp, trisakka, msann, vargas, total: kp + trisakka + msann + vargas };
+  const plans = readLocalArray(BACKUP_KEYS.offlineLicenses).length;
+  const notifs = readLocalArray(BACKUP_KEYS.billingNotifs).length;
+  return { kp, trisakka, msann, vargas, plans, notifs, total: kp + trisakka + msann + vargas };
 }
 
 export function countPayloadCharts(payload) {
@@ -67,6 +74,11 @@ export function countPayloadCharts(payload) {
   return kp + tri + ms + vg;
 }
 
+export function countPayloadPlans(payload) {
+  const d = payload?.data;
+  return Array.isArray(d?.offlineLicenses) ? d.offlineLicenses.length : 0;
+}
+
 export function isValidBackupPayload(parsed) {
   return Boolean(parsed && parsed.app === 'AstroK Pro' && parsed.data && typeof parsed.data === 'object');
 }
@@ -74,6 +86,7 @@ export function isValidBackupPayload(parsed) {
 export function hasMeaningfulPayload(payload) {
   if (!isValidBackupPayload(payload)) return false;
   if (countPayloadCharts(payload) > 0) return true;
+  if (countPayloadPlans(payload) > 0) return true;
   const d = payload.data;
   if (typeof d.profileName === 'string' && d.profileName.trim() && d.profileName.trim() !== 'AstroK Pro') return true;
   if (typeof d.profilePhoto === 'string' && d.profilePhoto.trim()) return true;
@@ -92,7 +105,7 @@ export function buildOfflineBackupPayload() {
   }
   return {
     app: 'AstroK Pro',
-    version: 1,
+    version: 2,
     exportedAt: new Date().toISOString(),
     data
   };
@@ -124,6 +137,18 @@ export function applyBackupPayload(parsed) {
     setArr(BACKUP_KEYS.vargasCharts, d.vargasCharts);
     setStr(BACKUP_KEYS.lang, d.lang);
     setArr(BACKUP_KEYS.billingNotifs, d.billingNotifs);
+    setArr(BACKUP_KEYS.notifSeenIds, d.notifSeenIds);
+    if (typeof d.offlineInstallation === 'string' && d.offlineInstallation.trim()) {
+      localStorage.setItem(BACKUP_KEYS.offlineInstallation, d.offlineInstallation);
+    }
+    if (Array.isArray(d.offlineLicenses) && d.offlineLicenses.length > 0) {
+      const validTokens = d.offlineLicenses.filter(tok => typeof tok === 'string' && tok.trim());
+      if (validTokens.length > 0) {
+        const existing = readLocalArray(BACKUP_KEYS.offlineLicenses);
+        const merged = [...new Set([...existing, ...validTokens])];
+        localStorage.setItem(BACKUP_KEYS.offlineLicenses, JSON.stringify(merged));
+      }
+    }
     setStr(BACKUP_KEYS.fontScale, d.fontScale);
     initFontScale();
   } finally {
@@ -313,6 +338,8 @@ function pickBestBackup(candidates) {
   const valid = candidates.filter(c => c && hasMeaningfulPayload(c.payload));
   if (!valid.length) return null;
   valid.sort((a, b) => {
+    const planDiff = countPayloadPlans(b.payload) - countPayloadPlans(a.payload);
+    if (planDiff !== 0) return planDiff;
     const countDiff = countPayloadCharts(b.payload) - countPayloadCharts(a.payload);
     if (countDiff !== 0) return countDiff;
     const tA = Date.parse(a.payload.exportedAt || '') || 0;
@@ -337,9 +364,11 @@ export async function initAutoBackup(onAutoRestored = null) {
     const nativePayload = readAndroidBridgeBackup();
     if (nativePayload && hasMeaningfulPayload(nativePayload)) {
       const restoredCharts = applyBackupPayload(nativePayload);
+      const restoredPlans = countPayloadPlans(nativePayload);
       lastRestoredInfo = {
         source: 'android',
         charts: restoredCharts,
+        plans: restoredPlans,
         restoredAt: new Date().toISOString()
       };
       void writeIdbBackup(nativePayload);
@@ -360,9 +389,11 @@ export async function initAutoBackup(onAutoRestored = null) {
     ]);
     if (best) {
       const restoredCharts = applyBackupPayload(best.payload);
+      const restoredPlans = countPayloadPlans(best.payload);
       lastRestoredInfo = {
         source: best.source,
         charts: restoredCharts,
+        plans: restoredPlans,
         restoredAt: new Date().toISOString()
       };
       writeAndroidBridgeBackup(best.payload);

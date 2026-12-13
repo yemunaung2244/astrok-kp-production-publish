@@ -22,6 +22,7 @@ import {
   applyBackupPayload,
   isValidBackupPayload,
   countPayloadCharts,
+  countPayloadPlans,
   getAutoBackupStatus,
   saveAutoBackupNow
 } from './auto-backup.js';
@@ -66,11 +67,13 @@ function renderBackupRestoreCard(english) {
       <div class="ios-autobackup-badge">
         <strong>✓ ${t('Auto Backup & Auto Restore ဖွင့်ထားသည်', 'Auto Backup & Auto Restore active')}</strong>
         <small>${autoStatus.nativeBridge
-          ? t('Android Auto Backup + စက်တွင်း ၂ ထပ်သိမ်းဆည်းမှု ချိတ်ဆက်ထားပြီး App ပြန်တင်သည့်အခါ အလိုအလျောက် ပြန်တင်ပေးပါမည်။', 'Android Auto Backup + dual local protection active. Your charts restore automatically when reinstalling the app.')
-          : t('ဇာတာနှင့် Profile ပြောင်းလဲတိုင်း စက်တွင်း၌ အလိုအလျောက် ၂ ထပ် Backup သိမ်းဆည်းပေးနေပါသည်။', 'Your charts and profile are automatically mirrored locally after every change.')}${savedTime ? ` · ${t('နောက်ဆုံးသိမ်းချိန်', 'Last saved')}: ${escHtml(savedTime)}` : ''}</small>
-        ${autoStatus.lastRestored ? `<small class="ios-autobackup-restored">✨ ${t(`အလိုအလျောက် ပြန်တင်ပြီးပါပြီ (ဇာတာ ${n(autoStatus.lastRestored.charts)} ခု)`, `Automatically restored (${n(autoStatus.lastRestored.charts)} charts)`)}</small>` : ''}
+          ? t('Android Auto Backup + စက်တွင်း ၂ ထပ်သိမ်းဆည်းမှု ချိတ်ဆက်ထားပြီး App ပြန်တင်သည့်အခါ ဝယ်ထားသော Plan၊ Profile၊ Noti နှင့် ဇာတာများ အလိုအလျောက် ပြန်ပေါ်လာပါမည်။', 'Android Auto Backup + dual local protection active. Your purchased plans, profile, notifications, and charts restore automatically.')
+          : t('ဝယ်ထားသော Plan၊ Profile၊ Noti နှင့် ဇာတာများ ပြောင်းလဲတိုင်း စက်တွင်း၌ အလိုအလျောက် ၂ ထပ် Backup သိမ်းဆည်းပေးနေပါသည်။', 'Your purchased plans, profile, notifications, and charts are automatically mirrored locally after every change.')}${savedTime ? ` · ${t('နောက်ဆုံးသိမ်းချိန်', 'Last saved')}: ${escHtml(savedTime)}` : ''}</small>
+        ${autoStatus.lastRestored ? `<small class="ios-autobackup-restored">✨ ${t(`အလိုအလျောက် ပြန်တင်ပြီးပါပြီ (Plan ${n(autoStatus.lastRestored.plans || 0)} ခု · ဇာတာ ${n(autoStatus.lastRestored.charts)} ခု)`, `Automatically restored (${n(autoStatus.lastRestored.plans || 0)} plans · ${n(autoStatus.lastRestored.charts)} charts)`)}</small>` : ''}
       </div>
       <div class="ios-backup-stats">
+        <span>Plan: <b>${n(stats.plans)}</b></span>
+        <span>Noti: <b>${n(stats.notifs)}</b></span>
         <span>KP: <b>${n(stats.kp)}</b></span>
         <span>${t('တြိစက္က', 'Trisakka')}: <b>${n(stats.trisakka)}</b></span>
         <span>M-Sann: <b>${n(stats.msann)}</b></span>
@@ -84,7 +87,7 @@ function renderBackupRestoreCard(english) {
           <input id="prof-backup-import" type="file" accept="application/json,.json" hidden>
         </label>
       </div>
-      <p class="ios-muted-note" style="margin:10px 0 0;font-size:12px">${t('မှတ်ချက် — Plan Key နှင့် ကျပ်ငွေလက်ကျန်များကို ထိခိုက်မည်မဟုတ်ပါ။', 'Note: Device Plan Keys and Kyat wallet balances are never overwritten.')}</p>
+      <p class="ios-muted-note" style="margin:10px 0 0;font-size:12px">${t('မှတ်ချက် — ဝယ်ထားသော Plan၊ Profile နှင့်အမည်၊ Noti နှင့် ဇာတာများ ပြန်ပါဝင်မည်ဖြစ်ပြီး ကျပ်ငွေလက်ကျန်ကို ထိခိုက်မည်မဟုတ်ပါ။', 'Note: Purchased plans, profile & name, notifications, and charts are restored without affecting Kyat wallet balance.')}</p>
     </section>
   `;
 }
@@ -120,6 +123,13 @@ export function getSavedProfileName(user) {
 
 export function getSavedProfilePhoto() {
   return profState.photoDataUrl || (typeof localStorage !== 'undefined' ? localStorage.getItem(PROFILE_PHOTO_KEY) : '') || '';
+}
+
+export function syncProfileFromStorage() {
+  try {
+    profState.displayName = localStorage.getItem(PROFILE_NAME_KEY) || '';
+    profState.photoDataUrl = localStorage.getItem(PROFILE_PHOTO_KEY) || '';
+  } catch {}
 }
 
 export function clearCachedProfile() {
@@ -455,22 +465,22 @@ export function bindProfileScreen(rerender, onSignedOut, english = false, onBack
         }
         const d = parsed.data;
         const totalCharts = countPayloadCharts(parsed);
+        const totalPlans = countPayloadPlans(parsed);
         const confirmMsg = english
-          ? `Restore backup from ${file.name}? (${totalCharts} saved charts + profile). Your Plan Keys and wallet balance will remain untouched.`
-          : `${file.name} မှ Backup ဒေတာများ (သိမ်းထားသောဇာတာ ${toMyDigits(totalCharts)} ခု နှင့် Profile) ကို ပြန်တင်မည်လား။ Plan Key နှင့် ကျပ်ငွေလက်ကျန်များကို ထိခိုက်မည်မဟုတ်ပါ။`;
+          ? `Restore backup from ${file.name}? (${totalPlans} plans, ${totalCharts} saved charts, profile & notifications).`
+          : `${file.name} မှ Backup ဒေတာများ (Plan ${toMyDigits(totalPlans)} ခု၊ ဇာတာ ${toMyDigits(totalCharts)} ခု၊ Profile နှင့် Noti) ကို ပြန်တင်မည်လား။`;
         if (!window.confirm(confirmMsg)) return;
 
         applyBackupPayload(parsed);
         void saveAutoBackupNow();
 
-        if (typeof d.profileName === 'string') profState.displayName = d.profileName;
-        if (typeof d.profilePhoto === 'string') profState.photoDataUrl = d.profilePhoto;
+        syncProfileFromStorage();
         if (typeof onBackupRestored === 'function') onBackupRestored();
 
         profState.error = '';
         profState.notice = english
-          ? `Backup restored successfully (${totalCharts} saved charts).`
-          : `Backup ဒေတာများ (ဇာတာ ${toMyDigits(totalCharts)} ခု နှင့် Profile) ကို ပြန်တင်ပြီးပါပြီ။`;
+          ? `Backup restored successfully (${totalPlans} plans, ${totalCharts} saved charts, profile & notifications).`
+          : `Backup ဒေတာများ (Plan ${toMyDigits(totalPlans)} ခု၊ ဇာတာ ${toMyDigits(totalCharts)} ခု၊ Profile နှင့် Noti) ကို ပြန်တင်ပြီးပါပြီ။`;
         rerender();
       } catch {
         profState.notice = '';
