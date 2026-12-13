@@ -21,6 +21,7 @@ const booksState = {
   books: null,
   onlineSources: null,
   coverFiles: {},
+  coverPack: {},
   loading: false,
   error: '',
   search: '',
@@ -39,15 +40,24 @@ function formatKyatIOS(value, english) {
   return `${formatted} ${english ? 'Kyat' : 'ကျပ်'}`;
 }
 
+function packedCoverUrl(coverName) {
+  const b64 = coverName ? booksState.coverPack?.[coverName] : '';
+  return b64 ? `data:image/jpeg;base64,${b64}` : '';
+}
+
 function coverUrl(book) {
   const base = import.meta.env?.BASE_URL || './';
   if (book?.coverPath) return `${base}${book.coverPath}`;
+  const packed = packedCoverUrl(book?.coverName);
+  if (packed) return packed;
   const file = booksState.coverFiles?.[book?.coverName];
   if (!file) return '';
   return `${base}book-covers/${encodeURIComponent(file)}`;
 }
 
 function onlineCoverUrl(coverName) {
+  const packed = packedCoverUrl(coverName);
+  if (packed) return packed;
   const file = booksState.coverFiles?.[coverName];
   if (!file) return '';
   const base = import.meta.env?.BASE_URL || './';
@@ -261,15 +271,17 @@ export function bindBooksScreen(rerender) {
       loadJson('data/core_books.json'),
       loadJson('data/imported_free_catalog.json'),
       loadJson('data/online_astrology_sources.json'),
-      loadJson('data/book_covers.json')
+      loadJson('data/book_covers.json'),
+      loadJson('data/book_covers_pack.json')
     ])
-      .then(([coreRes, freeRes, onlineRes, coversRes]) => {
+      .then(([coreRes, freeRes, onlineRes, coversRes, packRes]) => {
         booksState.books = normalizeBooks(
           coreRes.status === 'fulfilled' ? coreRes.value : [],
           freeRes.status === 'fulfilled' ? freeRes.value : []
         );
         booksState.onlineSources = onlineRes.status === 'fulfilled' && Array.isArray(onlineRes.value) ? onlineRes.value : [];
         booksState.coverFiles = coversRes.status === 'fulfilled' && coversRes.value ? coversRes.value : {};
+        booksState.coverPack = packRes.status === 'fulfilled' && packRes.value ? packRes.value : {};
       })
       .catch(err => { booksState.error = err?.message || 'Could not load books'; })
       .finally(() => { booksState.loading = false; rerender(); });

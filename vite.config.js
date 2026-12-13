@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => ({
       return code.replace(/^@import[^\n]*fonts\.googleapis\.com[^\n]*;\n/m, '');
     },
     closeBundle() {
-      for (const folder of ['sarodaya']) rmSync(`dist/${folder}`, { recursive: true, force: true });
+      for (const folder of ['book-covers', 'sarodaya']) rmSync(`dist/${folder}`, { recursive: true, force: true });
       const files = readdirSync('dist', { recursive: true, withFileTypes: true })
         .filter(entry => entry.isFile() && !['sw.js', '.nojekyll', 'android-update.json'].includes(entry.name))
         .map(entry => `${entry.parentPath.slice(4)}/${entry.name}`.replace(/^\//, ''))
