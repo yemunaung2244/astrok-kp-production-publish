@@ -26,7 +26,8 @@ export const ADVANCED_HOME_SYSTEMS = [
 ];
 
 export const COURSE_HOME_SYSTEMS = [
-  { id: 'courses', img: 'CoursesGoldCard.jpg', titleMm: 'သင်တန်း', titleEn: 'Courses', bottomPad: 12 }
+  { id: 'courses', img: 'CoursesGoldCard.jpg', titleMm: 'သင်တန်း', titleEn: 'Courses', bottomPad: 12 },
+  { id: 'books', img: 'BooksGoldCard.jpg', titleMm: 'စာအုပ်ဖိုင်များ', titleEn: 'Astrology Books', bottomPad: 12 }
 ];
 
 export const HOME_SYSTEMS = [
@@ -242,7 +243,7 @@ export function renderHomeScreen({ english, user, wallet, base }) {
         ${[
           { heading: t('အခမဲ့သုံးနိုင်သော ဗေဒင်စနစ်များ', 'Free Astrology Systems'), systems: FREE_HOME_SYSTEMS, first: true, tier: 'free' },
           { heading: t('အဆင့်မြင့်ဗေဒင်စနစ်များ', 'Advanced Astrology Systems'), systems: ADVANCED_HOME_SYSTEMS, first: false, tier: 'paid' },
-          { heading: t('သင်တန်းများ', 'Courses'), systems: COURSE_HOME_SYSTEMS, first: false, tier: 'course' }
+          { heading: t('သင်တန်းနှင့် စာအုပ်ဖိုင်များ', 'Courses & Books'), systems: COURSE_HOME_SYSTEMS, first: false, tier: 'course' }
         ].map(group => `
           <section class="ios-home-section">
             <${group.first ? 'h1' : 'h2'} class="ios-section-heading">${escHtml(group.heading)}</${group.first ? 'h1' : 'h2'}>

@@ -1,9 +1,12 @@
-import { authClient, apiOrigin, publishableKey } from '../auth.js';
 import { loadJson, escHtml } from './script-loader.js';
-import { bookPdfUrl, openBookReader } from './book-reader.js';
+import { nadiEbookOffer } from '../nadi-ebook-offer.js';
+
+const BOT_USERNAME = 'AstroKpro_bot';
 
 const CATEGORIES = [
   { id: 'all', mm: 'အားလုံး', en: 'All' },
+  { id: 'free', mm: 'အခမဲ့', en: 'Free' },
+  { id: 'paid', mm: 'အရောင်း', en: 'Paid' },
   { id: 'kp', mm: 'KP', en: 'KP' },
   { id: 'course', mm: 'သင်တန်းမူ', en: 'Course Notes' },
   { id: 'reference', mm: 'အခြားကျမ်းများ', en: 'Other Books' }
@@ -11,7 +14,7 @@ const CATEGORIES = [
 
 const BOOKS_SVG = `<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" aria-hidden="true"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h2A1.5 1.5 0 0 1 9 5.5v13A1.5 1.5 0 0 1 7.5 20h-2A1.5 1.5 0 0 1 4 18.5v-13zm6.5 0A1.5 1.5 0 0 1 12 4h2a1.5 1.5 0 0 1 1.5 1.5v13A1.5 1.5 0 0 1 14 20h-2a1.5 1.5 0 0 1-1.5-1.5v-13zm6.26.42a1.5 1.5 0 0 1 1.84-1.06l1.93.52a1.5 1.5 0 0 1 1.06 1.84l-3.1 11.58a1.5 1.5 0 0 1-1.84 1.06l-1.93-.52a1.5 1.5 0 0 1-1.06-1.84l3.1-11.58z"/></svg>`;
 const DOWNLOAD_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8m0 0-3-3m3 3 3-3"/></svg>`;
-const READ_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2V5zm16 0a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2V5z"/></svg>`;
+const TELEGRAM_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.426 3.574a1.25 1.25 0 0 0-1.3-.21L2.95 10.22a1.25 1.25 0 0 0 .08 2.34l4.46 1.49 1.72 5.45a1.2 1.2 0 0 0 2.02.45l2.58-2.67 4.44 3.25a1.25 1.25 0 0 0 1.96-.76l2.54-14.9a1.25 1.25 0 0 0-.324-1.296ZM9.62 13.7l8.15-5.6-6.56 7.05-.24 2.79-1.35-4.24Z"/></svg>`;
 const EXT_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 5h5v5m0-5-9 9M19 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h4"/></svg>`;
 
 const booksState = {
@@ -21,17 +24,13 @@ const booksState = {
   loading: false,
   error: '',
   search: '',
-  category: 'all',
-  activeBookId: '',
-  pendingPurchase: null,
-  notice: '',
-  noticeNeedsLogin: false
+  category: 'all'
 };
 
 function bookCategoryOf(id) {
   const s = String(id || '');
   if (s.startsWith('mahabote-course-level-') || s.startsWith('modern-maha')) return 'course';
-  if (s.startsWith('kp-') || s === 'horary-astrology' || s === 'ruling-planets') return 'kp';
+  if (s.startsWith('kp-') || s === 'horary-astrology' || s === 'ruling-planets' || s === nadiEbookOffer.id) return 'kp';
   return 'reference';
 }
 
@@ -40,48 +39,62 @@ function formatKyatIOS(value, english) {
   return `${formatted} ${english ? 'Kyat' : 'ကျပ်'}`;
 }
 
-function hasActiveBankVault(access) {
-  if (!access?.bankVault) return false;
-  if (access.bankVaultLifetime) return true;
-  const exp = Date.parse(String(access.bankVaultExpiresAt || ''));
-  return Number.isFinite(exp) && exp > Date.now();
+function coverUrl(book) {
+  const base = import.meta.env?.BASE_URL || './';
+  if (book?.coverPath) return `${base}${book.coverPath}`;
+  const file = booksState.coverFiles?.[book?.coverName];
+  if (!file) return '';
+  return `${base}book-covers/${encodeURIComponent(file)}`;
 }
 
-function coverUrl(coverName) {
+function onlineCoverUrl(coverName) {
   const file = booksState.coverFiles?.[coverName];
   if (!file) return '';
   const base = import.meta.env?.BASE_URL || './';
   return `${base}book-covers/${encodeURIComponent(file)}`;
 }
 
-export function renderBooksScreen(appHeader, english, user) {
+function telegramBookUrl(book) {
+  const startParam = book.id === nadiEbookOffer.id
+    ? nadiEbookOffer.id
+    : `book_${book.id}`;
+  return `https://t.me/${BOT_USERNAME}?start=${encodeURIComponent(startParam)}`;
+}
+
+export function renderBooksScreen(appHeader, english) {
   const t = (mm, en) => (english ? en : mm);
   const items = booksState.books || [];
   const onlineItems = booksState.onlineSources || [];
   const q = booksState.search.trim().toLowerCase();
 
   const filteredBooks = items.filter(book => {
-    const catOk = booksState.category === 'all' || book.categoryKey === booksState.category;
+    const price = Number(book.priceKyat || 0);
+    let catOk = true;
+    if (booksState.category === 'free') catOk = price === 0;
+    else if (booksState.category === 'paid') catOk = price > 0;
+    else if (booksState.category !== 'all') catOk = book.categoryKey === booksState.category;
     if (!catOk) return false;
     if (!q) return true;
     return `${book.title} ${book.titleEn} ${book.description} ${book.descriptionEn}`.toLowerCase().includes(q);
   });
 
-  const filteredOnline = onlineItems.filter(src => {
-    const catOk = booksState.category === 'all' || src.category === booksState.category;
+  const filteredOnline = booksState.category === 'paid' ? [] : onlineItems.filter(src => {
+    const catOk = booksState.category === 'all'
+      || booksState.category === 'free'
+      || src.category === booksState.category;
     if (!catOk) return false;
     if (!q) return true;
     return `${src.title} ${src.topicMm} ${src.topicEn} ${src.publisher}`.toLowerCase().includes(q);
   });
 
   return `
-    ${appHeader(t('ဗေဒင်စာအုပ်များ', 'Astrology Books'), true)}
+    ${appHeader(t('စာအုပ်ဖိုင်များ', 'Astrology Books'), true)}
     <main class="ak-sys-main ios-books-main">
       <section class="ios-books-intro">
         <div class="ios-books-intro-icon">${BOOKS_SVG}</div>
         <div class="ios-books-intro-copy">
-          <h2>${t('AstroK ဗေဒင်စာအုပ်များ', 'AstroK Ebook Library')}</h2>
-          <p>${t('စာအုပ်အဖုံးနှင့် အကြောင်းအရာကိုကြည့်ပြီး Download ဆွဲနိုင်သလို PDF ကို AstroK ထဲမှာ တိုက်ရိုက်ဖတ်နိုင်ပါတယ်။', 'Browse the full collection, download books and read PDFs inside AstroK.')}</p>
+          <h2>${t('AstroK စာအုပ်ဖိုင်များ', 'AstroK Ebook Library')}</h2>
+          <p>${t('အခမဲ့စာအုပ်များကို နှိပ်လိုက်ရုံဖြင့် Telegram Bot မှ PDF ဖိုင် တိုက်ရိုက်ပို့ပေးပါမည်။ အရောင်းစာအုပ်များကိုလည်း Telegram Bot မှတစ်ဆင့် လွယ်ကူစွာ ဝယ်ယူရယူနိုင်ပါသည်။', 'Tap any free book to receive the PDF directly from our Telegram Bot, or purchase paid ebooks through the same Bot.')}</p>
         </div>
       </section>
 
@@ -104,11 +117,12 @@ export function renderBooksScreen(appHeader, english, user) {
         <div class="ios-books-list">
           ${filteredBooks.map(book => {
             const price = Number(book.priceKyat || 0);
-            const busy = booksState.activeBookId === book.id;
+            const isFree = price === 0;
             const titleText = english ? (book.titleEn || book.title) : book.title;
             const descText = english ? (book.descriptionEn || book.description) : book.description;
             const metaText = english ? (book.metaEn || book.meta) : book.meta;
-            const imgSrc = coverUrl(book.coverName);
+            const imgSrc = coverUrl(book);
+            const botHref = telegramBookUrl(book);
             return `
               <article class="ios-book-row">
                 <div class="ios-book-row-top">
@@ -121,20 +135,18 @@ export function renderBooksScreen(appHeader, english, user) {
                     <h3>${escHtml(titleText)}</h3>
                     ${descText ? `<p class="ios-book-desc">${escHtml(descText)}</p>` : ''}
                     ${metaText ? `<p class="ios-book-meta">${escHtml(metaText)}</p>` : ''}
-                    <p class="ios-book-price ${price === 0 ? 'free' : 'paid'}">
-                      ${price === 0 ? t('အခမဲ့', 'Free') : escHtml(formatKyatIOS(price, english))}
+                    <p class="ios-book-price ${isFree ? 'free' : 'paid'}">
+                      ${isFree ? t('အခမဲ့', 'Free') : escHtml(formatKyatIOS(price, english))}
                     </p>
                   </div>
                 </div>
                 <div class="ios-online-btn-row">
-                  <button type="button" class="ios-book-action-btn ready" data-book-id="${escHtml(book.id)}" data-book-action="read" ${booksState.activeBookId ? 'disabled' : ''}>
-                    ${READ_SVG}<span>${t('ဖတ်မည်', 'Read')}</span>
-                  </button>
-                  <button type="button" class="ios-book-action-btn" data-book-id="${escHtml(book.id)}" data-book-action="download" ${booksState.activeBookId ? 'disabled' : ''}>
-                    ${DOWNLOAD_SVG}<span>${t('Download', 'Download')}</span>
-                  </button>
+                  <a href="${escHtml(botHref)}" target="_blank" rel="noopener noreferrer" class="ios-book-action-btn ${isFree ? 'ready' : ''}" style="text-decoration:none">
+                    ${TELEGRAM_SVG}<span>${isFree
+                      ? t('Telegram Bot မှ အခမဲ့ရယူမည်', 'Get Free on Telegram Bot')
+                      : t('Telegram Bot မှ ဝယ်ယူမည်', 'Buy on Telegram Bot')}</span>
+                  </a>
                 </div>
-                ${busy ? `<p class="ios-book-meta" role="status">${t('ချိတ်ဆက်နေပါသည်…', 'Loading…')}</p>` : ''}
               </article>
             `;
           }).join('')}
@@ -149,7 +161,7 @@ export function renderBooksScreen(appHeader, english, user) {
             <div class="ios-books-list">
               ${filteredOnline.map(src => {
                 const isCommons = String(src.id || '').startsWith('commons-');
-                const imgSrc = isCommons ? '' : coverUrl(src.coverName);
+                const imgSrc = isCommons ? '' : onlineCoverUrl(src.coverName);
                 const topic = english ? src.topicEn : src.topicMm;
                 const detail = english ? src.detailEn : src.detailMm;
                 return `
@@ -182,52 +194,28 @@ export function renderBooksScreen(appHeader, english, user) {
         ` : ''}
 
         <p class="ios-books-footer-note">
-          ${t('ဝယ်ယူပြီးသားစာအုပ်များကို Account နှင့် ချိတ်ထားပါသည်။ ဘဏ်တိုက်ဖြင့် ရယူထားသောစာအုပ်များကို သက်တမ်းရှိချိန်တွင် ဖတ်နိုင်ပါသည်။', 'Purchased books stay with your account. Bank Vault books can be read while the plan is active.')}
+          ${t('စာအုပ်ဖိုင်အားလုံးကို @AstroKpro_bot Telegram Bot မှတစ်ဆင့် တိုက်ရိုက်ပေးပို့ပါသည်။', 'All ebooks are delivered directly through the @AstroKpro_bot Telegram Bot.')}
         </p>
       `}
-
-      ${booksState.pendingPurchase ? `
-        <div class="ios-modal-backdrop" id="book-purchase-backdrop">
-          <section class="ios-modal-sheet" role="alertdialog" aria-modal="true">
-            <header class="ios-modal-head">
-              <strong>${booksState.pendingPurchase.action === 'read'
-                ? t('စာအုပ်ဖတ်ရန်', 'Read book') : t('စာအုပ် Download ဆွဲရန်', 'Download book')}</strong>
-              <button type="button" id="book-purchase-close" aria-label="Close">×</button>
-            </header>
-            <p class="ios-books-modal-msg">
-              ${english
-                ? `This book costs ${escHtml(formatKyatIOS(booksState.pendingPurchase.priceKyat, true))}. The account purchase is retained for later downloads.`
-                : `ဤစာအုပ်အတွက် ${escHtml(formatKyatIOS(booksState.pendingPurchase.priceKyat, false))} ကျသင့်ပါမယ်ခင်ဗျာ။ ဝယ်ယူခွင့်ကို Account နဲ့ သိမ်းထားပြီး နောက်တစ်ကြိမ် Download ဆွဲရာတွင် ထပ်မနုတ်ပါ။`}
-            </p>
-            <div class="ios-books-modal-actions">
-              <button type="button" id="book-purchase-cancel" class="ios-books-modal-cancel">${t('မလုပ်တော့ပါ', 'Cancel')}</button>
-              <button type="button" id="book-purchase-confirm" class="ios-books-modal-confirm">${t('ဆက်လုပ်မည်', 'Continue')}</button>
-            </div>
-          </section>
-        </div>
-      ` : ''}
-
-      ${booksState.notice ? `
-        <div class="ios-modal-backdrop" id="book-notice-backdrop">
-          <section class="ios-modal-sheet" role="alertdialog" aria-modal="true">
-            <header class="ios-modal-head">
-              <strong>${t('အသိပေးချက်', 'Notice')}</strong>
-              <button type="button" id="book-notice-close" aria-label="Close">×</button>
-            </header>
-            <p class="ios-books-modal-msg">${escHtml(booksState.notice)}</p>
-            <div class="ios-books-modal-actions">
-              ${booksState.noticeNeedsLogin
-                ? `<button type="button" id="book-notice-login" class="ios-books-modal-confirm">${t('Account ဝင်မည်', 'Sign in')}</button>`
-                : `<button type="button" id="book-notice-ok" class="ios-books-modal-confirm">OK</button>`}
-            </div>
-          </section>
-        </div>
-      ` : ''}
     </main>
   `;
 }
 
 function normalizeBooks(coreList, importedRaw) {
+  const featuredNadi = {
+    id: nadiEbookOffer.id,
+    title: nadiEbookOffer.title,
+    titleEn: 'Advanced Nadi Astrology',
+    description: 'ဆရာထွန်းလင်း၏ ဒုတိယမြောက် အဆင့်မြင့်နဒီနက္ခတ်ဗေဒင် Ebook စာအုပ်',
+    descriptionEn: "Saya Htun Linn's second Advanced Nadi Astrology Ebook.",
+    meta: 'PDF • ၇.၃ MB • မြန်မာ',
+    metaEn: 'PDF • 7.3 MB • Burmese',
+    priceKyat: Number(nadiEbookOffer.price || 10000),
+    coverPath: 'ios-assets/nadi-ebook-offer.jpg',
+    coverName: '',
+    categoryKey: 'kp'
+  };
+
   const core = (Array.isArray(coreList) ? coreList : []).map(b => ({
     id: b.id,
     title: b.title || '',
@@ -242,11 +230,11 @@ function normalizeBooks(coreList, importedRaw) {
   }));
 
   const impList = Array.isArray(importedRaw) ? importedRaw : (importedRaw?.books || []);
-  const seen = new Set(core.map(b => b.id));
+  const seen = new Set([featuredNadi.id, ...core.map(b => b.id)]);
   const imported = impList
     .filter(b => b?.bookId && !seen.has(b.bookId))
     .map(b => {
-      const sizeMB = Math.floor(Number(b.bytes || 0) / 1_000_000);
+      const sizeMB = Math.max(1, Math.round(Number(b.bytes || 0) / 1_000_000));
       const pages = Number(b.pages || 0);
       return {
         id: b.bookId,
@@ -262,12 +250,10 @@ function normalizeBooks(coreList, importedRaw) {
       };
     });
 
-  return [...core, ...imported];
+  return [featuredNadi, ...core, ...imported];
 }
 
-export function bindBooksScreen(rerender, openLogin, english = false, onRefreshWallet = null) {
-  const t = (mm, en) => (english ? en : mm);
-
+export function bindBooksScreen(rerender) {
   if (!booksState.books && !booksState.loading) {
     booksState.loading = true;
     rerender();
@@ -301,138 +287,5 @@ export function bindBooksScreen(rerender, openLogin, english = false, onRefreshW
       booksState.category = btn.dataset.bookCat;
       rerender();
     });
-  });
-
-  const openBook = async (book, action, expectedPriceKyat, acquire) => {
-    const { data: { session } } = await authClient.auth.getSession();
-    if (!session?.access_token || !session?.user?.id) {
-      booksState.notice = t('စာအုပ်ရယူရန် Account ပြန်ဝင်ပေးပါ။', 'Sign in to access the book.');
-      booksState.noticeNeedsLogin = true;
-      rerender();
-      return;
-    }
-    booksState.activeBookId = book.id;
-    booksState.error = '';
-    rerender();
-    try {
-      const res = await fetch(`${apiOrigin}/functions/v1/request-book-download`, {
-        method: 'POST',
-        headers: {
-          apikey: publishableKey,
-          Authorization: `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          bookId: book.id,
-          acquire,
-          expectedUser: session.user.id,
-          expectedPriceKyat: expectedPriceKyat ?? book.priceKyat
-        })
-      });
-      const body = await res.json().catch(() => ({}));
-      const url = body?.downloadUrl || body?.url || body?.signedUrl;
-      if (!res.ok || !url) {
-        const code = String(body?.error || '');
-        if (code.includes('INSUFFICIENT')) {
-          throw new Error(t('ကျပ်လက်ကျန် မလုံလောက်ပါ။', 'Insufficient Kyat balance.'));
-        }
-        if (code === 'BANK_VAULT_EXPIRED') {
-          throw new Error(t('ဒီစာအုပ်ကိုဖတ်ရန် ဘဏ်တိုက်သက်တမ်းတိုးပေးပါ။', 'Renew Bank Vault to read this book.'));
-        }
-        throw new Error(code || t('စာအုပ် Download ဆွဲ၍မရပါ။ ထပ်စမ်းပေးပါ။', 'Download failed. Please try again.'));
-      }
-      if (onRefreshWallet && acquire) await onRefreshWallet().catch(() => {});
-      if (action === 'read') {
-        if (!document.querySelector('.ios-books-main')) return;
-        void openBookReader(english ? book.titleEn : book.title, bookPdfUrl(url, apiOrigin), english);
-      } else {
-        window.location.assign(url);
-      }
-    } catch (err) {
-      booksState.notice = err?.message || t('စာအုပ် Download ဆွဲ၍မရပါ။', 'Download failed.');
-      booksState.noticeNeedsLogin = false;
-    } finally {
-      booksState.activeBookId = '';
-      rerender();
-    }
-  };
-
-  document.querySelectorAll('[data-book-action]').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      if (booksState.activeBookId) return;
-      const { bookId, bookAction: action } = btn.dataset;
-      const book = (booksState.books || []).find(b => b.id === bookId);
-      if (!book) return;
-
-      const { data: { session } } = await authClient.auth.getSession();
-      if (!session?.access_token || !session?.user?.id) {
-        booksState.notice = t('စာအုပ်ရယူရန် Account ဝင်ပေးပါ။', 'Sign in to access the book.');
-        booksState.noticeNeedsLogin = true;
-        rerender();
-        return;
-      }
-
-      booksState.activeBookId = book.id;
-      booksState.error = '';
-      rerender();
-      try {
-        const res = await fetch(`${apiOrigin}/rest/v1/rpc/book_access`, {
-          method: 'POST',
-          headers: {
-            apikey: publishableKey,
-            Authorization: `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({
-            p_expected_user: session.user.id,
-            p_book_id: book.id,
-            p_acquire: false
-          })
-        });
-        const access = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(access?.message || t('စာအုပ်အသုံးပြုခွင့် စစ်ဆေး၍မရပါ။', 'Could not check book access.'));
-        if (access.bankVaultRequired && !access.owned) {
-          booksState.activeBookId = '';
-          booksState.notice = t('ဒီစာအုပ်ကိုပြန်ရယူရန် ဘဏ်တိုက်သက်တမ်းတိုးပေးပါ။', 'Renew Bank Vault to restore this book.');
-          booksState.noticeNeedsLogin = false;
-          rerender();
-        } else if (access.owned || Number(access.priceKyat ?? book.priceKyat) === 0 || hasActiveBankVault(access)) {
-          await openBook(book, action, Number(access.priceKyat ?? book.priceKyat), !access.owned);
-        } else {
-          booksState.activeBookId = '';
-          booksState.pendingPurchase = { book, action, priceKyat: Number(access.priceKyat ?? book.priceKyat) };
-          rerender();
-        }
-      } catch (err) {
-        booksState.activeBookId = '';
-        booksState.notice = err?.message || t('စာအုပ်အသုံးပြုခွင့် စစ်ဆေး၍မရပါ။', 'Could not check book access.');
-        booksState.noticeNeedsLogin = false;
-        rerender();
-      }
-    });
-  });
-
-  const closePurchase = () => { booksState.pendingPurchase = null; rerender(); };
-  document.querySelector('#book-purchase-close')?.addEventListener('click', closePurchase);
-  document.querySelector('#book-purchase-cancel')?.addEventListener('click', closePurchase);
-  document.querySelector('#book-purchase-backdrop')?.addEventListener('click', e => {
-    if (e.target.id === 'book-purchase-backdrop') closePurchase();
-  });
-  document.querySelector('#book-purchase-confirm')?.addEventListener('click', () => {
-    const pending = booksState.pendingPurchase;
-    if (!pending) return;
-    booksState.pendingPurchase = null;
-    void openBook(pending.book, pending.action, pending.priceKyat, true);
-  });
-
-  const closeNotice = () => { booksState.notice = ''; booksState.noticeNeedsLogin = false; rerender(); };
-  document.querySelector('#book-notice-close')?.addEventListener('click', closeNotice);
-  document.querySelector('#book-notice-ok')?.addEventListener('click', closeNotice);
-  document.querySelector('#book-notice-backdrop')?.addEventListener('click', e => {
-    if (e.target.id === 'book-notice-backdrop') closeNotice();
-  });
-  document.querySelector('#book-notice-login')?.addEventListener('click', () => {
-    closeNotice();
-    openLogin();
   });
 }
