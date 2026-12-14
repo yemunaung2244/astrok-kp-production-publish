@@ -227,7 +227,11 @@ async function inLawSaleReading(chart, question, sig, english, options){
     );
   }
 
-  return{question:q,prediction,analysis:[section1,section2,section3,section4,section5].join('\n\n'),period,window,balance:sum(primary,q.support)-sum(primary,q.obstacle)};
+  return {
+    question:q, prediction, analysis:[section1,section2,section3,section4,section5].join('\n\n'),
+    period, window, balance:sum(primary,q.support)-sum(primary,q.obstacle),
+    answer:soon?'Yes':'No', summaryReason:prediction,
+  };
 }
 function ruleFor(q){if(q.kind!=='core')return q;const [cusp,support,obstacle,kind]=CORE_RULES[Number(q.key.split('_')[1])]||CORE_RULES[0];return{...q,cusp,support,obstacle,kind};}
 function assessment(chart,q,sig){const primary=profileFor(chart,sig,q.key==='business_07_08'?12:q.kind==='foreign_return'?4:q.cusp);if(!primary)return null;const profile=h=>profileFor(chart,sig,h);let support,obstacle;
@@ -324,4 +328,29 @@ function specialPrediction(q,a,period,en,chart){const b=a.balance,title=en?q.tit
   if(q.kind==='health'||q.kind==='healthRisk')return en?`For “${title}”, the chart ${b>=4?'supports the outcome asked about':b>=-2?'shows a mixed result':'does not strongly support the outcome asked about'}.${period?` Strongest indicated period: ${period}.`:''}`:`“${title}” အတွက် ဇာတာအရ ${b>=4?'မေးထားတဲ့အခြေအနေ ဖြစ်နိုင်တဲ့ဘက်က ပိုအားသာပါတယ်':b>=-2?'အဖြေက ရောထွေးနေပြီး အချိန်ယူနိုင်ပါတယ်':'မေးထားတဲ့အခြေအနေ ဖြစ်နိုင်ခြေ အားနည်းပါတယ်'}ခင်ဗျာ။${period?` ${period} ကာလမှာ ပိုသိသာနိုင်ပါတယ်။`:''}`;
   return en?`For “${title}”, ${b>=4?'the chart favours the requested outcome':b>=-2?'the result is possible, though it may be delayed':'the chart does not strongly favour the requested outcome'}.${period?` Strongest indicated period: ${period}.`:''}`:`“${title}” ဆိုတဲ့မေးခွန်းအတွက် ${b>=4?'မေးထားတဲ့ရလဒ်ကို ရနိုင်တဲ့ဘက်က အားသာပါတယ်':b>=-2?'ဖြစ်နိုင်ပေမယ့် ကြန့်ကြာနိုင်ပါတယ်':'လတ်တလော ရလဒ်ရဖို့ အားနည်းနေပါတယ်'}ခင်ဗျာ။${period?` အားအကောင်းဆုံးကာလက ${period} ဖြစ်ပါတယ်ခင်ဗျာ။`:''}`;
 }
-export async function horaryReading(chart,question,en=false,options={}){if(!chart?.profile?.isHorary)throw new Error('Horary chart required.');const q=ruleFor(question),sig=planetSignifications(chart);if(q.kind==='in_law_sale')return inLawSaleReading(chart,q,sig,en,options);const a=assessment(chart,q,sig);if(!a)throw new Error('Cusp sub-lord could not be determined.');const conciseOnly=q.key==='modern_family_14';const timed=!conciseOnly&&!['appearance','mind','spouse','love','news','decision','choice','risk'].includes(q.kind);const promise=specialPromise(q,a);const eligible=promise??(q.kind==='modern'?normalized(a.primary,q.support)>0&&a.balance>0:a.balance>=-2);const window=timed&&eligible?await horaryTiming(chart,q,sig,options):null,period=periodText(window,chart.profile,en);let prediction=specialPrediction(q,a,period,en,chart);if(q.kind==='play_transfer'||q.kind==='power_restore'){const moment=await (options.sensitiveAt||sensitiveMoment)(chart,window,options);prediction=moment?(q.kind==='play_transfer'?(en?`The app transfer to the new Google Play developer account will complete on ${momentText(moment,chart.profile,true)}.`:`${momentText(moment,chart.profile,false)} တွင် Google Play Developer အကောင့်အသစ်သို့ App လွှဲပြောင်းမှု ပြီးမြောက်ပါလိမ့်မည်။`):(en?`The electricity will come back on ${momentText(moment,chart.profile,true)}.`:`${momentText(moment,chart.profile,false)} တွင် ပျက်သွားတဲ့ လျှပ်စစ်မီး ပြန်လာပါလိမ့်မည်။`)):(en?'Check the horary date, time and location to calculate the completion time.':'ဟူးရားဇာတာတွက်ရန် နေ့ရက်၊ အချိန်နှင့် မြို့တည်နေရာကို ပြန်စစ်ပေးပါ။');}return{question:q,prediction,analysis:conciseOnly?'':horaryAnalysisNarrative(chart,q,prediction,en),period,window,balance:a.balance};}
+function horaryJudgement(q,a,promise,period,english) {
+  const t=(my,en)=>english?en:my;
+  if(['appearance','mind','spouse','choice','lottery','health','healthRisk','oral_health'].includes(q.kind)){
+    return {answer:null,summaryReason:null};
+  }
+  let yes=promise??(a.balance>=-2);
+  if(q.kind==='modern'&&promise===null){
+    const support=normalized(a.primary,q.support);
+    yes=support>0&&support>=normalized(a.primary,q.obstacle)&&a.balance>0;
+  }
+  if(['property_sale','play_transfer','power_restore'].includes(q.kind))yes=yes&&Boolean(period);
+  let summaryReason=null;
+  if(promise===null&&!['property_sale','play_transfer','power_restore'].includes(q.kind)&&q.key!=='modern_family_14'){
+    const lord=planetLabel(a.primary.planet.name,english);
+    const support=housesText(q.support,english),obstacles=housesText(q.obstacle,english);
+    summaryReason=t(
+      `ဒီမေးခွန်းအတွက် ဘုတ္တိသခင် ${lord} ကို အဓိကကြည့်ပါတယ်။ အားပေးတဲ့ဘာဝ ${support} နဲ့ အခက်အခဲပြတဲ့ဘာဝ ${obstacles} တွေကို ချိန်ကြည့်တော့ ${yes?'မေးထားတဲ့ရလဒ် ဖြစ်နိုင်တဲ့ဘက်ကို ယူထားပါတယ်':'လတ်တလော ဖြစ်နိုင်ခြေ အားနည်းတယ်လို့ ယူထားပါတယ်'}ခင်ဗျာ။`,
+      `The key sub-lord is ${lord}. Comparing the supporting houses (${support}) with the obstructing houses (${obstacles}), the chart ${yes?'supports the possibility of the outcome':'gives weak support to the outcome at present'}.`,
+    );
+  }
+  return {answer:yes?'Yes':'No',summaryReason};
+}
+
+export async function horaryReading(chart,question,en=false,options={}){if(!chart?.profile?.isHorary)throw new Error('Horary chart required.');const q=ruleFor(question),sig=planetSignifications(chart);if(q.kind==='in_law_sale')return inLawSaleReading(chart,q,sig,en,options);const a=assessment(chart,q,sig);if(!a)throw new Error('Cusp sub-lord could not be determined.');const conciseOnly=q.key==='modern_family_14';const timed=!conciseOnly&&!['appearance','mind','spouse','love','news','decision','choice','risk'].includes(q.kind);const promise=specialPromise(q,a);const eligible=promise??(q.kind==='modern'?normalized(a.primary,q.support)>0&&a.balance>0:a.balance>=-2);const window=timed&&eligible?await horaryTiming(chart,q,sig,options):null;let period=periodText(window,chart.profile,en);let prediction=specialPrediction(q,a,period,en,chart);if(q.kind==='play_transfer'||q.kind==='power_restore'){const moment=await (options.sensitiveAt||sensitiveMoment)(chart,window,options);period=moment?momentText(moment,chart.profile,en):null;prediction=moment?(q.kind==='play_transfer'?(en?`The app transfer to the new Google Play developer account will complete on ${momentText(moment,chart.profile,true)}.`:`${momentText(moment,chart.profile,false)} တွင် Google Play Developer အကောင့်အသစ်သို့ App လွှဲပြောင်းမှု ပြီးမြောက်ပါလိမ့်မည်။`):(en?`The electricity will come back on ${momentText(moment,chart.profile,true)}.`:`${momentText(moment,chart.profile,false)} တွင် ပျက်သွားတဲ့ လျှပ်စစ်မီး ပြန်လာပါလိမ့်မည်။`)):(en?'Check the horary date, time and location to calculate the completion time.':'ဟူးရားဇာတာတွက်ရန် နေ့ရက်၊ အချိန်နှင့် မြို့တည်နေရာကို ပြန်စစ်ပေးပါ။');}const summary=horaryJudgement(q,a,promise,period,en);
+  if(conciseOnly)summary.answer=(en?prediction.startsWith('Yes'):prediction==='ချစ်ခဲ့ဖူးတယ်။')?'Yes':'No';
+  return{question:q,prediction,analysis:conciseOnly?'':horaryAnalysisNarrative(chart,q,prediction,en),period,window,balance:a.balance,...summary,summaryReason:summary.summaryReason||prediction};}

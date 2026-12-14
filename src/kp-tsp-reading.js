@@ -80,5 +80,10 @@ export function tspReading(chart, english = false) {
   if (hasDelayCombination(chart, moon)) {
     analysis.push(t('နှောင့်နှေးနိုင်တဲ့ ဂြိုဟ်ဆက်သွယ်ချက်လည်း တွေ့ရပါတယ်။', 'The chart also shows a delay combination.'));
   }
-  return { answer, positive, yesCount, prediction: `${answer} — ${explanation}`, analysis: analysis.join('\n') };
+  const special = specialYes !== specialNo;
+  const summaryReason = t(
+    `စည်းမျဉ်း သုံးချက်ကို တိုက်ကြည့်တော့ Yes ${yesCount} ချက်၊ No ${3-yesCount} ချက် ထွက်ပါတယ်။ ${special?`အထူး ${answer} စည်းမျဉ်း ကိုက်လို့ အဲဒီအဖြေကို ယူထားပါတယ်ခင်ဗျာ။`:'အများစုရတဲ့ အဖြေကို ယူထားပါတယ်ခင်ဗျာ။'}`,
+    `The three rules give ${yesCount} Yes and ${3-yesCount} No. ${special?`The special ${answer} rule determines the result.`:'The majority determines the result.'}`,
+  );
+  return { answer, positive, yesCount, summaryReason, prediction: `${answer} — ${explanation}`, analysis: analysis.join('\n') };
 }

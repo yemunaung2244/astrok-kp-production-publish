@@ -120,7 +120,21 @@ function chartPage(ctx,result,author,english){
   ];grid(ctx,cuspRows,42,600,528,116,1.25);
 }
 function sections(result,english,horary){
-  if(result.profile.isHorary){return horary?[{title:text(english,'မေးခွန်း','Question'),body:result.profile.question||result.profile.name},{title:text(english,'အဟော','Prediction'),body:horary.prediction},{title:text(english,'ဇာတာသုံးသပ်ချက်','Chart Analysis'),body:horary.analysis}]:[];}
+  if(result.profile.isHorary){
+    if(!horary)return [];
+    const timing=horary.period||text(english,'အချိန်ကာလကို သီးသန့် အတည်မပြုနိုင်သေးပါဘူးခင်ဗျာ။','No distinct event window was identified.');
+    const summary=[
+      horary.answer&&text(english,'အဖြေ','Answer')+' · '+horary.answer,
+      text(english,'အချိန်ကာလ','Timing')+' · '+timing,
+      horary.summaryReason!==horary.prediction&&horary.summaryReason,
+    ].filter(Boolean).join('\n\n');
+    return [
+      {title:text(english,'မေးခွန်း','Question'),body:result.profile.question||result.profile.name},
+      {title:text(english,'အနှစ်ချုပ်','Summary'),body:summary},
+      {title:text(english,'အဟော','Prediction'),body:horary.prediction},
+      {title:text(english,'ဇာတာသုံးသပ်ချက်','Chart Analysis'),body:horary.analysis},
+    ];
+  }
   const order=['appearance','longevity','health','healthPeriods','accident','wealth','debt','beneficialCareer','careerChange','careerPeriods','natalLottery','lumpSum','property','propertySale','vehicle','education','educationPeriods','marriage','marriagePeriods','children','foreignTravel','foreignTravelPeriods','gemstone','lifeSuccess'];
   const all=NATAL_CATEGORIES.filter(([id])=>id!=='birthRectification').flatMap(([id])=>natalReading(result,id,english).sections||[]);
   return all.filter(item=>item.prediction).sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id)).map(item=>({title:text(english,item.mm,item.en),body:item.prediction+(item.periods?.length?'\n\n'+text(english,'အကျိုးပေးနိုင်သောအချိန်များ','Favourable periods')+'\n'+item.periods.map(period=>formatReadingPeriod(period,result.profile,english)).join('\n'):'')}));

@@ -10,7 +10,7 @@ import { rulingItems, planetSignifications, houseSignifications, METHODS, method
 import { TIMING_BODIES, currentTimingLords, findNextTiming } from './kp-timing.js';
 import { dashaTimeline } from './kp-dasha.js';
 import { FAVORITE_CITIES, displayCity, searchCities, loadCityCatalog, offsetForCity } from './city-catalog.js';
-import { planetLabel, degreeLabel, houseLabel, rulingLabel, methodLabel, relationLabel, aspectTargetLabel, errorLabel } from './locale.js';
+import { SIGN_EN, planetLabel, degreeLabel, houseLabel, rulingLabel, methodLabel, relationLabel, aspectTargetLabel, errorLabel } from './locale.js';
 import { NATAL_CATEGORIES, natalReading, formatReadingPeriod } from './kp-natal-readings.js';
 import { iosCareerFocusedTiming } from './kp-ios-career-timing.js';
 import { iosForeignTravelTiming } from './kp-ios-foreign-timing.js';
@@ -176,11 +176,14 @@ async function createReadingEbook(author){
       const selectedSections=item?[{title:title(item.mm,item.en),body:[item.analysisNarrative||item.analysis||'',item.prediction||'',item.periods?.length?item.periods.map(period=>formatReadingPeriod(period,chart.profile,state.english)).join('\n'):''].filter(Boolean).join('\n\n')}]:null;
       pdf=await kpEbookPDF(chart,{english:state.english,horary,coverColor:state.ebookColor,author,selectedSections,readingTitle:item?title(item.mm,item.en):''});
     }
+    if(state.result!==chart)return;
     clearEbook();
     state.ebookKind=isRect?'Rectification':chart.profile.isHorary?'Horary':readingId?'Individual':'Natal';state.ebookReadingId=readingId;
     state.ebookBlob=pdf;state.ebookUrl=URL.createObjectURL(pdf);
     state.ebookPages=pdf.previewPages.map(bytes=>URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'})));
-    state.ebookNotice=title('Ebook ထုတ်ပြီးပါပြီ။ App ထဲမှာ ဖတ်နိုင်သလို သိမ်းရန်/မျှဝေရန်လည်း နှိပ်နိုင်ပါသည်။','The Ebook is ready. Read it here or save and share it.');
+    if(state.screen==='result'&&state.result===chart){
+      navigate('ebookReader');
+    }else state.ebookNotice=title('Ebook ထုတ်ပြီးပါပြီ။ App ထဲမှာ ဖတ်နိုင်သလို သိမ်းရန်/မျှဝေရန်လည်း နှိပ်နိုင်ပါသည်။','The Ebook is ready. Read it here or save and share it.');
   }catch(error){state.ebookError=errorLabel(error,state.english);}finally{state.ebookBusy=false;render();}
 }
 async function shareReadingEbook(){
@@ -233,7 +236,46 @@ function questionScreen(){const query=state.questionSearch.trim().toLowerCase(),
 function profileID(p){return chartKey(p);}
 function savedScreen(){const wanted=state.mode==='horary',rows=state.saved.filter(p=>Boolean(p.isHorary)===wanted);return`${appHeader(title(wanted?'သိမ်းထားသောဟူးရားဇာတာများ':'သိမ်းထားသောမူလဇာတာများ',wanted?'Saved Horary Charts':'Saved Natal Charts'))}<main class="list-screen">${rows.length?rows.map(p=>`<article class="saved-row"><div class="avatar">${safe((p.name||'A').slice(0,1))}</div><button data-open-saved="${safe(profileID(p))}"><strong>${safe(questionTitle(p.name)||title('အမည်မရှိ','Untitled'))}</strong><span>${safe(p.day)}/${safe(p.month)}/${safe(p.year)} · ${safe(p.cityName)}</span></button><button class="delete-button" data-delete-saved="${safe(profileID(p))}">×</button></article>`).join(''):`<div class="empty-card">${title(wanted?'သိမ်းထားသောဟူးရားဇာတာ မရှိသေးပါ':'သိမ်းထားသောမူလဇာတာ မရှိသေးပါ','No saved charts yet')}</div>`}</main>`;}
 function calculatingScreen(){return`${appHeader(title('ဇာတာရလဒ်','Chart Results'))}<main class="calculating"><div class="spinner"></div><h2>${title('Swiss Ephemeris ဖြင့် ဇာတာတွက်နေပါသည်…','Calculating with Swiss Ephemeris…')}</h2><p>${safe(questionTitle(state.draft.name||state.selectedQuestion))}</p></main>`;}
-function resultScreen(){if(!state.result)return calculatingScreen();const desktop=false;return`${appHeader('Chart Results')}${desktop?'':`<nav class="result-tabs">${resultTabs.map(([key,mm,en])=>`<button data-tab="${key}" class="${state.resultTab===key?'selected':''}">${title(mm,en)}</button>`).join('')}</nav>`}<main class="result-body ${desktop?'desktop-result-body':''}">${desktop?desktopResult(state.result):renderResultTab()}</main><button id="readings-button" class="floating-report">${kpAccessActive()?icon('book'):icon('lock')}<span>${title(state.result.profile.isHorary?'ဟူးရားဇာတာအဟောများကြည့်ရန်':'မူလဇာတာအဟောများကြည့်ရန်',state.result.profile.isHorary?'View Horary Readings':'View Natal Readings')}</span></button>`;}
+function horarySummaryMarkup(profile) {
+  if(!kpAccessActive())return `<p>${title('ဟူးရားအဖြေနဲ့ အကြောင်းပြချက်ကို KP Plan ဖွင့်ပြီး ကြည့်နိုင်ပါတယ်။','Unlock a KP plan to see the horary answer and reasoning.')}</p>`;
+  if(state.horaryError)return `<p class="form-error" role="alert">${safe(state.horaryError)}</p><button type="button" id="retry-horary-summary">${title('ထပ်တွက်ရန်','Try again')}</button>`;
+  const answer=state.horaryResult;
+  if(!answer)return `<p role="status">${title('ဟူးရားအဖြေ စစ်ဆေးနေပါတယ်ခင်ဗျာ…','Calculating the horary answer…')}</p>`;
+  const timing=answer.period
+    ? title(`${answer.period} ကာလကို အဓိကကြည့်ပေးပါခင်ဗျာ။`,`The indicated window is ${answer.period}.`)
+    : profile.isTSPHorary
+      ? title('ဒီ TSP စည်းမျဉ်းနဲ့တော့ ဖြစ်မယ့်ရက်ကို မသတ်မှတ်နိုင်ပါဘူးခင်ဗျာ။','These TSP rules do not provide an event date.')
+      : title('အချိန်ကာလကို သီးသန့် အတည်မပြုနိုင်သေးပါဘူးခင်ဗျာ။','No distinct event window was identified.');
+  return `<dl class="kp-result-facts">
+    <div><dt>${title('အဖြေ','Answer')}</dt><dd><b>${safe(answer.answer||title('ဇာတာသုံးသပ်ချက်','Chart assessment'))}</b></dd></div>
+    <div><dt>${title('ဘာကြောင့်လဲ','Why')}</dt><dd>${formattedReadingText(answer.summaryReason||answer.prediction)}</dd></div>
+    <div><dt>${title('အချိန်ကာလ','Timing')}</dt><dd>${safe(timing)}</dd></div>
+  </dl>`;
+}
+
+function resultSummary(chart) {
+  const p=chart.profile;
+  const saved=state.saved.some(item=>profileID(item)===profileID(p));
+  const signs=state.english?SIGN_EN:SIGN_MM;
+  const sign=body=>signs[Math.floor(normalize(body.longitude)/30)];
+  return `<section class="kp-result-summary" aria-labelledby="kp-result-summary-title">
+    <h2 id="kp-result-summary-title">${title('ဇာတာအနှစ်ချုပ်','Chart summary')}</h2>
+    <p class="kp-result-subject">${safe(p.isHorary?questionTitle(p.question||p.name):p.name)}</p>
+    ${p.isHorary?horarySummaryMarkup(p):`<dl class="kp-result-facts kp-natal-facts">
+      <div><dt>${title('လဂ်ရာသီ','Ascendant sign')}</dt><dd>${safe(sign(chart.cusps[0]))}</dd></div>
+      <div><dt>${title('စန်းရာသီ','Moon sign')}</dt><dd>${safe(sign(chart.planets[1]))}</dd></div>
+      <div><dt>${title('စန်းနက္ခတ်သခင်','Moon star lord')}</dt><dd>${pn(chart.planets[1].lords.starLord)}</dd></div>
+    </dl>`}
+    <div class="kp-result-actions">
+      <button type="button" id="kp-save-result">${saved?title('ဇာတာသိမ်းပြီး ✓','Chart saved ✓'):title('ဇာတာသိမ်းရန်','Save chart')}</button>
+      <button type="button" id="kp-result-pdf" ${state.ebookBusy?'disabled':''}>${currentKPPlan()==='premium'?icon('doc'):icon('lock')}${state.ebookBusy?title('PDF ထုတ်နေပါတယ်…','Creating PDF…'):title('PDF ထုတ်ရန်','Export PDF')}</button>
+    </div>
+    ${state.chartSaveNotice?`<p role="status">${safe(state.chartSaveNotice)}</p>`:''}
+    ${state.ebookError?`<p class="form-error" role="alert">${safe(state.ebookError)}</p>`:''}
+  </section>`;
+}
+
+function resultScreen(){if(!state.result)return calculatingScreen();const desktop=false;return`${appHeader('Chart Results')}${desktop?'':`<nav class="result-tabs">${resultTabs.map(([key,mm,en])=>`<button data-tab="${key}" class="${state.resultTab===key?'selected':''}">${title(mm,en)}</button>`).join('')}</nav>`}<main class="result-body ${desktop?'desktop-result-body':''}">${resultSummary(state.result)}${desktop?desktopResult(state.result):renderResultTab()}</main><button id="readings-button" class="floating-report">${kpAccessActive()?icon('book'):icon('lock')}<span>${title(state.result.profile.isHorary?'ဟူးရားဇာတာအဟောများကြည့်ရန်':'မူလဇာတာအဟောများကြည့်ရန်',state.result.profile.isHorary?'View Horary Readings':'View Natal Readings')}</span></button>`;}
 function renderResultTab(){const r=state.result;switch(state.resultTab){case'chart':return chartTab(r);case'chartData':return chartDataTab(r);case'planets':return`<section class="ios-table-card"><div class="table-scroll">${planetTable(r,true)}</div></section>`;case'cusps':return`<section class="ios-table-card"><div class="table-scroll">${cuspTable(r,true)}</div></section>`;case'dasha':return dashaTab(r);case'ruling':return rulingTab(r);case'planetSig':return significatorTab(r,false);case'houseSig':return significatorTab(r,true);case'methods':return methodsTab(r);case'eastAspect':return aspectTab(r,true);case'westAspect':return aspectTab(r,false);case'misc':return miscTab(r);case'transit':return transitTab(r);default:return'';}}
 function chartLockButton(target,label){return `<button type="button" class="ios-chart-lock" data-kp-unlock="${target}">${icon('lock')}<span>${safe(label)}</span>${icon('chevron')}</button>`;}
 function chartTab(r){
@@ -278,7 +320,7 @@ function aspectTab(r,eastern){return renderIOSAspectTab(r,eastern,state.english)
 function miscTab(r){const f=fortuna(r);return`<section class="section-card"><h2>${title('ကံလဂ် (Fortuna)','Part of Fortune')}</h2><div class="info-grid"><div><small>${title('တည်နေရာ','Position')}</small><b>${safe(degreeText(f.longitude))}</b></div><div><small>${title('ရာသီသခင်','Sign lord')}</small><b>${pn(f.lords.signLord)}</b></div><div><small>${title('နက္ခတ်သခင်','Star lord')}</small><b>${pn(f.lords.starLord)}</b></div><div><small>${title('ဘုတ္တိသခင်','Sub lord')}</small><b>${pn(f.lords.subLord)}</b></div><div><small>${title('ဝိဘုတ္တိသခင်','Sub-sub lord')}</small><b>${pn(f.lords.subSubLord)}</b></div></div></section>`;}
 function transitTab(r){const t=state.transitResult;return`<section class="section-card"><h2>${title('ဂြိုဟ်သွား','Transit')}</h2><label class="transit-date"><span>${title('ဂြိုဟ်သွားရက်စွဲ','Transit date')}</span><input id="transit-tab-date" type="date" value="${safe(state.transitDate)}"></label><p class="helper-text">${safe(state.transitDate)} · ${title('အာယနံသ','Ayanamsa')} ${t?t.ayanamsa.toFixed(4)+'°':'—'}</p>${state.transitError?`<p class="form-error">${safe(state.transitError)}</p>`:''}</section>${t?tableCard(title('ကောဇာဂြိုဟ်တည်နေရာများ','Transit planet positions'),planetTable(t)):`<div class="chart-pending">${title('ဂြိုဟ်သွားတွက်နေပါသည်…','Calculating transit…')}</div>`}${state.moonRows.length?tableCard(title('လသွားဇယား (Moon Transit)','Moon Transit'),`<table><thead><tr><th>${title('အချိန်','Time')}</th><th>${title('တည်နေရာ','Position')}</th><th>${title('ရာသီ','Sign')}</th><th>${title('နက္ခတ်','Star')}</th><th>${title('ဘုတ္တိ','Sub')}</th></tr></thead><tbody>${state.moonRows.map(row=>`<tr><th>${pad(row.hour)}:00</th><td>${safe(degreeText(row.longitude))}</td><td>${pn(row.lords.signLord)}</td><td>${pn(row.lords.starLord)}</td><td>${pn(row.lords.subLord)}</td></tr>`).join('')}</tbody></table>`):''}`;}
 function formattedReadingText(value){return String(value??'').split('\n').map(line=>{const trimmed=line.trim();const markdown=trimmed.match(/^\*\*(.+?)\*\*:?$/);const subheading=trimmed.match(/^#{1,3}\s+(.+)$/)?.[1]||markdown?.[1]||(/^[^။.!?\n]{2,64}[:：]$/.test(trimmed)?trimmed:null);return subheading?`<strong class="reading-subheading">${safe(subheading)}</strong>`:safe(line);}).join('<br>');}
-function readingsScreen(){const p=state.result?.profile;if(!p)return entryScreen();if(!kpAccessActive())return`${appHeader(title('အဟောများ','Readings'))}<main class="readings-list">${lockedFeature('readings',title('အဟောပိုင်း','Readings'))}</main>`;if(p.isHorary){const question=state.questions.find(q=>q.titleMm===(p.question||p.name)||q.titleEn===(p.question||p.name));const answer=state.horaryResult;return`${appHeader(p.isTSPHorary?title('TSP အဖြေ','TSP Answer'):title('ဟူးရားဇာတာအဟောများ','Horary Readings'))}<main class="readings-list"><section class="reading-intro"><div class="reading-icon">✦</div><div><h2>${safe(p.isTSPHorary?(p.question||p.name):questionTitle(p.question||p.name))}</h2><p>${title('ရွေးထားသောမေးခွန်း၏ အဟောနှင့် ဇာတာသုံးသပ်ချက်','Prediction and chart analysis for the selected question')}</p></div></section>${state.horaryBusy?`<div class="chart-pending">${p.isTSPHorary?title('TSP အဖြေ တွက်နေပါသည်…','Calculating TSP answer…'):title('ဒသာ၊ ကောဇာနှင့် စိုးမိုးဂြိုဟ်များကို စစ်ဆေးနေပါသည်…','Checking Dasha, transits and ruling planets…')}</div>`:state.horaryError?`<p class="form-error">${safe(state.horaryError)}</p>`:answer?`<section class="natal-reading-result"><h2>${safe(p.isTSPHorary?(p.question||p.name):questionTitle(p.question||p.name))}</h2><article class="natal-reading-section"><div class="reading-prediction"><strong>${title('အဟော','Prediction')}</strong><p>${formattedReadingText(answer.prediction)}</p></div>${answer.analysis?`<details class="reading-analysis"><summary>${title('ဇာတာသုံးသပ်ချက်','Chart Analysis')}</summary><p>${formattedReadingText(answer.analysis)}</p></details>`:''}</article></section>`:`<div class="chart-pending">${title('အဟောတွက်ချက်ရန် စောင့်နေပါသည်…','Preparing the reading…')}</div>`}${ebookCard()}</main>`;}
+function readingsScreen(){const p=state.result?.profile;if(!p)return entryScreen();if(!kpAccessActive())return`${appHeader(title('အဟောများ','Readings'))}<main class="readings-list">${lockedFeature('readings',title('အဟောပိုင်း','Readings'))}</main>`;if(p.isHorary){const question=state.questions.find(q=>q.titleMm===(p.question||p.name)||q.titleEn===(p.question||p.name));const answer=state.horaryResult;return`${appHeader(p.isTSPHorary?title('TSP အဖြေ','TSP Answer'):title('ဟူးရားဇာတာအဟောများ','Horary Readings'))}<main class="readings-list"><section class="reading-intro"><div class="reading-icon">✦</div><div><h2>${safe(p.isTSPHorary?(p.question||p.name):questionTitle(p.question||p.name))}</h2><p>${title('ရွေးထားသောမေးခွန်း၏ အဟောနှင့် ဇာတာသုံးသပ်ချက်','Prediction and chart analysis for the selected question')}</p></div></section>${answer?`<section class="kp-result-summary">${horarySummaryMarkup(p)}</section>`:''}${state.horaryBusy?`<div class="chart-pending">${p.isTSPHorary?title('TSP အဖြေ တွက်နေပါသည်…','Calculating TSP answer…'):title('ဒသာ၊ ကောဇာနှင့် စိုးမိုးဂြိုဟ်များကို စစ်ဆေးနေပါသည်…','Checking Dasha, transits and ruling planets…')}</div>`:state.horaryError?`<p class="form-error">${safe(state.horaryError)}</p>`:answer?`<section class="natal-reading-result"><h2>${safe(p.isTSPHorary?(p.question||p.name):questionTitle(p.question||p.name))}</h2><article class="natal-reading-section"><div class="reading-prediction"><strong>${title('အဟော','Prediction')}</strong><p>${formattedReadingText(answer.prediction)}</p></div>${answer.analysis?`<details class="reading-analysis"><summary>${title('ဇာတာသုံးသပ်ချက်','Chart Analysis')}</summary><p>${formattedReadingText(answer.analysis)}</p></details>`:''}</article></section>`:`<div class="chart-pending">${title('အဟောတွက်ချက်ရန် စောင့်နေပါသည်…','Preparing the reading…')}</div>`}${ebookCard()}</main>`;}
   const selected=state.readingCategory&&NATAL_CATEGORIES.some(([id])=>id===state.readingCategory)?state.readingCategory:null;
   let reading=null,error='';if(selected&&!state.wealthTransitBusy){try{reading=natalReading(state.result,selected,state.english);}catch(e){error=errorLabel(e,state.english);}}
   const intro=`<section class="reading-intro"><div class="reading-icon">✦</div><div><h2>${title('KP မူလဇာတာအဟောများ','KP Natal Readings')}</h2><p>${safe(p.name)} · ${title('အဟောခေါင်းစဉ်ကိုရွေး၍ အဟောနှင့် ဇာတာသုံးသပ်ချက်ကို ဖတ်ပါ။','Choose a topic to view its prediction and chart analysis.')}</p></div></section>`;
@@ -292,6 +334,9 @@ function cityResultsMarkup(){const rows=searchCities(cities,state.cityQuery),has
 
 function closeChannelInvite(){channelInviteOpen=false;render();}
 function bindCommon(){
+  document.querySelectorAll('[data-ebook-author]').forEach(button=>button.addEventListener('click',()=>{const author=button.dataset.ebookAuthor==='teacher'?title('ဆရာထွန်းလင်း','Saya Htun Linn'):(document.querySelector('#ebook-profile-name')?.value||'').trim();if(!author){document.querySelector('#ebook-profile-name')?.focus();return;}void createReadingEbook(author);}));
+  document.querySelector('#ebook-author-cancel')?.addEventListener('click',()=>{state.ebookAuthorChoice=false;render();});
+
   if(offlineEdition)bindOfflineWallet(state.english, render);
   document.querySelectorAll('[data-entry-tab]').forEach(button=>button.addEventListener('click',()=>{
     if(state.screen==='entry')state.draft=readProfile(false);
@@ -341,7 +386,7 @@ function bindCommon(){
       }
       state.kpAuthorized=offlineEdition?hasKPAccess():true;state.unlockOpen=false;state.unlockError='';
       const target=state.unlockTarget;state.unlockBusy=false;render();
-      if(target==='readings'&&state.kpAuthorized){navigate('readings');if(state.result?.profile.isHorary)void refreshHoraryReading();}
+      if(target==='readings'&&state.kpAuthorized){navigate('readings');if(state.result?.profile.isHorary&&!state.horaryResult)void refreshHoraryReading();}
       if(offlineEdition)showOfflineKeyResult(state.english,{ license });
     }catch(error){
       if(kyatKey!==null){
@@ -380,7 +425,7 @@ function bindEntry(){
   document.querySelector('#saved-button')?.addEventListener('click',()=>navigate('saved'));
   document.querySelector('#location-button')?.addEventListener('click',()=>{state.draft=readProfile(false);navigate('location');});
   document.querySelectorAll('[data-hemi]').forEach(b=>b.addEventListener('click',()=>{const input=document.querySelector(`[name="${b.dataset.hemi}"]`);input.value=String(Number(input.value||0)*-1);b.textContent=input.name==='lat'?(Number(input.value)<0?'S':'N'):(Number(input.value)<0?'W':'E');}));
-  document.querySelector('#chart-form')?.addEventListener('submit',async e=>{e.preventDefault();try{state.draft=readProfile(true);const owner=account.user?.id;navigate('calculating');state.result=await calculate(state.draft);state.resultOwner=owner;clearEbook();state.ebookNotice='';state.ebookError='';state.desktopDashaSelection=null;state.wealthTransitBusy=false;state.careerTimingBusy=false;state.resultTab='chart';state.readingCategory=null;state.horaryResult=null;state.horaryError='';state.horaryRequest++;state.transitResult=null;state.transitError='';state.timingLords=null;state.timingResult=null;state.timingError='';const localNow=new Date(Date.now()+Number(state.draft.tz)*3600000);state.transitDate=localNow.toISOString().slice(0,10);state.transitTime=localNow.toISOString().slice(11,16);state.screen='result';history.replaceState({screen:'result'},'','#result');render();if(!state.draft.isHorary){void updateTransit();void refreshTimingLords();}}catch(error){state.screen='entry';render();const box=document.querySelector('#form-error');if(box){box.textContent=errorLabel(error,state.english);box.hidden=false;}}});
+  document.querySelector('#chart-form')?.addEventListener('submit',async e=>{e.preventDefault();try{state.draft=readProfile(true);const owner=account.user?.id;navigate('calculating');state.result=await calculate(state.draft);state.resultOwner=owner;clearEbook();state.ebookNotice='';state.ebookError='';state.desktopDashaSelection=null;state.wealthTransitBusy=false;state.careerTimingBusy=false;state.resultTab='chart';state.readingCategory=null;state.horaryResult=null;state.horaryError='';state.horaryBusy=false;state.horaryRequest++;state.chartSaveNotice='';state.transitResult=null;state.transitError='';state.timingLords=null;state.timingResult=null;state.timingError='';const localNow=new Date(Date.now()+Number(state.draft.tz)*3600000);state.transitDate=localNow.toISOString().slice(0,10);state.transitTime=localNow.toISOString().slice(11,16);state.screen='result';history.replaceState({screen:'result'},'','#result');render();if(!state.draft.isHorary){void updateTransit();void refreshTimingLords();}}catch(error){state.screen='entry';render();const box=document.querySelector('#form-error');if(box){box.textContent=errorLabel(error,state.english);box.hidden=false;}}});
 }
 function readProfile(validate=true){
   const form=document.querySelector('#chart-form');
@@ -405,7 +450,50 @@ function bindQuestions(){const s=document.querySelector('#question-search');s?.a
 function bindSaved(){document.querySelectorAll('[data-open-saved]').forEach(b=>b.addEventListener('click',()=>{const p=state.saved.find(x=>profileID(x)===b.dataset.openSaved);if(!p)return;state.draft={...p};state.mode=p.isHorary?'horary':'natal';if(p.isTSPHorary){state.customTSPQuestion=p.question||p.name||'';}
     else if(p.isHorary){state.selectedQuestion=p.question||p.name;}
     state.screen='entry';history.pushState({screen:'entry'},'','#entry');render();}));document.querySelectorAll('[data-delete-saved]').forEach(b=>b.addEventListener('click',()=>{const removed=state.saved.find(p=>profileID(p)===b.dataset.deleteSaved);state.saved=state.saved.filter(p=>profileID(p)!==b.dataset.deleteSaved);if(removed&&account.user){const uid=account.user.id;localStorage.setItem(deletedChartsKey(uid),JSON.stringify([...new Set([...deletedCharts(uid),chartKey(removed)])]));}persistSavedCharts();render();}));}
-function bindResult(){document.querySelector('#dashboard-dasha-current')?.addEventListener('click',()=>{state.desktopDashaSelection=null;const scroll=window.scrollY;render();window.scrollTo(0,scroll);});document.querySelectorAll('[data-dasha-level]').forEach(button=>button.addEventListener('click',()=>{const level=Number(button.dataset.dashaLevel),index=Number(button.dataset.dashaIndex);state.desktopDashaSelection=[...(state.desktopDashaSelection||[])].slice(0,level);state.desktopDashaSelection[level]=index;const scroll=window.scrollY;render();window.scrollTo(0,scroll);}));document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{state.resultTab=b.dataset.tab;render();requestAnimationFrame(()=>document.querySelector(`[data-tab="${state.resultTab}"]`)?.scrollIntoView({inline:'center',block:'nearest'}));}));for(const [id,key,allowed] of [['#chart-style','style',CHART_STYLES],['#chart-theme','theme',CHART_THEMES],['#chart-layer','layer',['natal','overlay']],['#chart-house','house',Array.from({length:12},(_,i)=>i+1)]])document.querySelector(id)?.addEventListener('change',event=>{const value=key==='house'?Number(event.target.value):event.target.value;if(!allowed.includes(value))return;state.chartDisplay[key]=value;localStorage.setItem(CHART_DISPLAY_KEY,JSON.stringify(state.chartDisplay));render();});document.querySelector('#method-select')?.addEventListener('change',event=>{state.selectedMethod=event.target.value;render();});document.querySelector('#transit-tab-date')?.addEventListener('change',event=>{state.transitDate=event.target.value;void updateTransit();});document.querySelector('#timing-body')?.addEventListener('change',event=>{state.timingBody=event.target.value;state.timingLords=null;state.timingResult=null;void refreshTimingLords();});for(const [id,key] of [['#timing-sign','signLord'],['#timing-star','starLord'],['#timing-sub','subLord']])document.querySelector(id)?.addEventListener('change',event=>{state.timingLords={...(state.timingLords||{}),[key]:event.target.value};state.timingResult=null;});for(const id of ['#transit-date','#transit-time'])document.querySelector(id)?.addEventListener('change',()=>{state.transitDate=document.querySelector('#transit-date')?.value||state.transitDate;state.transitTime=document.querySelector('#transit-time')?.value||state.transitTime;state.timingLords=null;state.timingResult=null;void refreshTimingLords();});document.querySelector('#transit-calculate')?.addEventListener('click',()=>{state.transitDate=document.querySelector('#transit-date')?.value||state.transitDate;state.transitTime=document.querySelector('#transit-time')?.value||state.transitTime;state.timingLords={signLord:document.querySelector('#timing-sign')?.value,starLord:document.querySelector('#timing-star')?.value,subLord:document.querySelector('#timing-sub')?.value};void searchTiming();});document.querySelector('#readings-button')?.addEventListener('click',()=>{if(!kpAccessActive()){openKPUnlock('readings');return;}navigate('readings');if(state.result?.profile.isHorary)void refreshHoraryReading();});const p=state.result?.profile;if(p&&!state.saved.some(x=>profileID(x)===profileID(p))){state.saved.unshift(p);if(account.user){const uid=account.user.id;localStorage.setItem(deletedChartsKey(uid),JSON.stringify(deletedCharts(uid).filter(key=>key!==chartKey(p))));}persistSavedCharts();}}
+function saveResultChart(){
+  const p=state.result?.profile;
+  if(!p||state.saved.some(item=>profileID(item)===profileID(p)))return true;
+  const previous=state.saved;
+  try{
+    const userId=account.user?.id;
+    if(userId)localStorage.setItem(deletedChartsKey(userId),JSON.stringify(deletedCharts(userId).filter(key=>key!==chartKey(p))));
+    state.saved=[p,...previous];
+    persistSavedCharts();
+    return true;
+  }catch{
+    state.saved=previous;
+    return false;
+  }
+}
+function bindResultActions(){
+  const p=state.result?.profile;
+  if(!p)return;
+  if(!saveResultChart())state.chartSaveNotice=title('ဇာတာသိမ်းမရသေးပါ။ ထပ်စမ်းပေးပါ။','Unable to save the chart. Please try again.');
+  const saveButton=document.querySelector('#kp-save-result');
+  if(state.saved.some(item=>profileID(item)===profileID(p))&&saveButton)saveButton.textContent=title('ဇာတာသိမ်းပြီး ✓','Chart saved ✓');
+  saveButton?.addEventListener('click',()=>{
+    state.chartSaveNotice=saveResultChart()
+      ?title('သိမ်းထားသောဇာတာများထဲမှာ ပြန်ကြည့်နိုင်ပါတယ်။','Find this chart in Saved Charts.')
+      :title('ဇာတာသိမ်းမရသေးပါ။ ထပ်စမ်းပေးပါ။','Unable to save the chart. Please try again.');
+    render();
+  });
+  document.querySelector('#kp-result-pdf')?.addEventListener('click',()=>{
+    if(currentKPPlan()!=='premium'){openKPUnlock('ebook');return;}
+    state.readingCategory=null;
+    state.ebookTargetReadingId=null;
+    state.ebookAuthorChoice=true;
+    render();
+  });
+  document.querySelector('#retry-horary-summary')?.addEventListener('click',()=>void refreshHoraryReading());
+  if(p.isHorary&&kpAccessActive()&&!state.horaryBusy&&!state.horaryResult&&!state.horaryError){
+    const chart=state.result;
+    queueMicrotask(()=>{
+      if(state.screen==='result'&&state.result===chart&&!state.horaryResult&&!state.horaryError)void refreshHoraryReading();
+    });
+  }
+}
+
+function bindResult(){bindResultActions();document.querySelector('#dashboard-dasha-current')?.addEventListener('click',()=>{state.desktopDashaSelection=null;const scroll=window.scrollY;render();window.scrollTo(0,scroll);});document.querySelectorAll('[data-dasha-level]').forEach(button=>button.addEventListener('click',()=>{const level=Number(button.dataset.dashaLevel),index=Number(button.dataset.dashaIndex);state.desktopDashaSelection=[...(state.desktopDashaSelection||[])].slice(0,level);state.desktopDashaSelection[level]=index;const scroll=window.scrollY;render();window.scrollTo(0,scroll);}));document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{state.resultTab=b.dataset.tab;render();requestAnimationFrame(()=>document.querySelector(`[data-tab="${state.resultTab}"]`)?.scrollIntoView({inline:'center',block:'nearest'}));}));for(const [id,key,allowed] of [['#chart-style','style',CHART_STYLES],['#chart-theme','theme',CHART_THEMES],['#chart-layer','layer',['natal','overlay']],['#chart-house','house',Array.from({length:12},(_,i)=>i+1)]])document.querySelector(id)?.addEventListener('change',event=>{const value=key==='house'?Number(event.target.value):event.target.value;if(!allowed.includes(value))return;state.chartDisplay[key]=value;localStorage.setItem(CHART_DISPLAY_KEY,JSON.stringify(state.chartDisplay));render();});document.querySelector('#method-select')?.addEventListener('change',event=>{state.selectedMethod=event.target.value;render();});document.querySelector('#transit-tab-date')?.addEventListener('change',event=>{state.transitDate=event.target.value;void updateTransit();});document.querySelector('#timing-body')?.addEventListener('change',event=>{state.timingBody=event.target.value;state.timingLords=null;state.timingResult=null;void refreshTimingLords();});for(const [id,key] of [['#timing-sign','signLord'],['#timing-star','starLord'],['#timing-sub','subLord']])document.querySelector(id)?.addEventListener('change',event=>{state.timingLords={...(state.timingLords||{}),[key]:event.target.value};state.timingResult=null;});for(const id of ['#transit-date','#transit-time'])document.querySelector(id)?.addEventListener('change',()=>{state.transitDate=document.querySelector('#transit-date')?.value||state.transitDate;state.transitTime=document.querySelector('#transit-time')?.value||state.transitTime;state.timingLords=null;state.timingResult=null;void refreshTimingLords();});document.querySelector('#transit-calculate')?.addEventListener('click',()=>{state.transitDate=document.querySelector('#transit-date')?.value||state.transitDate;state.transitTime=document.querySelector('#transit-time')?.value||state.transitTime;state.timingLords={signLord:document.querySelector('#timing-sign')?.value,starLord:document.querySelector('#timing-star')?.value,subLord:document.querySelector('#timing-sub')?.value};void searchTiming();});document.querySelector('#readings-button')?.addEventListener('click',()=>{if(!kpAccessActive()){openKPUnlock('readings');return;}navigate('readings');if(state.result?.profile.isHorary&&!state.horaryResult)void refreshHoraryReading();});}
 function timingStart(){const [y,m,d]=state.transitDate.split('-').map(Number),[h,min]=state.transitTime.split(':').map(Number);return new Date(Date.UTC(y,m-1,d,h,min,0)-Number(state.result.profile.tz)*3600000);}
 async function refreshTimingLords(){try{const body=state.timingBody,date=timingStart(),result=state.result;const lords=await currentTimingLords(body,date,result.profile);if(result!==state.result||body!==state.timingBody)return;state.timingLords=lords;if(state.screen==='result'&&(state.resultTab==='chart'||window.matchMedia('(min-width:900px)').matches))render();}catch(error){state.timingError=errorLabel(error,state.english);render();}}
 async function searchTiming(){state.timingSearching=true;state.timingResult=null;state.timingError='';render();try{const l=state.timingLords;state.timingResult=await findNextTiming({body:state.timingBody,signLord:l.signLord,starLord:l.starLord,subLord:l.subLord,from:timingStart(),profile:state.result.profile});}catch(error){state.timingError=errorLabel(error,state.english);}finally{state.timingSearching=false;if(state.screen==='result'&&(state.resultTab==='chart'||window.matchMedia('(min-width:900px)').matches))render();}}
@@ -457,7 +545,7 @@ async function refreshHoraryReading(){
   }finally{
     if(chart===state.result&&request===state.horaryRequest){
       state.horaryBusy=false;
-      if(state.screen==='readings')render();
+      if(state.screen==='readings'||state.screen==='result')render();
     }
   }
 }
@@ -466,8 +554,6 @@ function bindReadings(){
   document.querySelector('#ebook-cover-color')?.addEventListener('input',e=>{state.ebookColor=e.target.value;localStorage.setItem('astrok.kp.ebook.color',state.ebookColor);if(state.ebookUrl)clearEbook();});
   document.querySelector('#ebook-create')?.addEventListener('click',()=>{if(currentKPPlan()!=='premium'){openKPUnlock('ebook');return;}if(state.readingCategory==='birthRectification'){void createReadingEbook('');return;}state.ebookTargetReadingId=null;state.ebookAuthorChoice=true;render();});
   document.querySelectorAll('[data-reading-ebook]').forEach(button=>button.addEventListener('click',()=>{if(currentKPPlan()!=='premium'){openKPUnlock('ebook');return;}state.ebookTargetReadingId=button.dataset.readingEbook;state.ebookAuthorChoice=true;render();}));
-  document.querySelectorAll('[data-ebook-author]').forEach(button=>button.addEventListener('click',()=>{const author=button.dataset.ebookAuthor==='teacher'?title('ဆရာထွန်းလင်း','Saya Htun Linn'):(document.querySelector('#ebook-profile-name')?.value||'').trim();if(!author){document.querySelector('#ebook-profile-name')?.focus();return;}void createReadingEbook(author);}));
-  document.querySelector('#ebook-author-cancel')?.addEventListener('click',()=>{state.ebookAuthorChoice=false;render();});
   document.querySelector('#ebook-read')?.addEventListener('click',()=>navigate('ebookReader'));
   document.querySelector('#ebook-share')?.addEventListener('click',()=>void shareReadingEbook());
   document.querySelector('#individual-ebook-read')?.addEventListener('click',()=>navigate('ebookReader'));
