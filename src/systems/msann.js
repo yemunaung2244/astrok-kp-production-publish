@@ -1,3 +1,4 @@
+import { chargeReading, usageError } from '../offline/paid-usage.js';
 import { offlineEdition } from '../offline/ui.js';
 import { currentWallet } from '../kp-access.js';
 import { hasSystemPremiumAccess } from './plans-wallet.js';
@@ -111,7 +112,7 @@ function sannForm() {
     <p id="msann-birth-weekday" class="msann-weekday-pill">${birthday ? e((languageEnglish ? englishDays : days)[birthday[3]]) : ''}</p>
     <label class="msann-check msann-bold-check"><input type="checkbox" name="birthPicker" ${s.birthPicker ? 'checked' : ''}> ${tr('ပြက္ခဒိန်ဖြင့် မွေးသက္ကရာဇ်ထည့်မည်။','Enter birth date using the calendar')}</label>
     ${s.birthPicker ? input('birthDate', birthday ? dateInput(birthday.slice(0,3)) : '', tr('ပြက္ခဒိန်','Calendar'), 'type="date"') : ''}
-    <div class="msann-actions msann-entry-actions"><button type="submit" class="calculate-button" ${s.busy ? 'disabled' : ''}>${tr('တွက်ရန်','Calculate')}</button>
+    <div class="msann-actions msann-entry-actions"><button type="submit" class="calculate-button" ${s.busy ? 'disabled' : ''}>${tr('တွက်ရန်','Calculate') + (offlineEdition && !hasSystemPremiumAccess(currentWallet(),'myanmar') ? tr(' · ၁၀၀ ကျပ်',' · 100 MMK') : '')}</button>
       <button type="button" class="msann-folder" data-ms-action="saved" aria-label="${tr('သိမ်းထားသောဇာတာများ','Saved charts')}"><span aria-hidden="true"></span></button></div>
     <div class="msann-save-row"><button type="button" class="msann-outline-save" data-ms-action="save">${tr('ဇာတာသိမ်းရန်','Save')}</button></div>
   </form>`;
@@ -133,7 +134,7 @@ function kalaForm() {
       <select name="questionType" aria-label="${tr('မေးခွန်းအမျိုးအစား','Question type')}">${questions.map(([mm,en],i) => option(i,tr(mm,en),s.questionType)).join('')}</select>
     </div>
     <div class="msann-kala-btn-row">
-      <button type="submit" class="msann-kala-primary-btn" ${s.busy ? 'disabled' : ''}>${tr('တွက်မည်','Calculate')}</button>
+      <button type="submit" class="msann-kala-primary-btn" ${s.busy ? 'disabled' : ''}>${tr('တွက်မည်','Calculate') + (offlineEdition && !hasSystemPremiumAccess(currentWallet(),'myanmar') ? tr(' · ၂၀ ကျပ်',' · 20 MMK') : '')}</button>
       <button type="button" class="msann-kala-tonal-btn" data-ms-action="clear-kala">${tr('ပြန်စမည်','Reset')}</button>
     </div>
     <label class="msann-kala-switch">
@@ -355,10 +356,9 @@ const pendingCharges = new Map();
 
 async function authorizeCalculation(form, request) {
   if (offlineEdition) {
-    if (!hasSystemPremiumAccess(currentWallet(), 'myanmar')) {
-      throw new Error(tr('တွက်ချက်ရန် မြန်မာ့ရိုးရာ ပညာရှင်အဆင့် Key ဖြည့်ပါ။','Enter a Myanmar ပညာရှင်အဆင့် Key to calculate.'));
-    }
-    return true;
+    if (hasSystemPremiumAccess(currentWallet(), 'myanmar')) return true;
+    try { return await chargeReading(form === 'sann' ? 'msannSann' : 'msannKala', request, languageEnglish); }
+    catch (error) { throw new Error(usageError(error, languageEnglish)); }
   }
   const [feature,amount] = paidFeatures[form];
   const {data:{session}} = await authClient.auth.getSession();
@@ -415,6 +415,9 @@ async function calculate(form, { charge = true, refreshWallet } = {}) {
 export function bindMSannScreen(rerender, onRefreshWallet) {
   if (s.tab === 'plans') bindMultiSystemPlans(rerender,onRefreshWallet);
   const refresh = () => { rerender(); renderDialog(); };
+  if (offlineEdition && !hasSystemPremiumAccess(currentWallet(), 'myanmar')) {
+    document.querySelectorAll('[data-ms-action="export"]').forEach(button=>{button.hidden=true;});
+  }
   document.querySelector('#msann-dialog')?.addEventListener('close',()=>{ s.modal = null; });
   const safely = async action => {
     try { await action(); }
@@ -499,7 +502,7 @@ export function bindMSannScreen(rerender, onRefreshWallet) {
       else s.myanmarOutput=tr('မြန်မာခုနှစ်ကို မှန်ကန်စွာ ထည့်ပါ။','Enter a valid Myanmar year.');
       refresh();
     }
-    if (action === 'export') void safely(()=>exportMSannChart(s.result,tr,days));
+    if (action === 'export' && (!offlineEdition || hasSystemPremiumAccess(currentWallet(), 'myanmar'))) void safely(()=>exportMSannChart(s.result,tr,days));
     if (action.startsWith('study-')) void safely(async()=>{
       await engine();
       const index=Number(action.slice(6));

@@ -16,6 +16,20 @@ let requestId = 0;
 let shuffleTimer;
 let responseTimer;
 let shuffling = false;
+const offlineParams = new URLSearchParams(location.search);
+const appTarot = offlineParams.get('offline') === '1';
+let usageId = null;
+let pendingPaidReading = null;
+
+if (appTarot && offlineParams.get('premium') !== '1') {
+  readSelected.textContent = 'အဟောဖတ်ရန် · ၅၀ ကျပ်';
+  if (yatraSubmit) yatraSubmit.textContent = 'ယတြာနှင့် အဆောင်ကတ် ကြည့်မည် · ၅၀ ကျပ်';
+}
+function setPaidReadingPending(pending) {
+  byId('result-home').disabled = pending;
+  byId('selection-back').disabled = pending;
+  retry.disabled = pending;
+}
 
 function show(page) {
   for (const id of ['menu', 'selection', 'result']) byId(id).hidden = id !== page;
@@ -24,6 +38,9 @@ function show(page) {
 
 function cancelReading() {
   requestId++;
+  usageId = null;
+  pendingPaidReading = null;
+  setPaidReadingPending(false);
   clearTimeout(responseTimer);
 }
 
@@ -182,7 +199,7 @@ window.finishTarotReading = (id, message, ok) => {
   answer.replaceChildren();
   let isOk = ok === true;
   let body = message;
-  if (!isOk && ['one', 'three', 'twelve', 'question', 'yatra'].includes(mode)) {
+  if (!isOk && !appTarot && ['one', 'three', 'twelve', 'question', 'yatra'].includes(mode)) {
     const fallback = offlineReading(mode, drawn, question.value.trim());
     if (fallback) {
       body = fallback;
@@ -212,17 +229,43 @@ window.finishTarotReading = (id, message, ok) => {
 };
 
 function requestReading() {
-  if (shuffling || drawn.length !== limits[mode] || ((mode === 'question' || mode === 'yatra') && !question.value.trim())) return;
+  if (pendingPaidReading || shuffling || drawn.length !== limits[mode] || ((mode === 'question' || mode === 'yatra') && !question.value.trim())) return;
   const id = ++requestId;
   retry.hidden = true;
-  const offlineParams = new URLSearchParams(location.search);
-  if (offlineParams.get('offline') === '1' && !calendarPeriod && offlineParams.get('premium') !== '1') {
-    window.finishTarotReading(id, 'ဒီအဟောအတွက် တားရော့ ပညာရှင်အဆင့် Key ဖြည့်ပါ။', false);
-    window.parent.postMessage({ type: 'astrok-tarot-plan' }, location.origin);
+  if (appTarot) {
+    if (window.parent === window) {
+      window.finishTarotReading(id, 'AstroK Pro ထဲက တားရော့ကို ဖွင့်ပြီး ပြန်စမ်းပါခင်ဗျာ။', false);
+      return;
+    }
+    let reading;
+    try {
+      reading = offlineReading(mode, drawn, calendarPeriod ? '' : question.value.trim());
+    } catch {
+      reading = null;
+    }
+    if (!reading) {
+      window.finishTarotReading(id, 'အဟော မရသေးပါ။ ပြန်စမ်းပေးပါခင်ဗျာ။', false);
+      return;
+    }
+    usageId ??= btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    pendingPaidReading = reading;
+    setPaidReadingPending(true);
+    answer.textContent = 'အဟောဖတ်ခွင့် စစ်နေပါတယ်ခင်ဗျာ…';
+    responseTimer = setTimeout(() => {
+      pendingPaidReading = null;
+      setPaidReadingPending(false);
+      window.finishTarotReading(id, 'ချိတ်ဆက်မှု ကြာနေပါတယ်။ ဒီအဟောကိုပဲ ပြန်စမ်းနိုင်ပါတယ်ခင်ဗျာ။', false);
+    }, 40000);
+    window.parent.postMessage({ type: 'astrok-tarot-access', id, usageId }, location.origin);
     return;
   }
-  if (calendarPeriod || offlineParams.get('offline') === '1') {
-    const reading = offlineReading(mode, drawn, calendarPeriod ? '' : question.value.trim());
+  if (window.parent === window && /^(http:|https:)$/.test(location.protocol)) {
+    answer.textContent = 'AstroK Pro ထဲက တားရော့ကို ဖွင့်ပြီး ပြန်စမ်းပါခင်ဗျာ။';
+    return;
+  }
+  if (calendarPeriod) {
+    const reading = offlineReading(mode, drawn, '');
     window.finishTarotReading(id, reading || 'အဟော မရသေးပါ။', Boolean(reading));
     return;
   }
@@ -261,6 +304,22 @@ function requestReading() {
 
 window.addEventListener('message', event => {
   const data = event?.data;
+  if (appTarot) {
+    if (event.source !== window.parent || event.origin !== location.origin ||
+        data?.type !== 'astrok-tarot-access-result' || data.id !== requestId || !pendingPaidReading) return;
+    const reading = pendingPaidReading;
+    pendingPaidReading = null;
+    setPaidReadingPending(false);
+    const charged = data.charged === 50 && Number.isSafeInteger(data.balance)
+      ? `၅၀ ကျပ် ဖြတ်ပြီးပါပြီ။ လက်ကျန် ${data.balance.toLocaleString('my')} ကျပ်။\n\n` : '';
+    window.finishTarotReading(data.id, data.ok ? reading : data.message || 'အဟောဖတ်ခွင့် မရသေးပါ။', data.ok === true);
+    if (data.ok && charged) {
+      const receipt = document.createElement('p');
+      receipt.textContent = charged.trim();
+      answer.prepend(receipt);
+    }
+    return;
+  }
   if (data && data.type === 'astrok-tarot-result' && typeof window.finishTarotReading === 'function') {
     window.finishTarotReading(data.id, data.message || '', data.ok === true);
   }

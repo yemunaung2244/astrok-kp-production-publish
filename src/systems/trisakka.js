@@ -1,3 +1,5 @@
+import { chargeReading, usageError } from '../offline/paid-usage.js';
+import { currentWallet } from '../kp-access.js';
 import { hasAndroidBridge, sharePdfViaAndroidBridge } from './play-mode.js';
 import { offlineEdition } from '../offline/ui.js';
 import { calculate, normalize, prepareTransitReader, SIGN_MM, LORDS } from '../kp-core.js';
@@ -264,6 +266,7 @@ function clearTrisakkaEbook() {
 }
 
 async function exportTrisakkaEbook(rerender, english, category) {
+  if (offlineEdition && !hasSystemPremiumAccess(currentWallet(), 'trisakka')) return;
   if (triState.ebookBusy || !triState.readings?.length) return;
   const result = triState.result;
   const readings = triState.readings;
@@ -672,13 +675,17 @@ function renderResultView(english) {
   `;
 }
 
-function renderReadingsView(english) {
+const paidTrisakkaReadings = new WeakMap();
+function hasPaidTrisakkaReading(category, chart=triState.result, gender=triState.gender) {
+  return paidTrisakkaReadings.get(chart)?.has(`${gender}:${category}`) === true;
+}
+function renderReadingsView(english, premium) {
   const t = (mm, en) => (english ? en : mm);
   const r = triState.result;
   if (!r) return '';
   const p = r.profile;
   const cats = triState.readings || [];
-  const activeCat = cats.find(c => c.id === triState.selectedReadingId) || null;
+  const activeCat = cats.find(c => c.id === triState.selectedReadingId && (premium || hasPaidTrisakkaReading(c.id))) || null;
   return `
     <header class="ios-nav-bar tri-nav">
       <button type="button" class="tri-nav-btn" data-tri-nav="result" aria-label="${t('နောက်သို့', 'Back')}">‹</button>
@@ -700,7 +707,7 @@ function renderReadingsView(english) {
         <button type="button" id="tri-reading-retry" class="ios-soft-action-btn">${t('ထပ်တွက်မည်', 'Retry')}</button>
       </div>` : triState.readingsLoading ? `<div class="ak-card" style="text-align:center;padding:28px;color:var(--ak-secondary-ink)">${t('အဟောများနှင့် ဒသာ–ကောဇာကာလများ တွက်ချက်နေပါသည်…', 'Calculating readings and transit periods…')}</div>` : `
         <div class="tri-cat-grid">
-          ${cats.map(c => `<button type="button" data-tri-cat="${c.id}" class="tri-cat-btn ${triState.selectedReadingId === c.id ? 'selected' : ''}">${escHtml(c.title)}</button>`).join('')}
+          ${cats.map(c => `<button type="button" data-tri-cat="${c.id}" class="tri-cat-btn ${triState.selectedReadingId === c.id ? 'selected' : ''}">${escHtml(c.title)}${premium || hasPaidTrisakkaReading(c.id) ? '' : t(' · ၁၀၀ ကျပ်',' · 100 MMK')}</button>`).join('')}
         </div>
         ${activeCat ? `<article class="tri-reading-article">
           <h3>${escHtml(activeCat.title)}</h3>
@@ -708,7 +715,8 @@ function renderReadingsView(english) {
           <div class="tri-reading-body">${escHtml(activeCat.content).replace(/\n/g, '<br>')}</div>
         </article>` : `<p class="tri-pick-hint">${t('ဖတ်ရှုလိုသော အဟောအမျိုးအစားကို အပေါ်တွင် ရွေးချယ်ပါ။', 'Choose a reading category above.')}</p>`}
       `}
-      ${cats.length ? `<div class="ios-ebook-card">
+      ${triState.usageError ? `<p class="form-error" role="alert">${escHtml(triState.usageError)}</p>` : ''}
+      ${premium && cats.length ? `<div class="ios-ebook-card">
         <button type="button" id="tri-ebook-export-btn" class="tri-ebook-btn" ${triState.ebookBusy ? 'disabled' : ''}>
           ${t('ကဏ္ဍစုံ Ebook ထုတ်ရန်', 'Export complete Ebook')}
         </button>
@@ -720,7 +728,7 @@ function renderReadingsView(english) {
         ${triState.ebook ? `<button type="button" class="ios-soft-action-btn" id="tri-ebook-read-btn">${t('Ebook ဖတ်ရန်', 'Read Ebook')}</button>
           <button type="button" class="ios-soft-action-btn" id="tri-ebook-share-btn">${t('Ebook သိမ်းရန် / မျှဝေရန်', 'Save / Share Ebook')}</button>` : ''}
       </div>` : ''}
-      ${triState.ebook ? `<dialog id="tri-ebook-preview" class="tri-ebook-preview" aria-label="Trisakka Ebook">
+      ${premium && triState.ebook ? `<dialog id="tri-ebook-preview" class="tri-ebook-preview" aria-label="Trisakka Ebook">
         <form method="dialog"><button class="ios-soft-action-btn">${t('ပိတ်ရန်', 'Close')}</button></form>
         ${triState.ebook.pages.map((url, index) => `<img src="${escHtml(url)}" alt="${t('စာမျက်နှာ', 'Page')} ${index + 1}" loading="lazy">`).join('')}
       </dialog>` : ''}
@@ -733,12 +741,7 @@ export function renderTrisakkaScreen(appHeader, english, wallet) {
   if (triState.view === 'saved') return renderSavedView(english);
   if (triState.view === 'result' && triState.result) return renderResultView(english);
   if (triState.view === 'readings' && triState.result) {
-    if (offlineEdition && !hasSystemPremiumAccess(wallet, 'trisakka')) {
-      const label = english ? 'Enter a Trisakka ပညာရှင်အဆင့် Key to view readings.' : 'ဟောစာတမ်းကြည့်ရန် တြိစက္က ပညာရှင်အဆင့် Key ဖြည့်ပါ။';
-      return `<main class="entry-content"><p>${label}</p>${renderSystemPlansOnly('trisakka', english, wallet)}
-        <button type="button" data-tri-nav="result">${english ? 'Back to chart' : 'ဇာတာသို့ ပြန်သွားရန်'}</button></main>`;
-    }
-    return renderReadingsView(english);
+    return renderReadingsView(english, !offlineEdition || hasSystemPremiumAccess(wallet, 'trisakka'));
   }
   return renderEntryView(english, wallet);
 }
@@ -867,7 +870,7 @@ async function loadReadings(rerender, english) {
 }
 
 export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false, wallet) {
-  if (triState.view === 'readings' && (!offlineEdition || hasSystemPremiumAccess(wallet, 'trisakka')) &&
+  if (triState.view === 'readings' &&
       (triState.readingLanguage !== english || (!triState.readings && !triState.readingsLoading && !triState.readingError))) {
     void loadReadings(rerender, english);
     return;
@@ -1022,8 +1025,25 @@ export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false, w
   });
 
   document.querySelectorAll('[data-tri-cat]').forEach(btn => {
-    btn.addEventListener('click', () => {
-      triState.selectedReadingId = Number(btn.dataset.triCat);
+    btn.addEventListener('click', async () => {
+      if (triState.usageBusy) return;
+      const id = Number(btn.dataset.triCat), chart = triState.result, gender = triState.gender;
+      triState.usageError = '';
+      if (offlineEdition && !hasSystemPremiumAccess(currentWallet(), 'trisakka') && !hasPaidTrisakkaReading(id)) {
+        triState.usageBusy = true;
+        try {
+          if (!await chargeReading('trisakka', [chart.profile,gender,id], english)) return;
+          const paid = paidTrisakkaReadings.get(chart) || new Set();
+          paid.add(`${gender}:${id}`);
+          paidTrisakkaReadings.set(chart, paid);
+        } catch (error) {
+          triState.usageError = usageError(error, english);
+          rerender();
+          return;
+        } finally { triState.usageBusy = false; }
+      }
+      if (triState.result !== chart || triState.gender !== gender || triState.view !== 'readings') return;
+      triState.selectedReadingId = id;
       rerender();
     });
   });

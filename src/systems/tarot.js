@@ -1,3 +1,4 @@
+import { currentWallet, hasOfflineWallet, offlineWalletAction } from '../offline/access.js';
 import { offlineEdition } from '../offline/ui.js';
 import { authClient, apiOrigin, publishableKey } from '../auth.js';
 import { escHtml } from './script-loader.js';
@@ -6,6 +7,33 @@ import { renderSystemPlansOnly, bindMultiSystemPlans, hasSystemPremiumAccess } f
 let bridgeBound = false;
 let tarotPlansModalOpen = false;
 let tarotRerenderCb = null;
+const tarotPrice = 50;
+
+async function authorizeTarotReading(event, data) {
+  if (!offlineEdition || event.origin !== window.location.origin ||
+      typeof data.usageId !== 'string' || !/^[A-Za-z0-9_-]{22}$/.test(data.usageId)) return;
+  const respond = (ok, fields = {}) => event.source.postMessage({
+    type: 'astrok-tarot-access-result', id: data.id, ok, ...fields,
+  }, event.origin);
+  if (hasSystemPremiumAccess(currentWallet(), 'tarot')) {
+    respond(true, { charged: 0 });
+    return;
+  }
+  if (!hasOfflineWallet()) {
+    respond(false, { message: 'တားရော့ ပညာရှင်အဆင့် Key ဖြည့်ပါ၊ သို့မဟုတ် လက်ကျန်ကျပ်ငွေ ၅၀ ဖြည့်ပြီး ပြန်စမ်းပါခင်ဗျာ။' });
+    return;
+  }
+  try {
+    const result = await offlineWalletAction('tarotReading', { requestId: data.usageId, price: tarotPrice });
+    if (result.charged !== tarotPrice) throw new Error('NETWORK_REQUIRED');
+    respond(true, { charged: tarotPrice, balance: result.balance });
+  } catch (error) {
+    const message = error.message === 'INSUFFICIENT_FUNDS'
+      ? 'လက်ကျန်ကျပ်ငွေ ၅၀ မပြည့်သေးပါခင်ဗျာ။ ငွေဖြည့်ပြီး ထပ်စမ်းပေးပါ။'
+      : 'ကျပ်ငွေစနစ်ကို ချိတ်မရသေးပါခင်ဗျာ။ ဒီအဟောကိုပဲ ပြန်စမ်းနိုင်ပါတယ်။';
+    respond(false, { message });
+  }
+}
 
 function ensureTarotBridge() {
   if (bridgeBound) return;
@@ -13,12 +41,16 @@ function ensureTarotBridge() {
   window.addEventListener('message', async event => {
     const data = event?.data;
     if (!data || event.source !== document.querySelector('#tarot-iframe')?.contentWindow) return;
+    if (data.type === 'astrok-tarot-access') {
+      await authorizeTarotReading(event, data);
+      return;
+    }
     if (offlineEdition && data.type === 'astrok-tarot-plan') {
       tarotPlansModalOpen = true;
       tarotRerenderCb?.();
       return;
     }
-    if (data.type !== 'astrok-tarot-reading') return;
+    if (offlineEdition || data.type !== 'astrok-tarot-reading') return;
     const target = event.source;
     const { id, payload } = data;
     try {

@@ -1,3 +1,7 @@
+import { offlineEdition } from '../offline/ui.js';
+import { currentWallet } from '../kp-access.js';
+import { hasSystemPremiumAccess } from './plans-wallet.js';
+import { chargeReading, usageError } from '../offline/paid-usage.js';
 import { calculate, SIGN_MM, normalize } from '../kp-core.js';
 import { renderKPChart, CHART_STYLES } from '../chart-renderers.js';
 import { FAVORITE_CITIES, displayCity, searchCities, loadCityCatalog, offsetForCity } from '../city-catalog.js';
@@ -1512,7 +1516,7 @@ export function renderVargasScreen(appHeader, english) {
           </div>
           ${vState.error ? `<p class="form-error">${escHtml(vState.error)}</p>` : ''}
           <button type="submit" class="vg-submit-btn" ${vState.busy ? 'disabled' : ''}>
-            ${vState.busy ? t('ဝဂ္ဂစက် ၂၀ မျိုး တွက်ချက်နေပါသည်…', 'Calculating 20 Varga charts…') : t('ဝဂ္ဂစက် ၂၀ မျိုး တွက်မည်', 'Calculate 20 Varga Charts')}
+            ${vState.busy ? t('ဝဂ္ဂစက် ၂၀ မျိုး တွက်ချက်နေပါသည်…', 'Calculating 20 Varga charts…') : t('ဝဂ္ဂစက် ၂၀ မျိုး တွက်မည်', 'Calculate 20 Varga Charts') + (offlineEdition && !hasSystemPremiumAccess(currentWallet(),'vargas') ? t(' · ၃၀၀ ကျပ်',' · 300 MMK') : '')}
           </button>
         </form>
       </main>
@@ -1735,7 +1739,12 @@ export function bindVargasScreen(rerender, english = false) {
     Object.assign(vState, birthDetails(profile), { busy: true, error: '', saveNotice: '' });
     rerender();
     try {
-      vState.result = await calculate({ ...birthDetails(profile), name: profile.name || 'ဇာတာရှင်', isHorary: false });
+      const result = await calculate({ ...birthDetails(profile), name: profile.name || 'ဇာတာရှင်', isHorary: false });
+      if (offlineEdition && !hasSystemPremiumAccess(currentWallet(), 'vargas')) {
+        try { if (!await chargeReading('vargas', birthDetails(profile), english)) return; }
+        catch (error) { throw new Error(usageError(error, english)); }
+      }
+      vState.result = result;
       vState.screen = 'result';
     } catch (error) {
       vState.error = error?.message || t('တွက်ချက်မှု မအောင်မြင်ပါ။ အချက်အလက်များ ပြန်စစ်ပါ။', 'Calculation failed. Check the birth details.');
