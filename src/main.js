@@ -257,7 +257,7 @@ async function openPaidKPHorary(){
     recordPaidKPReading(chart,'horary');
     if(state.result===chart)state.horaryResult=reading;
   }catch(error){
-    if(state.result===chart)state.kpUsageError=error?.message==='INSUFFICIENT_FUNDS'||error?.message==='NETWORK_REQUIRED'
+    if(state.result===chart)state.kpUsageError=['INSUFFICIENT_FUNDS','NETWORK_REQUIRED','OFFLINE_CREDIT_REQUIRED'].includes(error?.message)
       ?usageError(error,state.english):errorLabel(error,state.english);
   }finally{
     state.kpUsageBusy=false;
@@ -607,7 +607,7 @@ function bindReadings(){
         if(!await chargeReading('kpNatal',[profileID(chart.profile),category],state.english))return;
         recordPaidKPReading(chart,category);
       }catch(error){
-        state.kpUsageError=['INSUFFICIENT_FUNDS','NETWORK_REQUIRED','WRONG_DEVICE'].includes(error?.message)
+        state.kpUsageError=['INSUFFICIENT_FUNDS','NETWORK_REQUIRED','WRONG_DEVICE','OFFLINE_CREDIT_REQUIRED'].includes(error?.message)
           ?usageError(error,state.english):errorLabel(error,state.english);
         return;
       }finally{

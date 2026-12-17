@@ -1,4 +1,6 @@
-import { currentWallet, hasOfflineWallet, offlineWalletAction } from '../offline/access.js';
+import { currentWallet, hasOfflineWallet } from '../offline/access.js';
+import { payForReading } from '../offline/reading-credit.js';
+import { usageError } from '../offline/paid-usage.js';
 import { offlineEdition } from '../offline/ui.js';
 import { authClient, apiOrigin, publishableKey } from '../auth.js';
 import { escHtml } from './script-loader.js';
@@ -24,13 +26,13 @@ async function authorizeTarotReading(event, data) {
     return;
   }
   try {
-    const result = await offlineWalletAction('tarotReading', { requestId: data.usageId, price: tarotPrice });
+    const result = await payForReading('tarot', data.usageId);
     if (result.charged !== tarotPrice) throw new Error('NETWORK_REQUIRED');
-    respond(true, { charged: tarotPrice, balance: result.balance });
+    respond(true, { charged: tarotPrice, balance: result.offlineBalance ?? result.balance });
   } catch (error) {
     const message = error.message === 'INSUFFICIENT_FUNDS'
       ? 'လက်ကျန်ကျပ်ငွေ ၅၀ မပြည့်သေးပါခင်ဗျာ။ ငွေဖြည့်ပြီး ထပ်စမ်းပေးပါ။'
-      : 'ကျပ်ငွေစနစ်ကို ချိတ်မရသေးပါခင်ဗျာ။ ဒီအဟောကိုပဲ ပြန်စမ်းနိုင်ပါတယ်။';
+      : usageError(error, false);
     respond(false, { message });
   }
 }

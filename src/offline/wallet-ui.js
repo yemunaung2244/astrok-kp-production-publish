@@ -3,6 +3,7 @@ import { encode, SYSTEMS, TERMS } from './license.js';
 import { planDisplayName } from '../plan-labels.js';
 import { showOfflineKeyResult } from './ui.js';
 import { recordLocalBillingNotification } from '../systems/notifications.js';
+import { readingCreditStatus, reserveReadingCredit } from './reading-credit.js';
 
 const status = { busy: false, synced: false, message: '', error: false };
 const pendingPurchaseKey = 'astrok.offline.wallet-purchase.v1';
@@ -44,6 +45,7 @@ const messages = {
   BALANCE_LIMIT: ['လက်ကျန်ငွေ သတ်မှတ်ချက် ကျော်နေပါတယ်။', 'This top-up would exceed the balance limit.'],
   WRONG_DEVICE: ['ဒီလက်ကျန်ငွေကို မူလစက်မှာ ပြန်ဖွင့်ပါ။', 'Open this wallet on the original installation.'],
   NETWORK_REQUIRED: ['ကျပ်ငွေစနစ် ချိတ်မရသေးပါ။ အင်တာနက်စစ်ပြီး ထပ်စမ်းပါ။', 'Could not reach the wallet server. Check your connection and try again.'],
+  OFFLINE_CREDIT_UNAVAILABLE: ['ဒီ browser မှာ Offline သုံးငွေ မသိမ်းနိုင်ပါ။', 'This browser cannot store offline credit safely.'],
 };
 
 export function kyatKeyFromInput(value) {
@@ -91,6 +93,16 @@ export function renderOfflineTopUp(appHeader, english) {
         <p data-wallet-pending class="offline-wallet-note" role="status" hidden></p>
       </section>
       <section class="key-entry-card">
+        <h2>${t('အဟောအတွက် Offline သုံးငွေ', 'Offline reading credit')}</h2>
+        <p class="offline-wallet-balance" data-reading-credit>${formatMoney(readingCreditStatus().balance, english)}</p>
+        <p class="offline-wallet-note">${t('အင်တာနက်ရှိတုန်း Wallet လက်ကျန်ထဲက သုံးမယ့်ငွေကို ကြိုထည့်ပါ။ ကြိုထည့်ငွေကို ဒီ browser မှာ အဟောတွက်ဖို့ပဲ သုံးနိုင်ပြီး အဟောတွက်တိုင်း အရင်ဖြတ်ပါမယ်။ Browser ဒေတာဖျက်ရင် ကြိုထည့်ငွေ ပျောက်နိုင်ပါတယ်။', 'Move credit from your Wallet while connected. This browser uses the reserved credit first, for readings only. Clearing browser data can remove reserved credit.')}</p>
+        <form id="offline-reading-credit-form">
+          <label for="offline-reading-credit-amount" class="key-label">${t('ကြိုထည့်မည့် ကျပ်ငွေ', 'Amount to prepare (MMK)')}</label>
+          <input id="offline-reading-credit-amount" name="amount" type="number" min="20" step="10" required>
+          <button class="key-submit" type="submit" data-reading-credit-submit>${t('Offline သုံးငွေ ကြိုထည့်မည်', 'Prepare offline credit')}</button>
+        </form>
+      </section>
+      <section class="key-entry-card">
         <h2>${t('ကျပ်ငွေ Key ဖြည့်ရန်', 'Enter Kyat Key')}</h2>
         <form id="offline-wallet-form">
           <label for="offline-cash-key" class="key-label">${t('ကျပ်ငွေ Key', 'Kyat Key')}</label>
@@ -132,6 +144,17 @@ export function bindOfflineWallet(english, rerender) {
       node.classList.toggle('key-error', status.error);
     }
     for (const node of document.querySelectorAll('[data-offline-wallet-balance]')) node.textContent = renderOfflineBalance(english);
+    const credit = readingCreditStatus();
+    for (const node of document.querySelectorAll('[data-reading-credit]')) node.textContent = formatMoney(credit.balance, english);
+    const reserveButton = document.querySelector('[data-reading-credit-submit]');
+    if (reserveButton) {
+      reserveButton.disabled = status.busy || navigator.onLine === false;
+      reserveButton.textContent = credit.pending
+        ? t(`${formatMoney(credit.pending.amount, english)} ကြိုထည့်မှု ပြန်စစ်မည်`, `Resume preparing ${formatMoney(credit.pending.amount, english)}`)
+        : t('Offline သုံးငွေ ကြိုထည့်မည်', 'Prepare offline credit');
+      reserveButton.form.elements.amount.required = !credit.pending;
+      reserveButton.form.elements.amount.disabled = Boolean(credit.pending);
+    }
     const pending = pendingPurchase();
     for (const node of document.querySelectorAll('[data-wallet-pending]')) {
       node.hidden = !pending;
@@ -236,10 +259,36 @@ export function bindOfflineWallet(english, rerender) {
     const pending = pendingPurchase();
     if (navigator.onLine !== false && (pending || hasOfflineWallet() || walletForm)) {
       status.synced = true;
-      if (pending) void perform('purchase', pending);
+      if (readingCreditStatus().pending) void prepareReadingCredit();
+      else if (pending) void perform('purchase', pending);
       else void perform('balance');
     } else updateStatus();
   }
+
+  async function prepareReadingCredit(amount) {
+    if (status.busy) return;
+    status.busy = true;
+    status.error = false;
+    updateStatus();
+    try {
+      const balance = await reserveReadingCredit(amount);
+      status.message = t(`Offline သုံးငွေ ${formatMoney(balance, english)} ရှိပါပြီ။`, `Offline reading credit is now ${formatMoney(balance, english)}.`);
+    } catch (error) {
+      status.error = true;
+      status.message = (messages[error.message] ?? messages.NETWORK_REQUIRED)[english ? 1 : 0];
+    } finally {
+      status.busy = false;
+      updateStatus();
+    }
+  }
+
+  document.querySelector('#offline-reading-credit-form')?.addEventListener('submit', event => {
+    event.preventDefault();
+    const pending = readingCreditStatus().pending;
+    const amount = Number(event.currentTarget.elements.amount.value);
+    if (!pending && !window.confirm(t(`${formatMoney(amount, english)} ကို အဟောအတွက် ဒီ browser ရဲ့ Offline သုံးငွေထဲ ရွှေ့မလားခင်ဗျာ။`, `Move ${formatMoney(amount, english)} to offline reading credit on this browser?`))) return;
+    void prepareReadingCredit(amount);
+  });
 
   refresh?.addEventListener('click', sync);
   for (const button of buyButtons) button.addEventListener('click', () => {
