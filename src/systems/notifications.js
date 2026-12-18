@@ -165,7 +165,19 @@ function collectPlanRecords(wallet) {
 function buildPlanAndWalletItems(wallet, english) {
   const t = (mm, en) => (english ? en : mm);
   const now = Date.now();
-  const items = [];
+  const items = [{
+    id: 'trisakka-ebook-author-v1',
+    category: 'announcement',
+    badge: t('အသစ်', 'Update'),
+    badgeTone: 'primary',
+    title: t('တြိစက္က Ebook မှာ KP လို အမည်ရွေးချယ်နိုင်အောင် ပြင်ပြီး Live တင်ထားပါပြီ။', 'Choose the name on your Trisakka Ebook, just like in KP'),
+    body: t(
+      '• ဆရာထွန်းလင်းအမည် ဖြင့် ထုတ်နိုင်ပါမယ်။\n• မိမိ Profile အမည် ဖြင့် ထုတ်နိုင်ပြီး အမည်ကိုလည်း စိတ်ကြိုက်ပြင်နိုင်ပါမယ်။\n\nကဏ္ဍစုံ Ebook နဲ့ ကဏ္ဍတစ်ခုချင်းစီ ထုတ်တဲ့အခါ နှစ်မျိုးလုံးမှာ ရွေးချယ်နိုင်ပါမယ်။',
+      'Use Saya Htun Linn’s name or edit your own profile name. Both options are available for complete Ebooks and individual chapters.'
+    ),
+    priority: 0,
+    sortTime: Date.parse('2026-12-18T00:00:00+06:30')
+  }];
 
   // 1. Queued offline purchase (if any)
   const pending = readJson(PENDING_PURCHASE_KEY, null);
@@ -335,7 +347,7 @@ export function renderNotificationsScreen(appHeader, english, wallet = null) {
     ${appHeader(t('အသိပေးချက်များ', 'Notifications'), true)}
     <main class="ak-sys-main">
       <div class="ak-notif-toolbar">
-        <p class="ak-notif-subtitle">${t('Plan သက်တမ်း၊ ဝယ်ယူမှုနှင့် ငွေဖြည့်စနစ် မှတ်တမ်းများ', 'Plan validity, purchases & wallet activity')}</p>
+        <p class="ak-notif-subtitle">${t('သတင်းအသစ်များ၊ Plan သက်တမ်းနှင့် ငွေပေးချေမှုမှတ်တမ်းများ', 'Updates, plan validity & wallet activity')}</p>
         <div class="ak-notif-toolbar-btns">
           ${hasHistory ? `<button type="button" id="notif-clear-history-btn" class="ak-chip">${t('မှတ်တမ်းရှင်းရန်', 'Clear log')}</button>` : ''}
           <button type="button" id="notif-refresh-btn" class="ak-chip">↻ ${t('ပြန်စစ်ရန်', 'Refresh')}</button>
@@ -359,7 +371,7 @@ export function renderNotificationsScreen(appHeader, english, wallet = null) {
                 ${item.timestamp ? `<small class="ak-notif-time">${escHtml(item.timestamp)}</small>` : ''}
               </div>
               <h3 class="ak-notif-title">${escHtml(item.title)}</h3>
-              ${item.body ? `<p class="ak-reading-text ak-notif-body">${escHtml(item.body)}</p>` : ''}
+              ${item.body ? `<p class="ak-reading-text ak-notif-body" style="white-space:pre-line">${escHtml(item.body)}</p>` : ''}
               ${item.actionTab && item.actionLabel ? `
                 <button type="button" class="ios-price-buy-btn ak-notif-cta" data-entry-tab="${escHtml(item.actionTab)}">${escHtml(item.actionLabel)}</button>
               ` : ''}
