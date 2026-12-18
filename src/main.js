@@ -37,6 +37,7 @@ import { renderCoursesScreen, bindCoursesScreen } from './systems/courses.js';
 import { renderMultiSystemPlans, bindMultiSystemPlans, renderKyatTopUpScreen, bindKyatTopUpScreen, renderSystemPlansOnly, hasSystemPremiumAccess } from './systems/plans-wallet.js';
 import { authClient, emailSignIn, emailSignUp, signOut, completeAuthCallbackFromUrl } from './auth.js';
 import { kpEbookPDF, rectificationEbookPDF } from './kp-pdf.js';
+import { exportChartTwo } from './chart-two-jpeg.js';
 import { renderIOSChartTwo } from './chart-two.js';
 import { renderIOSDashaTab, renderIOSRulingTab, renderIOSSignificatorTab, renderIOSMethodsTab, renderIOSAspectTab } from './ios-advanced-tabs.js';
 import { chartKey, mergeKPCharts, fetchSavedKPCharts, writeSavedKPCharts } from './chart-sync.js';
@@ -291,19 +292,9 @@ function horarySummaryMarkup(profile) {
   </dl>`;
 }
 
-function resultSummary(chart) {
-  const p=chart.profile;
-  const saved=state.saved.some(item=>profileID(item)===profileID(p));
-  const signs=state.english?SIGN_EN:SIGN_MM;
-  const sign=body=>signs[Math.floor(normalize(body.longitude)/30)];
-  return `<section class="kp-result-summary" aria-labelledby="kp-result-summary-title">
-    <h2 id="kp-result-summary-title">${title('ဇာတာအနှစ်ချုပ်','Chart summary')}</h2>
-    <p class="kp-result-subject">${safe(p.isHorary?questionTitle(p.question||p.name):p.name)}</p>
-    ${p.isHorary?horarySummaryMarkup(p):`<dl class="kp-result-facts kp-natal-facts">
-      <div><dt>${title('လဂ်ရာသီ','Ascendant sign')}</dt><dd>${safe(sign(chart.cusps[0]))}</dd></div>
-      <div><dt>${title('စန်းရာသီ','Moon sign')}</dt><dd>${safe(sign(chart.planets[1]))}</dd></div>
-      <div><dt>${title('စန်းနက္ခတ်သခင်','Moon star lord')}</dt><dd>${pn(chart.planets[1].lords.starLord)}</dd></div>
-    </dl>`}
+function resultActions(chart) {
+  const saved=state.saved.some(item=>profileID(item)===profileID(chart.profile));
+  return `<section>
     <div class="kp-result-actions">
       <button type="button" id="kp-save-result">${saved?title('ဇာတာသိမ်းပြီး ✓','Chart saved ✓'):title('ဇာတာသိမ်းရန်','Save chart')}</button>
       ${(!offlineEdition||kpAccessActive())?`<button type="button" id="kp-result-pdf" ${state.ebookBusy?'disabled':''}>${currentKPPlan()==='premium'?icon('doc'):icon('lock')}${state.ebookBusy?title('PDF ထုတ်နေပါတယ်…','Creating PDF…'):title('PDF ထုတ်ရန်','Export PDF')}</button>`:''}
@@ -313,7 +304,7 @@ function resultSummary(chart) {
   </section>`;
 }
 
-function resultScreen(){if(!state.result)return calculatingScreen();const desktop=false;return`${appHeader('Chart Results')}${desktop?'':`<nav class="result-tabs">${resultTabs.map(([key,mm,en])=>`<button data-tab="${key}" class="${state.resultTab===key?'selected':''}">${title(mm,en)}</button>`).join('')}</nav>`}<main class="result-body ${desktop?'desktop-result-body':''}">${resultSummary(state.result)}${desktop?desktopResult(state.result):renderResultTab()}</main><button id="readings-button" class="floating-report">${kpAccessActive()?icon('book'):icon('lock')}<span>${title(state.result.profile.isHorary?'ဟူးရားဇာတာအဟောများကြည့်ရန်':'မူလဇာတာအဟောများကြည့်ရန်',state.result.profile.isHorary?'View Horary Readings':'View Natal Readings')}</span></button>`;}
+function resultScreen(){if(!state.result)return calculatingScreen();const desktop=false;return`${appHeader('Chart Results')}${desktop?'':`<nav class="result-tabs">${resultTabs.map(([key,mm,en])=>`<button data-tab="${key}" class="${state.resultTab===key?'selected':''}">${title(mm,en)}</button>`).join('')}</nav>`}<main class="result-body ${desktop?'desktop-result-body':''}">${resultActions(state.result)}${desktop?desktopResult(state.result):renderResultTab()}</main><button id="readings-button" class="floating-report">${kpAccessActive()?icon('book'):icon('lock')}<span>${title(state.result.profile.isHorary?'ဟူးရားဇာတာအဟောများကြည့်ရန်':'မူလဇာတာအဟောများကြည့်ရန်',state.result.profile.isHorary?'View Horary Readings':'View Natal Readings')}</span></button>`;}
 function renderResultTab(){const r=state.result;switch(state.resultTab){case'chart':return chartTab(r);case'chartData':return chartDataTab(r);case'planets':return`<section class="ios-table-card"><div class="table-scroll">${planetTable(r,true)}</div></section>`;case'cusps':return`<section class="ios-table-card"><div class="table-scroll">${cuspTable(r,true)}</div></section>`;case'dasha':return dashaTab(r);case'ruling':return rulingTab(r);case'planetSig':return significatorTab(r,false);case'houseSig':return significatorTab(r,true);case'methods':return methodsTab(r);case'eastAspect':return aspectTab(r,true);case'westAspect':return aspectTab(r,false);case'misc':return miscTab(r);case'transit':return transitTab(r);default:return'';}}
 function chartLockButton(target,label){return `<button type="button" class="ios-chart-lock" data-kp-unlock="${target}">${icon('lock')}<span>${safe(label)}</span>${icon('chevron')}</button>`;}
 function chartTab(r){
@@ -330,7 +321,13 @@ function chartTab(r){
     <div id="chart-visuals">${overlay?`${chartTitle('မူလဇာတာ + ကောဇာ','Natal + Transit')}<p class="overlay-legend"><span>● ${title('မူလ','Natal')}</span><span>● ${title('ကောဇာ','Transit')}</span></p>${transit?renderKPOverlayChart(r,transit,theme,house,state.english):`<div class="chart-pending">${safe(state.transitError||title('ကောဇာတွက်နေပါသည်…','Calculating transit…'))}</div>`}`:`${chartTitle(p.isHorary?'ဟူးရားဇာတာ':'မူလဇာတာ',p.isHorary?'Horary chart':'Natal chart')}${renderKPChart(r,style,theme,house,state.english)}<p class="chart-legend"><span>● ${title('လ · လဂ်','L · Ascendant')}</span><span>↶ ${title('R · နောက်ပြန်','R · Retrograde')}</span></p>${active?`<div class="ios-transit-chart"><hr>${chartTitle('ကောဇာဇာတာ','Transit chart')}${p.isHorary?`<p class="chart-pending">${title('ဟူးရားဇာတာတွင် သီးခြားကောဇာဇာတာ မပြပါ။','A separate transit chart is not shown for horary.')}</p>`:transit?renderKPChart(transit,style,theme,house,state.english):`<div class="chart-pending">${safe(state.transitError||title('ကောဇာတွက်နေပါသည်…','Calculating transit…'))}</div>`}</div>`:''}`}</div>
     ${p.isHorary?'':transitTimingSection(transit)}</div>`;
 }
-function chartDataTab(r){return renderIOSChartTwo(r,state.english);}
+function chartDataTab(r) {
+  return renderIOSChartTwo(r,state.english) + `
+    <div class="kp-result-actions">
+      <button type="button" id="chart-two-jpg">${title('ပုံအဖြစ်ထုတ်ရန်','Export as image')}</button>
+    </div>
+    <p role="status" id="chart-two-status"></p>`;
+}
 function transitTimingSection(transit){if(currentKPPlan()!=='premium')return chartLockButton('timing',title('အချိန်ရှာစနစ်','Timing Search'));const l=state.timingLords||{signLord:'အင်္ဂါ',starLord:'ကိတ်',subLord:'ကိတ်'},pick=(id,value,values)=>`<select id="${id}">${values.map(x=>`<option value="${safe(x)}" ${value===x?'selected':''}>${pn(x)}</option>`).join('')}</select>`,localTime=date=>{const d=new Date(date.getTime()+Number(state.result.profile.tz)*3600000);return`${d.toISOString().slice(0,10)} ${d.toISOString().slice(11,19)}`;};return`<section class="transit-timing-card"><h2>◷ ${title('ကောဇာ ရာသီ/နက္ခတ်/ဘုတ္တိ အချိန်ရှာရန်','Transit sign/star/sub timing')}</h2><p>${title('ရွေးထားသည့်ဂြိုဟ်က ရာသီ၊ နက္ခတ်နှင့် ဘုတ္တိအပိုင်းထဲ နောက်တစ်ကြိမ်ဝင်မည့်အချိန်ကို ရှာပါ။','Find the next time a body enters the selected sign, star and sub division.')}</p><label class="timing-body">${title('ဂြိုဟ်','Body')}${pick('timing-body',state.timingBody,TIMING_BODIES)}</label><div class="transit-time-inputs"><label>${title('စတင်ရက်စွဲ','Start date')}<input id="transit-date" type="date" value="${safe(state.transitDate)}"></label><label>${title('စတင်အချိန်','Start time')}<input id="transit-time" type="time" value="${safe(state.transitTime)}"></label></div><div class="timing-lords"><label>${title('ရာသီသခင်','Sign lord')}${pick('timing-sign',l.signLord,['အင်္ဂါ','သောကြာ','ဗုဒ္ဓဟူး','တနင်္လာ','တနင်္ဂနွေ','ကြာသပတေး','စနေ'])}</label><label>${title('နက္ခတ်သခင်','Star lord')}${pick('timing-star',l.starLord,LORDS)}</label><label>${title('ဘုတ္တိသခင်','Sub lord')}${pick('timing-sub',l.subLord,LORDS)}</label></div><button id="transit-calculate" type="button" ${state.timingSearching?'disabled':''}>◷ ${title(state.timingSearching?'အချိန်ရှာနေပါသည်…':'အချိန်ရှာမည်',state.timingSearching?'Searching…':'Find exact time')}</button>${state.timingError?`<p class="form-error">${safe(state.timingError)}</p>`:''}${state.timingResult?`<div class="timing-answer"><b>${title('အနီးဆုံးတွေ့ရှိသည့်အချိန်','Next exact entry')}</b><strong>${safe(localTime(state.timingResult.arrivalDate))} ${Number(state.result.profile.tz)>=0?'+':''}${safe(state.result.profile.tz)} TZ</strong><span>${pn(state.timingResult.body)} · ${safe(degreeText(state.timingResult.targetLongitude))}</span><span>${pn(state.timingResult.signLord)} / ${pn(state.timingResult.starLord)} / ${pn(state.timingResult.subLord)}</span></div>`:''}${transit?`<div class="transit-result"><strong>${title('စတင်ချိန် စန်းတည်နေရာ','Moon at start time')}</strong><span>${safe(degreeText(transit.planets[1].longitude))}</span></div>`:''}</section>`;}
 function tableCard(cardTitle,content){return`<section class="table-card"><h2>${safe(cardTitle)}</h2><div class="table-scroll">${content}</div></section>`;}
 function desktopRulingTable(result,label){if(!result)return`<div class="chart-pending">${title('ကောဇာတွက်နေပါသည်…','Calculating transit…')}</div>`;return`<div class="starone-ruling"><h3>${label}</h3><table><tbody>${rulingItems(result).map(([key,planet])=>`<tr><th>${safe(rulingLabel(key,state.english))}</th><td>${pn(planet)}</td></tr>`).join('')}</tbody></table></div>`;}
@@ -518,6 +515,27 @@ function saveResultChart(){
   }
 }
 function bindResultActions(){
+  document.querySelector('#chart-two-jpg')?.addEventListener('click', async event => {
+    const button = event.currentTarget;
+    const status = document.querySelector('#chart-two-status');
+    button.disabled = true;
+    status.textContent = title('ပုံထုတ်နေပါတယ်…','Creating image…');
+    try {
+      const result = await exportChartTwo(document.querySelector('.ios-chart-two'));
+      const messages = {
+        saved: title('Pictures/AstroK Pro ထဲမှာ JPG ပုံ သိမ်းပြီးပါပြီ။','JPG saved in Pictures/AstroK Pro.'),
+        download: title('JPG ပုံကို ဒေါင်းလုဒ်လုပ်ပေးနေပါတယ်။','Downloading JPG.'),
+        update: title('ပုံသိမ်းရန် Android App ကို Update လုပ်ပေးပါ။','Update the Android app to save images.'),
+        permission: title('ဖိုင်သိမ်းခွင့်ပေးပြီး ထပ်နှိပ်ပါ။','Allow storage access and try again.')
+      };
+      if (!Object.hasOwn(messages, result)) throw new Error('Save failed');
+      status.textContent = messages[result];
+    } catch {
+      status.textContent = title('ပုံသိမ်းမရသေးပါ။ ထပ်စမ်းပေးပါ။','Could not save the image. Please try again.');
+    } finally {
+      button.disabled = false;
+    }
+  });
   const p=state.result?.profile;
   if(!p)return;
   if(!saveResultChart())state.chartSaveNotice=title('ဇာတာသိမ်းမရသေးပါ။ ထပ်စမ်းပေးပါ။','Unable to save the chart. Please try again.');
