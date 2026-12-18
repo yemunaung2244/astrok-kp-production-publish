@@ -4,7 +4,6 @@ import { escHtml, toMyDigits } from './script-loader.js';
 import { getSavedProfileName, getSavedProfilePhoto } from './profile.js';
 import { getUnreadNotificationCount } from './notifications.js';
 import { isPlayStoreBuild } from './play-mode.js';
-import { nadiEbookOffer } from '../nadi-ebook-offer.js';
 import { hasSystemPremiumAccess } from './plans-wallet.js';
 import { renderFontSizeControls, bindFontSizeControls } from './font-size.js';
 
@@ -118,61 +117,16 @@ export function renderIOSFloatingTabBar(screen, english) {
 }
 
 const CHANNEL_URL = `https://${'t.me'}/${'sayahtunlinnAstroK718'}`;
-const STARTUP_INVITE_NEXT_KEY = 'astrok.web.startupInviteNext.v1';
-const STARTUP_INVITE_SESSION_TYPE_KEY = 'astrok.web.startupInviteSessionType.v1';
-const STARTUP_INVITE_SESSION_DISMISSED_KEY = 'astrok.web.startupInviteDismissed.v1';
-let sessionInviteType = null;
+const STARTUP_INVITE_SESSION_DISMISSED_KEY = 'astrok.web.sannLevel1Dismissed.v1';
 let sessionInviteDismissed = false;
-
-function resolveSessionInviteType() {
-  if (isPlayStoreBuild) return null;
-  if (sessionInviteType) return sessionInviteType;
-  try {
-    const existing = sessionStorage.getItem(STARTUP_INVITE_SESSION_TYPE_KEY);
-    if (existing === 'ebook' || existing === 'channel') {
-      sessionInviteType = existing;
-      return sessionInviteType;
-    }
-  } catch {}
-
-  let current = 'ebook';
-  try {
-    const savedNext = localStorage.getItem(STARTUP_INVITE_NEXT_KEY);
-    if (savedNext === 'channel' || savedNext === 'ebook') current = savedNext;
-    localStorage.setItem(STARTUP_INVITE_NEXT_KEY, current === 'ebook' ? 'channel' : 'ebook');
-  } catch {}
-  try {
-    sessionStorage.setItem(STARTUP_INVITE_SESSION_TYPE_KEY, current);
-  } catch {}
-  sessionInviteType = current;
-  return sessionInviteType;
-}
 
 function shouldShowInvite() {
   if (isPlayStoreBuild || sessionInviteDismissed) return false;
   try {
-    if (sessionStorage.getItem(STARTUP_INVITE_SESSION_DISMISSED_KEY) === '1') {
-      sessionInviteDismissed = true;
-      return false;
-    }
-  } catch {}
-  return resolveSessionInviteType() !== null;
-}
-
-function ebookInvite(base, t) {
-  const price = nadiEbookOffer.price.toLocaleString('en-US');
-  return `<div class="ios-modal-backdrop nadi-offer-backdrop" id="ios-channel-invite-backdrop">
-    <section class="nadi-offer-dialog" role="dialog" aria-modal="true" aria-labelledby="nadi-offer-title">
-      <img class="nadi-offer-cover" src="${escHtml(base)}ios-assets/nadi-ebook-offer.jpg" alt="${t('နဒီနက္ခတ်ဗေဒင် စာအုပ်မျက်နှာဖုံး', 'Nadi Astrology book cover')}" width="1280" height="915">
-      <div class="nadi-offer-body">
-        <h2 id="nadi-offer-title">${t('အဆင့်မြင့်နဒီနက္ခတ်ဗေဒင်', 'Advanced Nadi Astrology')}</h2>
-        <p>${t('ဆရာထွန်းလင်းရဲ့ ဒုတိယမြောက်အဆင့်မြင့်နဒီနက္ခတ်ဗေဒင်စာအုပ် Ebook File ထွက်ရှိပါပြီခင်ဗျာ။', 'Saya Htun Linn’s second Advanced Nadi Astrology Ebook is out now.')}</p>
-        <strong class="nadi-offer-price">${t(`စာအုပ်ဖိုင်တန်ဖိုး - ${toMyDigits(nadiEbookOffer.price)} ကျပ်`, `Ebook price - MMK ${price}`)}</strong>
-        <a class="channel-invite-link" href="https://t.me/AstroKpro_bot?start=${nadiEbookOffer.id}" target="_blank" rel="noopener noreferrer" id="ios-channel-join-btn">${t('ဝယ်ယူရန်', 'Buy Ebook')}</a>
-        <button class="channel-invite-later" type="button" id="ios-channel-later-btn">${t('မဝယ်သေးဘူး', 'Not now')}</button>
-      </div>
-    </section>
-  </div>`;
+    return sessionStorage.getItem(STARTUP_INVITE_SESSION_DISMISSED_KEY) !== '1';
+  } catch {
+    return true;
+  }
 }
 
 export function renderHomeScreen({ english, user, wallet, base }) {
@@ -183,7 +137,6 @@ export function renderHomeScreen({ english, user, wallet, base }) {
   const initial = displayName.slice(0, 1).toUpperCase();
   const unread = getUnreadNotificationCount(wallet);
   const showInvite = shouldShowInvite();
-  const inviteType = showInvite ? resolveSessionInviteType() : null;
 
   return `
     <div class="ios-home-bg">
@@ -293,18 +246,18 @@ export function renderHomeScreen({ english, user, wallet, base }) {
       </div>
     ` : ''}
 
-    ${!showInvite ? '' : inviteType === 'ebook' ? ebookInvite(base, t) : `
+    ${!showInvite ? '' : `
       <div class="ios-modal-backdrop" id="ios-channel-invite-backdrop" style="background:rgba(8,10,28,0.76)">
-        <section role="dialog" aria-modal="true" style="width:min(420px,92vw);padding:30px 24px 24px;border-radius:26px;background:linear-gradient(135deg,#33427a,#0d1736);border:1px solid #d6b36b;box-shadow:0 18px 40px rgba(0,0,0,0.45);text-align:center;color:#fff">
+        <section role="dialog" aria-modal="true" style="width:min(420px,92vw);max-height:90dvh;overflow:auto;box-sizing:border-box;padding:30px 24px 24px;border-radius:26px;background:linear-gradient(135deg,#33427a,#0d1736);border:1px solid #d6b36b;box-shadow:0 18px 40px rgba(0,0,0,0.45);text-align:center;color:#fff">
           <div style="width:98px;height:98px;margin:0 auto 18px;border-radius:50%;background:rgba(59,76,135,0.5);border:1px solid #d6b36b;display:grid;place-items:center;position:relative">
             <div style="position:absolute;inset:9px;border-radius:50%;border:1px dashed rgba(214,179,107,0.65)"></div>
             <span style="font-size:52px;line-height:1;color:#f5d694">☾</span>
           </div>
-          <div style="font-size:10px;font-weight:700;letter-spacing:2px;color:#debf7a">✦ ASTROK PRO · KP ASTROLOGY ✦</div>
-          <h2 style="font-size:23px;font-weight:800;margin:12px 0 10px;color:#fff">${t('KP နက္ခတ်ဗေဒင်ပညာ', 'KP Astrology')}</h2>
-          <p style="font-size:15px;line-height:1.55;color:#e3e8f2;margin:0 0 22px">${t('KP နက္ခတ်ဗေဒင်ပညာနဲ့ပတ်သက်ပြီး ပိုမိုလေ့လာချင်ပါက ကျွန်တော့်ရဲ့ Channel ကို Join ပေးပါခင်ဗျာ', 'If you would like to learn more about KP astrology, please join my Telegram channel.')}</p>
+          <div style="font-size:10px;font-weight:700;letter-spacing:2px;color:#debf7a">✦ ASTROK PRO · LEVEL 1 ✦</div>
+          <h2 style="font-size:23px;font-weight:800;margin:12px 0 10px;color:#fff">${t('အခမဲ့ ဆန်းဗေဒင်သင်တန်း', 'Free Sann Astrology Course')}</h2>
+          <p style="font-size:15px;line-height:1.55;color:#e3e8f2;margin:0 0 22px">${t('မြန်မာ့ရိုးရာခေတ်သစ်ဆန်းဗေဒင်ပညာသင်တန်း Level 1 ကို ကျွန်တော့်ရဲ့ Telegram Channel မှာ မည်သူမဆို အခမဲ့ လေ့လာသင်ယူနိုင်ပါပြီခင်ဗျာ။', 'Everyone can now study Level 1 of my Modern Myanmar Traditional Sann Astrology course for free on my Telegram channel.')}</p>
           <a href="${escHtml(CHANNEL_URL)}" target="_blank" rel="noopener noreferrer" id="ios-channel-join-btn" style="display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:14px;background:#e8c47a;color:#172445;font-size:15.5px;font-weight:800;text-decoration:none">
-            ${t('Telegram Channel ကို Join မည် ↗', 'Join Telegram Channel ↗')}
+            ${t('သင်တန်း Channel ကို ဝင်မည် ↗', 'Open course channel ↗')}
           </a>
           <button type="button" id="ios-channel-later-btn" style="margin-top:16px;background:transparent;border:none;color:#ccd1e6;font-size:14px;cursor:pointer;padding:6px 12px">
             ${t('နောက်မှ ကြည့်မည်', 'Maybe later')}
