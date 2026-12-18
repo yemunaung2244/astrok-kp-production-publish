@@ -265,7 +265,7 @@ function clearTrisakkaEbook() {
   triState.ebookError = false;
 }
 
-async function exportTrisakkaEbook(rerender, english, category) {
+async function exportTrisakkaEbook(rerender, english, category, author) {
   if (offlineEdition && !hasSystemPremiumAccess(currentWallet(), 'trisakka')) return;
   if (triState.ebookBusy || !triState.readings?.length) return;
   const result = triState.result;
@@ -276,7 +276,7 @@ async function exportTrisakkaEbook(rerender, english, category) {
   try {
     const { trisakkaEbookPDF } = await import('./trisakka-ebook.js');
     const data = await trisakkaEbookPDF(result, {
-      english, readings, selectedCategory: category,
+      english, author, readings, selectedCategory: category,
       transitResult: triState.transitResult || await calculate(currentTransitProfile(result, english)),
       bala: triState.bala,
     });
@@ -869,7 +869,7 @@ async function loadReadings(rerender, english) {
   }
 }
 
-export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false, wallet) {
+export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false, wallet, chooseAuthor) {
   if (triState.view === 'readings' &&
       (triState.readingLanguage !== english || (!triState.readings && !triState.readingsLoading && !triState.readingError))) {
     void loadReadings(rerender, english);
@@ -1049,13 +1049,13 @@ export function bindTrisakkaScreen(rerender, onRefreshWallet, english = false, w
   });
 
   document.querySelector('#tri-ebook-export-btn')?.addEventListener('click', () => {
-    void exportTrisakkaEbook(rerender, english, null);
+    chooseAuthor(author => exportTrisakkaEbook(rerender, english, null, author));
   });
 
   document.querySelector('#tri-reading-retry')?.addEventListener('click', () => { void loadReadings(rerender, english); });
   document.querySelector('#tri-ebook-chapter-btn')?.addEventListener('click', () => {
     const selected = triState.readings?.find(category => category.id === triState.selectedReadingId);
-    if (selected) void exportTrisakkaEbook(rerender, english, selected);
+    if (selected) chooseAuthor(author => exportTrisakkaEbook(rerender, english, selected, author));
   });
   const ebookDialog = document.querySelector('#tri-ebook-preview');
   document.querySelector('#tri-ebook-read-btn')?.addEventListener('click', () => ebookDialog.showModal());
