@@ -34,7 +34,13 @@ export default defineConfig(({ mode }) => ({
         return { path, sha256, size: bytes.length };
       });
       const version = hash.digest('hex').slice(0, 24);
-      writeFileSync('dist/android-update.json', JSON.stringify({ schema: 1, version, files: entries }));
+      // Fail before publishing a Web release the installed Android updater would reject.
+      const manifest=JSON.stringify({ schema: 1, version, files: entries });
+      const invalid=entries.find(({path,size})=>path.length>240 || !/^[a-zA-Z0-9_-][a-zA-Z0-9_.-]*(\/[a-zA-Z0-9_-][a-zA-Z0-9_.-]*)*$/.test(path) || size>32*1024*1024);
+      if(invalid)throw Error('Unsupported Android asset '+invalid.path);
+      if(!files.includes('index.html') || files.length>2000 || Buffer.byteLength(manifest)>512*1024 ||
+         entries.reduce((sum,e)=>sum+e.size,0)>120*1024*1024)throw Error('Invalid Android web bundle');
+      writeFileSync('dist/android-update.json', manifest);
       const template = readFileSync('src/offline/sw.js', 'utf8');
       writeFileSync('dist/sw.js', template
         .replace('__CACHE_VERSION__', version)

@@ -29,7 +29,8 @@ import { renderNumerologyScreen, bindNumerologyScreen } from './systems/numerolo
 import { renderGypsyScreen, bindGypsyScreen } from './systems/gypsy.js';
 import { renderTrisakkaScreen, bindTrisakkaScreen } from './systems/trisakka.js';
 import { renderMSannScreen, bindMSannScreen } from './systems/msann.js';
-import { renderMuhuratScreen, bindMuhuratScreen } from './systems/muhurat.js';
+import { prepareUpdate, resumeUpdate } from './offline/android-update.js';
+import { renderMuhuratScreen, bindMuhuratScreen, snapshotMuhurat, restoreMuhurat } from './systems/muhurat.js';
 import { renderTarotScreen, bindTarotScreen } from './systems/tarot.js';
 import { renderVargasScreen, bindVargasScreen } from './systems/vargas.js';
 import { renderBooksScreen, bindBooksScreen } from './systems/books.js';
@@ -128,10 +129,9 @@ const title=(mm,en)=>state.english?en:mm;
 const questionTitle=mm=>{const row=state.questions.find(q=>q.titleMm===mm||q.titleEn===mm);return state.english?(row?.titleEn||mm):(row?.titleMm||mm);};
 function icon(name){const p={back:'<path d="M15 18l-6-6 6-6"/><path d="M9 12h10"/>',lock:'<path d="M7 10V7a5 5 0 0110 0v3"/><rect x=4 y=10 width=16 height=12 rx=2.5/><circle cx="12" cy="15" r="1"/><path d="M12 16v2"/>',doc:'<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v5h5M9 12h6M9 16h6"/>',search:'<circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/>',location:'<path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1116 0z"/><circle cx="12" cy="10" r="2.5"/>',chevron:'<path d="M9 18l6-6-6-6"/>',book:'<path d="M4 5a3 3 0 013-3h5v18H7a3 3 0 00-3 3zM20 5a3 3 0 00-3-3h-5v18h5a3 3 0 013 3z"/>'};return`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${p[name]||''}</svg>`;}
 function navigate(screen,push=true){if(state.screen===screen)return;state.screen=screen;if(push)history.pushState({screen},'',`#${screen}`);render();}
-function goBack(){if(history.state?.screen&&history.state.screen!=='home')history.back();else{state.screen='home';history.replaceState({screen:'home'},'','#home');render();}}
+function goBack(){if(!history.state?.resumed&&history.state?.screen&&history.state.screen!=='home')history.back();else{state.screen='home';history.replaceState({screen:'home'},'','#home');render();}}
 function canApplyWebUpdate() {
-  return state.screen === 'home' && !state.unlockBusy && !state.unlockOpen &&
-    !state.ebookBusy && !state.ebookAuthorChoice && !document.querySelector('#offline-key-result[open]');
+  return prepareUpdate(state,snapshotMuhurat);
 }
 window.__astrokCanApplyWebUpdate = canApplyWebUpdate;
 if(typeof window!=='undefined'){window.__astrokGoBack=()=>{const triEbook=document.querySelector('#tri-ebook-preview[open]');if(triEbook){triEbook.close();return true;}if(offlineEdition&&dismissOfflineKeyResult())return true;if(state.screen!=='home'){goBack();return true;}return false;};}
@@ -671,7 +671,10 @@ function formatDate(value){return new Intl.DateTimeFormat(state.english?'en-GB':
 
 const hasAuthCallback=/[?&#](access_token|refresh_token|code|type=recovery|error_description)=/.test(location.href);
 if(!offlineEdition)authClient.auth.onAuthStateChange((event,session)=>{const previousUser=account.user?.id;account.user=session?.user||null;account.busy=false;if(session)account.open=false;if(event==='PASSWORD_RECOVERY'){enterPasswordRecoveryMode();state.screen='profile';history.replaceState({screen:'profile'},'','#profile');}else if(event==='SIGNED_IN'&&/[?&#](access_token|code)=/.test(location.href)){history.replaceState({screen:state.screen},'',`${location.pathname}#${state.screen}`);}if(previousUser!==account.user?.id){clearKPAccess();state.kpAuthorized=false;if(account.user){const userId=account.user.id;restoreAccountCharts(userId);setTimeout(async()=>{const [active]=await Promise.all([restoreKPAccess(),loadCloudProfile(userId),refreshUnreadNotifications(userId)]);if(userId===account.user?.id){state.kpAuthorized=active;render();}},0);}else{clearCachedProfile();state.saved=localCharts();}}render();});
-void initAutoBackup(()=>{syncProfileFromStorage();state.saved=localCharts();state.chartDisplay=savedChartDisplay();state.english=localStorage.getItem('astrok.kp.web.lang')==='en';initFontScale();void refreshWallet();});initFontScale();const initialHash=location.hash.slice(1);state.screen=['home','wallet','profile','notifications','entry','plans','key','numerology','gypsy','trisakka','msann','muhurat','tarot','destiny-matrix','vargas','books','courses'].includes(initialHash)?initialHash:'home';channelInviteOpen=false;if(offlineEdition||!hasAuthCallback)history.replaceState({screen:state.screen},'',`#${state.screen}`);render();
+void initAutoBackup(()=>{syncProfileFromStorage();state.saved=localCharts();state.chartDisplay=savedChartDisplay();state.english=localStorage.getItem('astrok.kp.web.lang')==='en';initFontScale();void refreshWallet();});initFontScale();const initialHash=location.hash.slice(1);state.screen=['home','wallet','profile','notifications','entry','plans','key','numerology','gypsy','trisakka','msann','muhurat','tarot','destiny-matrix','vargas','books','courses'].includes(initialHash)?initialHash:'home';channelInviteOpen=false;
+const resumed=hasAndroidBridge() && resumeUpdate(restoreMuhurat);
+if(resumed)state.screen=resumed;
+if(offlineEdition||!hasAuthCallback)history.replaceState({screen:state.screen,resumed:!!resumed},'',`#${state.screen}`);render();
 if(offlineEdition){
   initOfflineWalletConnection();
   void refreshWallet();

@@ -826,3 +826,18 @@ export function bindMuhuratScreen(rerender) {
     });
   }));
 }
+
+export function snapshotMuhurat(){
+  const {date,time,city,tab,loading,matchingLoading,showHelp,cityPickerOpen,showsAppointment}=muhuratState;
+  const form=document.querySelector('#muhurat-form');
+  if(!form || loading || matchingLoading || showHelp || cityPickerOpen || showsAppointment ||
+     form.elements.date.value!==date || form.elements.time.value!==time)return null;
+  return {date,time,city,tab};
+}
+
+export function restoreMuhurat({date,time,city,tab}={}){
+  if(!Number.isInteger(tab)||!IOS_TABS[tab]||!/^\d{4}-\d\d-\d\d$/.test(date)||
+    !/^\d\d:\d\d$/.test(time)||!city?.cityName||![city.lat,city.lon,city.tz].every(n=>Number.isFinite(Number(n))))return false;
+  Object.assign(muhuratState,{date,time,city,tab});
+  return true;
+}

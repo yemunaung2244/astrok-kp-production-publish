@@ -62,6 +62,15 @@ async function output(canvas,share){
   if(bridge?.shareMuhuratPng && share){
     bridge.shareMuhuratPng(canvas.toDataURL().split(',')[1]);return;
   }
+  if(share && bridge && navigator.share){
+    const png=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+    if(png){
+      const files=[new File([png],name,{type:'image/png'})];
+      try{
+        if(!navigator.canShare||navigator.canShare({files}))return await navigator.share({files});
+      }catch(e){if(e.name==='AbortError')return;}
+    }
+  }
   if(bridge?.saveChartJpeg){
     const status=bridge.saveChartJpeg(canvas.toDataURL('image/jpeg',0.98).split(',')[1]);
     if(status==='permission')return alert('သိမ်းခွင့်ပေးပြီး ထပ်နှိပ်ပါ။');
