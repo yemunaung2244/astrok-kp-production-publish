@@ -1,3 +1,4 @@
+import {bindCards,cardButtons,cardFields} from './muhurat-card.js';
 import { calculate, normalize, SIGN_MM, ephemeris, prepareTransitReader, PLANETS } from '../kp-core.js';
 import { FAVORITE_CITIES, loadCityCatalog, searchCities, displayCity } from '../city-catalog.js';
 import { escHtml, toMyDigits } from './script-loader.js';
@@ -223,7 +224,7 @@ async function computeMuhurat(dateStr, timeStr, city) {
     const d2 = new Date(y, m - 1, d + off);
     const ds = `${d2.getFullYear()}-${pad(d2.getMonth() + 1)}-${pad(d2.getDate())}`;
     const s2 = calcSunTimes(ds, Number(city.lat), Number(city.lon), Number(city.tz));
-    return { day: VARA_MM[dayIdx], window: slotWindow(s2.rise, s2.set, RAHU_SLOTS[dayIdx], 8) };
+    return { dateStr: ds, day: VARA_MM[dayIdx], window: slotWindow(s2.rise, s2.set, RAHU_SLOTS[dayIdx], 8) };
   });
 
   // Day + Night Hora (24 slots), Choghadiya (16 slots), Do-Ghati (30 slots) matching iOS
@@ -415,6 +416,7 @@ function renderMatchingSuggestions(d, isCurrentlyGood, tabLabel) {
                 ${isActive ? '✓ ရွေးထားသည်' : 'ရွေးမည်'}
               </button>
             </div>
+            ${cardButtons("slot-"+idx)}
           `;
         }).join('')}
       </div>
@@ -437,8 +439,9 @@ function iosTableCard(titleText, rows, palette = 'purple', threeCol = false) {
       <div class="ios-muh-table-scroll">
         <table>
           <tbody>
-            ${rows.map(r => threeCol ? `
+            ${rows.map((r,i) => threeCol ? `
               <tr><th>${escHtml(r[0])}</th><td>${escHtml(r[1])}</td><td>${escHtml(r[2])}</td></tr>
+              <tr><td colspan="3">${cardButtons("row-"+i)}</td></tr>
             ` : `
               <tr>${r[0] ? `<th>${escHtml(r[0])}</th><td>${escHtml(r[1])}</td>` : `<td colspan="2">${escHtml(r[1])}</td>`}</tr>
             `).join('')}
@@ -586,7 +589,7 @@ export function renderMuhuratScreen(appHeader, english) {
         <nav class="ak-subtabs">
           ${IOS_TABS.map((label, idx) => `<button type="button" data-muhurat-tab="${idx}" class="${muhuratState.tab === idx ? 'selected' : ''}">${escHtml(label)}</button>`).join('')}
         </nav>
-        <div class="ak-section-stack">${resultHtml}</div>
+        <div class="ak-section-stack">${!muhuratState.loading && !muhuratState.error && (tab!==21||muhuratState.showsAppointment) ? cardButtons('current') : ''}${resultHtml}</div>
       ` : ''}
     </main>
 
@@ -663,14 +666,45 @@ export function renderMuhuratScreen(appHeader, english) {
   `;
 }
 
+export function resultCard(d,tab,key,slots){
+  const city=d.city.cityName||d.city.name;
+  let title=IOS_TABS[tab];
+  if(key.startsWith('slot-')){
+    const slot=slots[Number(key.slice(5))];
+    if(!slot)return null;
+    if(tab===6||tab===7)title+='ကင်းသောအချိန်';
+    return cardFields(title,city,slot.dateStr,slot.timeStr);
+  }
+  if(key.startsWith('row-')){
+    if(tab<=1){
+      const windows=[['အဘိဇိတ်',d.abhijit],['ရာဟုကာလ',d.rahuKalam],['ယမဂဏ္ဍ',d.yamaganda],['ဂုလိကကာလ',d.gulika]].filter(r=>r[1]);
+      const [name,range]=windows[Number(key.slice(4))];
+      return cardFields(name,city,d.dateStr,...range);
+    }
+    const row=({2:d.horas,3:d.choghadiyas,4:d.doghatis,5:d.rahuWeek,8:d.lagnaRows})[tab]?.[Number(key.slice(4))];
+    if(!row)return null;
+    const [start,end]=row.window;
+    const label=row.lord||row.name||row.sign;
+    if(label)title+=' · '+label;
+    return cardFields(title,city,row.dateStr||d.dateStr,start,end,tab!==5 && start<d.sunRise?1:0);
+  }
+  if((tab===6&&!d.isPanchaka)||(tab===7&&!d.isBhadra))title+='ကင်းသောအချိန်';
+  if((tab===19&&!d.isSarvartha)||(tab===20&&!d.isAmrit))title+=' (မကျရောက်ပါ)';
+  if(tab>=9 && tab<=18 && !checkCeremony(tab,d.nakNum,d.pada,d.tithiNum,d.wd,d.halfTithi,d.isBhadra).ok)
+    title+=' (မကိုက်ညီပါ)';
+  return cardFields(title,city,d.dateStr,d.timeStr);
+}
+
 export function bindMuhuratScreen(rerender) {
+  const {data,tab,matchingSlots,loading,error}=muhuratState;
+  if(data && !loading && !error)bindCards(key=>resultCard(data,tab,key,matchingSlots));
   const ensureMatchingSlots = async (forceResetAnchor = false) => {
     if (!muhuratState.data || !isMatchTab(muhuratState.tab)) return;
     if (forceResetAnchor || !muhuratState.matchingAnchorDate) {
       muhuratState.matchingAnchorDate = muhuratState.date;
     }
     const anchor = muhuratState.matchingAnchorDate;
-    const key = `${muhuratState.tab}|${anchor}|${muhuratState.city.name}|${muhuratState.city.lat}|${muhuratState.city.lon}|${muhuratState.city.tz}`;
+    const key = `${muhuratState.tab}|${anchor}|${muhuratState.city.cityName}|${muhuratState.city.lat}|${muhuratState.city.lon}|${muhuratState.city.tz}`;
     if (muhuratState.matchingKey === key) return;
     muhuratState.matchingKey = key;
     muhuratState.matchingLoading = true;
@@ -783,6 +817,9 @@ export function bindMuhuratScreen(rerender) {
   document.querySelectorAll('[data-muhurat-tab]').forEach(btn => btn.addEventListener('click', () => {
     muhuratState.tab = Number(btn.dataset.muhuratTab);
     muhuratState.matchingAnchorDate = muhuratState.date;
+    muhuratState.matchingSlots = [];
+    muhuratState.matchingKey = '';
+    muhuratState.matchingLoading = false;
     rerender();
     requestAnimationFrame(() => {
       document.querySelector(`[data-muhurat-tab="${muhuratState.tab}"]`)?.scrollIntoView({ inline: 'center', block: 'nearest' });
