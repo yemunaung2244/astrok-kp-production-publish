@@ -16,16 +16,25 @@ let requestId = 0;
 let shuffleTimer;
 let responseTimer;
 let shuffling = false;
-const offlineParams = new URLSearchParams(location.search);
-const appTarot = offlineParams.get('offline') === '1';
-let usageId = null;
-let pendingPaidReading = null;
+const planButton = byId('plan-cta');
+const tarotParams = new URLSearchParams(location.search);
+const appTarot = tarotParams.get('offline') === '1';
+// Card drawing is free. Every reading (calendar, spreads, question and yatra)
+// needs the Tarot ပညာရှင်အဆင့် plan, which the host app checks before we show it.
+const embeddedTarot = Boolean(window.parent) && window.parent !== window;
+const hostedTarot = /^(http:|https:)$/.test(location.protocol);
+const planRequiredMessage = 'ကတ်ဆွဲခြင်းကို အခမဲ့ အသုံးပြုနိုင်ပါတယ်။ အဟောဖတ်ရန် တားရော့ ပညာရှင်အဆင့် Plan လိုအပ်ပါတယ်ခင်ဗျာ။';
+let premiumTarot = tarotParams.get('premium') === '1';
+let pendingAccess = false;
 
-if (appTarot && offlineParams.get('premium') !== '1') {
-  readSelected.textContent = 'အဟောဖတ်ရန် · ၅၀ ကျပ်';
-  if (yatraSubmit) yatraSubmit.textContent = 'ယတြာနှင့် အဆောင်ကတ် ကြည့်မည် · ၅၀ ကျပ်';
+function updateReadingLabels() {
+  const suffix = premiumTarot ? '' : ' · ပညာရှင်အဆင့်';
+  readSelected.textContent = 'အဟောဖတ်ရန်' + suffix;
+  if (yatraSubmit) yatraSubmit.textContent = 'ယတြာနှင့် အဆောင်ကတ် ကြည့်မည်' + suffix;
 }
-function setPaidReadingPending(pending) {
+updateReadingLabels();
+
+function setAccessPending(pending) {
   byId('result-home').disabled = pending;
   byId('selection-back').disabled = pending;
   retry.disabled = pending;
@@ -38,9 +47,9 @@ function show(page) {
 
 function cancelReading() {
   requestId++;
-  usageId = null;
-  pendingPaidReading = null;
-  setPaidReadingPending(false);
+  pendingAccess = false;
+  setAccessPending(false);
+  if (planButton) planButton.hidden = true;
   clearTimeout(responseTimer);
 }
 
@@ -193,13 +202,14 @@ function offlineReading(activeMode, cards, questionText) {
   return localTarotReading(activeMode, cards, questionText, calendarPeriod);
 }
 
-window.finishTarotReading = (id, message, ok) => {
+window.finishTarotReading = (id, message, ok, planRequired = false) => {
   if (id !== requestId) return;
   clearTimeout(responseTimer);
   answer.replaceChildren();
   let isOk = ok === true;
   let body = message;
-  if (!isOk && !appTarot && ['one', 'three', 'twelve', 'question', 'yatra'].includes(mode)) {
+  // A plan-required answer must never fall back to the free local reading.
+  if (!isOk && !planRequired && !appTarot && ['one', 'three', 'twelve', 'question', 'yatra'].includes(mode)) {
     const fallback = offlineReading(mode, drawn, question.value.trim());
     if (fallback) {
       body = fallback;
@@ -226,54 +236,56 @@ window.finishTarotReading = (id, message, ok) => {
     answer.append(document.createTextNode(body.slice(start)));
   }
   retry.hidden = isOk;
+  if (planButton) planButton.hidden = isOk || !planRequired || !embeddedTarot;
 };
 
+function parentOrigin() {
+  return hostedTarot ? location.origin : '*';
+}
+
 function requestReading() {
-  if (pendingPaidReading || shuffling || drawn.length !== limits[mode] || ((mode === 'question' || mode === 'yatra') && !question.value.trim())) return;
+  if (pendingAccess || shuffling || drawn.length !== limits[mode] || ((mode === 'question' || mode === 'yatra') && !question.value.trim())) return;
   const id = ++requestId;
   retry.hidden = true;
-  if (appTarot) {
-    if (window.parent === window) {
-      window.finishTarotReading(id, 'AstroK Pro ထဲက တားရော့ကို ဖွင့်ပြီး ပြန်စမ်းပါခင်ဗျာ။', false);
-      return;
-    }
+  if (planButton) planButton.hidden = true;
+  if (embeddedTarot) {
+    // The host app owns the account/plan state. Ask it before showing any reading.
+    pendingAccess = true;
+    setAccessPending(true);
+    answer.textContent = 'အဟောဖတ်ခွင့် စစ်နေပါတယ်ခင်ဗျာ…';
+    responseTimer = setTimeout(() => {
+      pendingAccess = false;
+      setAccessPending(false);
+      window.finishTarotReading(id, 'ချိတ်ဆက်မှု ကြာနေပါတယ်။ ဒီအဟောကိုပဲ ပြန်စမ်းနိုင်ပါတယ်ခင်ဗျာ။', false, true);
+    }, 15000);
+    window.parent.postMessage({ type: 'astrok-tarot-access', id }, parentOrigin());
+    return;
+  }
+  if (hostedTarot) {
+    window.finishTarotReading(id, 'AstroK Pro ထဲက တားရော့ကို ဖွင့်ပြီး ပြန်စမ်းပါခင်ဗျာ။', false, true);
+    return;
+  }
+  deliverReading(id);
+}
+
+function deliverReading(id) {
+  if (id !== requestId) return;
+  const questionText = calendarPeriod ? '' : question.value.trim();
+  if (appTarot || calendarPeriod) {
     let reading;
     try {
-      reading = offlineReading(mode, drawn, calendarPeriod ? '' : question.value.trim());
+      reading = offlineReading(mode, drawn, questionText);
     } catch {
       reading = null;
     }
-    if (!reading) {
-      window.finishTarotReading(id, 'အဟော မရသေးပါ။ ပြန်စမ်းပေးပါခင်ဗျာ။', false);
-      return;
-    }
-    usageId ??= btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16))))
-      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    pendingPaidReading = reading;
-    setPaidReadingPending(true);
-    answer.textContent = 'အဟောဖတ်ခွင့် စစ်နေပါတယ်ခင်ဗျာ…';
-    responseTimer = setTimeout(() => {
-      pendingPaidReading = null;
-      setPaidReadingPending(false);
-      window.finishTarotReading(id, 'ချိတ်ဆက်မှု ကြာနေပါတယ်။ ဒီအဟောကိုပဲ ပြန်စမ်းနိုင်ပါတယ်ခင်ဗျာ။', false);
-    }, 40000);
-    window.parent.postMessage({ type: 'astrok-tarot-access', id, usageId }, location.origin);
-    return;
-  }
-  if (window.parent === window && /^(http:|https:)$/.test(location.protocol)) {
-    answer.textContent = 'AstroK Pro ထဲက တားရော့ကို ဖွင့်ပြီး ပြန်စမ်းပါခင်ဗျာ။';
-    return;
-  }
-  if (calendarPeriod) {
-    const reading = offlineReading(mode, drawn, '');
-    window.finishTarotReading(id, reading || 'အဟော မရသေးပါ။', Boolean(reading));
+    window.finishTarotReading(id, reading || 'အဟော မရသေးပါ။ ပြန်စမ်းပေးပါခင်ဗျာ။', Boolean(reading));
     return;
   }
   const payloadObj = {
     mode, cards: drawn, question: (mode === 'question' || mode === 'yatra') ? question.value.trim() : ''
   };
-  if (['one', 'three', 'twelve', 'question', 'yatra'].includes(mode) && navigator.onLine === false) {
-    const fallback = offlineReading(mode, drawn, question.value.trim());
+  if (['one', 'three', 'twelve', 'question', 'yatra'].includes(mode) && typeof navigator !== 'undefined' && navigator.onLine === false) {
+    const fallback = offlineReading(mode, drawn, questionText);
     if (fallback) {
       window.finishTarotReading(id, fallback, true);
       return;
@@ -283,16 +295,11 @@ function requestReading() {
     ? 'ပြဿနာနှင့် ကိုက်ညီသော တားရော့ယတြာနှင့် အဆောင်ကတ်ကို ရှာဖွေနေပါသည်…'
     : 'အဟော ရေးနေပါသည်…';
   clearTimeout(responseTimer);
-  if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
-    if (window.parent && window.parent !== window) {
-      responseTimer = setTimeout(() => {
-        window.finishTarotReading(id, 'အဟော မရသေးပါ။', false);
-      }, 15000);
-      window.parent.postMessage({ type: 'astrok-tarot-reading', id, payload: payloadObj }, '*');
-      return;
-    }
-    const fallback = offlineReading(mode, drawn, question.value.trim());
-    window.finishTarotReading(id, fallback || 'အဟော မရသေးပါ။', Boolean(fallback));
+  if (embeddedTarot) {
+    responseTimer = setTimeout(() => {
+      window.finishTarotReading(id, 'အဟော မရသေးပါ။', false);
+    }, 15000);
+    window.parent.postMessage({ type: 'astrok-tarot-reading', id, payload: payloadObj }, parentOrigin());
     return;
   }
   responseTimer = setTimeout(() => {
@@ -302,28 +309,34 @@ function requestReading() {
   window.location.href = 'astrok-tarot://reading/' + id + '?payload=' + payload;
 }
 
+function fromHost(event) {
+  return embeddedTarot && event.source === window.parent && (!hostedTarot || event.origin === location.origin);
+}
+
 window.addEventListener('message', event => {
   const data = event?.data;
-  if (appTarot) {
-    if (event.source !== window.parent || event.origin !== location.origin ||
-        data?.type !== 'astrok-tarot-access-result' || data.id !== requestId || !pendingPaidReading) return;
-    const reading = pendingPaidReading;
-    pendingPaidReading = null;
-    setPaidReadingPending(false);
-    const charged = data.charged === 50 && Number.isSafeInteger(data.balance)
-      ? `၅၀ ကျပ် ဖြတ်ပြီးပါပြီ။ လက်ကျန် ${data.balance.toLocaleString('my')} ကျပ်။\n\n` : '';
-    window.finishTarotReading(data.id, data.ok ? reading : data.message || 'အဟောဖတ်ခွင့် မရသေးပါ။', data.ok === true);
-    if (data.ok && charged) {
-      const receipt = document.createElement('p');
-      receipt.textContent = charged.trim();
-      answer.prepend(receipt);
-    }
+  if (data?.type === 'astrok-tarot-access-result') {
+    if (!fromHost(event) || data.id !== requestId || !pendingAccess) return;
+    clearTimeout(responseTimer);
+    pendingAccess = false;
+    setAccessPending(false);
+    premiumTarot = data.ok === true;
+    updateReadingLabels();
+    if (premiumTarot) deliverReading(data.id);
+    else window.finishTarotReading(data.id, data.message || planRequiredMessage, false, true);
     return;
   }
   if (data && data.type === 'astrok-tarot-result' && typeof window.finishTarotReading === 'function') {
-    window.finishTarotReading(data.id, data.message || '', data.ok === true);
+    if (embeddedTarot && !fromHost(event)) return;
+    window.finishTarotReading(data.id, data.message || '', data.ok === true, data.planRequired === true);
   }
 });
+
+if (planButton) {
+  planButton.onclick = () => {
+    if (embeddedTarot) window.parent.postMessage({ type: 'astrok-tarot-plan' }, parentOrigin());
+  };
+}
 
 for (const button of document.querySelectorAll('[data-mode]')) {
   button.onclick = () => {

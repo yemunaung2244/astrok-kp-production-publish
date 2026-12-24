@@ -222,7 +222,7 @@ export function renderMultiSystemPlans(english, wallet, { hideTopActions = false
               ${lck.map(item => `<li class="lck"><span>×</span>${escHtml(item)}</li>`).join('')}
             </ul>
             ${isFree ? `
-              <button type="button" class="ios-plan-buy-btn" data-open-system="${activeSys.id === 'trisakka' ? 'trisakka' : 'entry'}">${t('၀ ကျပ် / တစ်လ', '0 Kyat / month')}</button>
+              <button type="button" class="ios-plan-buy-btn" data-open-system="${['trisakka', 'tarot'].includes(activeSys.id) ? activeSys.id : 'entry'}">${t('၀ ကျပ် / တစ်လ', '0 Kyat / month')}</button>
             ` : `
               <button type="button" class="ios-plan-buy-btn" data-open-price-dialog="${escHtml(activeSys.id)}:${escHtml(plan.level)}">${t('ဝယ်ယူမည်', 'Buy Now')}</button>
             `}
