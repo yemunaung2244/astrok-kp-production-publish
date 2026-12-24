@@ -73,11 +73,6 @@
       font-weight: 600;
     }
 
-    .tg-bubble {
-      background: #f0f9ff;
-      border: 1px solid #bae6fd;
-      border-radius: 14px 14px 14px 4px;
-    }
 
     .toast-enter {
       animation: toastSlideUp 0.22s ease forwards;
@@ -348,29 +343,8 @@
         </form>
       </div>
 
-      <!-- Right Column: Live Preview & Recent History -->
+      <!-- Right Column: Recent History -->
       <div class="lg:col-span-5 space-y-6 lg:sticky lg:top-20">
-
-        <!-- Live Telegram Message Preview -->
-        <section class="clean-card rounded-2xl p-5 space-y-4">
-          <div class="flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2">
-              <svg aria-hidden="true" class="w-4 h-4 text-sky-600" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path><path d="M13 8H7"></path><path d="M17 12H7"></path></svg>
-              <h3 class="text-sm sm:text-base font-bold text-gray-900">Telegram ပေးပို့မည့် စာသားနမူနာ</h3>
-            </div>
-            <button id="copyPreviewBtn" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 transition">
-              <svg aria-hidden="true" class="w-3.5 h-3.5" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"></rect><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path></svg>
-              <span>ကူးယူမည်</span>
-            </button>
-          </div>
-
-          <div class="tg-bubble p-4 text-xs sm:text-sm text-gray-800 whitespace-pre-wrap leading-relaxed font-normal max-h-[380px] overflow-y-auto" id="messagePreview"></div>
-
-          <div class="flex items-center justify-between text-[11px] text-gray-500 pt-2 border-t border-gray-200">
-            <span id="targetDisplay">ပေးပို့မည့်နေရာ: @htoomyatastro2635</span>
-            <span id="charCount">0 လုံး</span>
-          </div>
-        </section>
 
         <!-- Recent Submitted Inquiries -->
         <section class="clean-card rounded-2xl p-5 space-y-3">
@@ -555,8 +529,6 @@
     const clientContact = document.getElementById("clientContact");
     const paymentRef = document.getElementById("paymentRef");
     const paymentInfoText = document.getElementById("paymentInfoText");
-    const messagePreview = document.getElementById("messagePreview");
-    const charCount = document.getElementById("charCount");
     const historyList = document.getElementById("historyList");
     const clearHistoryBtn = document.getElementById("clearHistoryBtn");
 
@@ -728,8 +700,6 @@
 
     function updatePreview() {
       lastGeneratedMessage = buildTelegramMessage();
-      messagePreview.textContent = lastGeneratedMessage;
-      charCount.textContent = `${lastGeneratedMessage.length} လုံး`;
     }
 
     function renderHistory() {
@@ -910,9 +880,6 @@
       showToast("ဖောင်အချက်အလက်များ ရှင်းလင်းပြီးပါပြီ။");
     });
 
-    document.getElementById("copyPreviewBtn").addEventListener("click", () => {
-      copyText(lastGeneratedMessage, "Telegram မက်ဆေ့ချ် စာသားကို ကူးယူပြီးပါပြီ။");
-    });
 
     clearHistoryBtn.addEventListener("click", () => {
       historyItems = [];

@@ -1,3 +1,4 @@
+import { bindQr } from './mmqr.js';
 import { currentWallet, hasOfflineWallet, offlineWalletAction } from './access.js';
 import { encode, SYSTEMS, TERMS } from './license.js';
 import { planDisplayName } from '../plan-labels.js';
@@ -127,10 +128,11 @@ export function renderOfflineTopUp(appHeader, english) {
 export function offlineBuyButton({ system, level, term, price, english }) {
   return `<button type="button" class="ios-soft-action-btn" data-wallet-buy="${system}:${level.toLowerCase()}:${term}:${price}">
     ${english ? 'Buy with kyat balance' : 'ကျပ်ငွေနဲ့ ဝယ်မည်'}
-  </button>`;
+  </button>${import.meta.env?.VITE_MMQR_ENABLED === 'true' ? `<button type="button" class="ios-soft-action-btn" data-mmqr="${system}:${level.toLowerCase()}:${term}:${price}">KBZPay / WavePay · MMQR</button>` : ''}`;
 }
 
 export function bindOfflineWallet(english, rerender) {
+  bindQr(english, rerender);
   const t = (my, en) => english ? en : my;
   const walletForm = document.querySelector('#offline-wallet-form');
   const refresh = document.querySelector('[data-wallet-refresh]');

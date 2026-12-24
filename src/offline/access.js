@@ -59,7 +59,7 @@ try {
 } catch {
   // Balance can still be fetched when the wallet is online.
 }
-const walletErrors = new Set(['INVALID_CODE', 'ALREADY_CLAIMED', 'INSUFFICIENT_FUNDS',
+const walletErrors = new Set(['ORDER_IN_PROGRESS', 'INVALID_CODE', 'ALREADY_CLAIMED', 'INSUFFICIENT_FUNDS',
   'ACTIVE_PLAN', 'PRICE_CHANGED', 'WRONG_DEVICE', 'BALANCE_LIMIT', 'INVALID_REQUEST']);
 
 export function hasOfflineWallet() {
