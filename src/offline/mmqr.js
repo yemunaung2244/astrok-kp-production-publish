@@ -34,7 +34,7 @@ export function bindQr(english, rerender) {
     dialog.id='astrok-mmqr';
     dialog.style.cssText='width:min(92vw,390px);max-height:94dvh;box-sizing:border-box;text-align:center;border:0;border-radius:20px;color:#20306b';
     dialog.innerHTML=`<img alt="MMQR" height="60" src="${logo}" style="display:block;margin:auto">
-      <strong>KBZPay / WavePay · ${Number(amount).toLocaleString('en-US')} MMK</strong>
+      <strong>KBZPay · ${Number(amount).toLocaleString('en-US')} MMK</strong>
       <div></div><p role="status"></p><b style="display:block;font-size:22px"></b>
       <canvas hidden style="max-width:100%;height:auto"></canvas>
       <div style="font:600 12px system-ui">PAYMENT POWERED BY MYANMYANPAY</div>

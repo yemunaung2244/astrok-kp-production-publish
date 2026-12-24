@@ -128,7 +128,7 @@ export function renderOfflineTopUp(appHeader, english) {
 export function offlineBuyButton({ system, level, term, price, english }) {
   return `<button type="button" class="ios-soft-action-btn" data-wallet-buy="${system}:${level.toLowerCase()}:${term}:${price}">
     ${english ? 'Buy with kyat balance' : 'ကျပ်ငွေနဲ့ ဝယ်မည်'}
-  </button>${import.meta.env?.VITE_MMQR_ENABLED === 'true' ? `<button type="button" class="ios-soft-action-btn" data-mmqr="${system}:${level.toLowerCase()}:${term}:${price}">KBZPay / WavePay · MMQR</button>` : ''}`;
+  </button>${import.meta.env?.VITE_MMQR_ENABLED === 'true' ? `<button type="button" class="ios-soft-action-btn" data-mmqr="${system}:${level.toLowerCase()}:${term}:${price}">KBZPay · MMQR</button>` : ''}`;
 }
 
 export function bindOfflineWallet(english, rerender) {
