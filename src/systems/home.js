@@ -101,6 +101,11 @@ export function renderIOSFloatingTabBar(screen, english) {
       id: 'key',
       label: t('Key ဖြည့်ရန်', 'Enter Key'),
       icon: '<circle cx="8" cy="9" r="5"/><path d="m12 13 8 8m-4-4 3-3m-6 0 3-3"/>'
+    },
+    {
+      id: 'guide',
+      label: t('အသုံးပြုနည်း', 'Guide'),
+      icon: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.7 2.2c-.7.4-1.2.9-1.2 1.8"/><path d="M12 17h.01"/>'
     }
   ];
   return `

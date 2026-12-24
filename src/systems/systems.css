@@ -3368,6 +3368,194 @@
 .ios-floating-tabbar:has([data-entry-tab="consultation"]) {
   bottom: calc(10px + env(safe-area-inset-bottom));
   width: calc(100% - 16px);
+  max-width: 460px;
+  padding: 0 4px;
 }
-.ios-tab-btn { padding-inline: 1px; }
-.ios-tab-label { white-space: nowrap; }
+.ios-tab-btn { padding-inline: 1px; min-width: 0; }
+.ios-tab-label { white-space: nowrap; font-size: 9.8px; }
+@media (max-width: 390px) {
+  .ios-tab-icon { width: 36px; height: 30px; }
+  .ios-tab-label { font-size: 9.2px; }
+}
+
+/* How to Use (Guide) Screen */
+.ios-app[data-screen="guide"] {
+  background: #F7FAFF;
+  min-height: 100dvh;
+}
+.ak-guide-main {
+  padding-bottom: 104px;
+}
+.ak-guide-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px;
+  margin-bottom: 12px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #242975 0%, #4F33C7 62%, #7561D1 100%);
+  color: #fff;
+  box-shadow: 0 10px 22px rgba(36, 41, 117, 0.2);
+}
+.ak-guide-hero-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  font-weight: 800;
+  color: #FDE68A;
+  flex-shrink: 0;
+}
+.ak-guide-hero-copy h2 {
+  margin: 0 0 4px;
+  font-size: 18px;
+  font-weight: 800;
+  color: #fff;
+}
+.ak-guide-hero-copy p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.9);
+}
+.ak-guide-quick-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.ak-guide-quick-btn {
+  flex: 1;
+  min-height: 42px;
+  border-radius: 12px;
+  border: 1px solid var(--ak-divider);
+  background: #fff;
+  color: var(--ak-primary);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.ak-guide-quick-btn.primary {
+  background: var(--ak-primary);
+  border-color: var(--ak-primary);
+  color: #fff;
+}
+.ak-guide-card h3 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 12px;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--ak-ink);
+}
+.ak-guide-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  background: var(--ak-primary-soft);
+  color: var(--ak-primary);
+  font-size: 12.5px;
+  font-weight: 800;
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.ak-guide-group {
+  margin-bottom: 10px;
+}
+.ak-guide-group:last-child {
+  margin-bottom: 0;
+}
+.ak-guide-label {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--ak-primary-soft);
+  color: var(--ak-primary);
+  margin-bottom: 5px;
+}
+.ak-guide-label.free {
+  background: #dcfce7;
+  color: #166534;
+}
+.ak-guide-label.pro {
+  background: #fef3c7;
+  color: #92400e;
+}
+.ak-guide-group p,
+.ak-guide-text {
+  margin: 0;
+  font-size: 13.8px;
+  line-height: 1.7;
+  color: var(--ak-ink);
+}
+.ak-guide-steps {
+  margin: 0;
+  padding-left: 19px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13.8px;
+  line-height: 1.65;
+  color: var(--ak-ink);
+}
+.ak-guide-promo {
+  padding: 11px 13px;
+  margin-bottom: 12px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #FEF9E7, #FDF2D0);
+  border: 1px solid rgba(217, 119, 6, 0.35);
+  color: #78350F;
+}
+.ak-guide-promo strong {
+  display: block;
+  font-size: 13.5px;
+  margin-bottom: 4px;
+}
+.ak-guide-promo p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.ak-guide-link-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 12px;
+  min-height: 44px;
+  border-radius: 12px;
+  background: var(--ak-primary);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.ak-guide-contact-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ak-guide-contact-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  border-radius: 11px;
+  background: var(--ak-primary);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+.ak-guide-contact-btn.outline {
+  background: #fff;
+  color: var(--ak-primary);
+  border: 1.5px solid #C8B9F2;
+}
