@@ -169,7 +169,7 @@ export function renderGuideScreen(appHeader, english, base = import.meta.env?.BA
           slug: item.slug,
           title: item.title,
           posterUrl: poster(item.slug),
-          duration: '0:15',
+          duration: item.slug === 'mmqr' ? '0:18' : '0:15',
           english,
         })}
         <div class="ak-guide-phone-details">
