@@ -1,6 +1,6 @@
-import { currentWallet, hasOfflineWallet } from '../offline/access.js';
-import { payForReading } from '../offline/reading-credit.js';
-import { usageError } from '../offline/paid-usage.js';
+// The Offline build aliases kp-access.js to offline/access.js, so this is the
+// signed-in account wallet online and the activated Plan Key wallet offline.
+import { currentWallet } from '../kp-access.js';
 import { offlineEdition } from '../offline/ui.js';
 import { authClient, apiOrigin, publishableKey } from '../auth.js';
 import { escHtml } from './script-loader.js';
@@ -9,31 +9,73 @@ import { renderSystemPlansOnly, bindMultiSystemPlans, hasSystemPremiumAccess } f
 let bridgeBound = false;
 let tarotPlansModalOpen = false;
 let tarotRerenderCb = null;
-const tarotPrice = 50;
+
+// Drawing cards is free. Every Tarot reading needs the ပညာရှင်အဆင့် (Premium) plan.
+export function hasTarotReadingAccess(wallet) {
+  return hasSystemPremiumAccess(wallet, 'tarot');
+}
+
+function tarotWallet() {
+  return currentWallet();
+}
+
+function openTarotPlans() {
+  tarotPlansModalOpen = true;
+  tarotRerenderCb?.();
+}
+
+async function planRequiredMessage() {
+  if (offlineEdition) return 'အဟောဖတ်ရန် တားရော့ ပညာရှင်အဆင့် Plan Key ဖြည့်ပါခင်ဗျာ။ ကတ်ဆွဲခြင်းကိုတော့ အခမဲ့ အသုံးပြုနိုင်ပါတယ်။';
+  try {
+    const { data: { session } } = await authClient.auth.getSession();
+    if (!session?.access_token) return 'အဟောဖတ်ရန် အကောင့်ဝင်ပြီး တားရော့ ပညာရှင်အဆင့် Plan ဝယ်ယူပါခင်ဗျာ။ ကတ်ဆွဲခြင်းကိုတော့ အခမဲ့ အသုံးပြုနိုင်ပါတယ်။';
+  } catch {}
+  return 'အဟောဖတ်ရန် တားရော့ ပညာရှင်အဆင့် Plan လိုအပ်ပါတယ်ခင်ဗျာ။ ကတ်ဆွဲခြင်းကိုတော့ အခမဲ့ အသုံးပြုနိုင်ပါတယ်။';
+}
 
 async function authorizeTarotReading(event, data) {
-  if (!offlineEdition || event.origin !== window.location.origin ||
-      typeof data.usageId !== 'string' || !/^[A-Za-z0-9_-]{22}$/.test(data.usageId)) return;
   const respond = (ok, fields = {}) => event.source.postMessage({
     type: 'astrok-tarot-access-result', id: data.id, ok, ...fields,
   }, event.origin);
-  if (hasSystemPremiumAccess(currentWallet(), 'tarot')) {
-    respond(true, { charged: 0 });
+  if (hasTarotReadingAccess(tarotWallet())) {
+    respond(true);
     return;
   }
-  if (!hasOfflineWallet()) {
-    respond(false, { message: 'တားရော့ ပညာရှင်အဆင့် Key ဖြည့်ပါ၊ သို့မဟုတ် လက်ကျန်ကျပ်ငွေ ၅၀ ဖြည့်ပြီး ပြန်စမ်းပါခင်ဗျာ။' });
-    return;
-  }
+  respond(false, { message: await planRequiredMessage() });
+}
+
+async function requestServerReading(target, id, payload) {
+  const reply = fields => target?.postMessage({ type: 'astrok-tarot-result', id, ...fields }, window.location.origin);
   try {
-    const result = await payForReading('tarot', data.usageId);
-    if (result.charged !== tarotPrice) throw new Error('NETWORK_REQUIRED');
-    respond(true, { charged: tarotPrice, balance: result.offlineBalance ?? result.balance });
-  } catch (error) {
-    const message = error.message === 'INSUFFICIENT_FUNDS'
-      ? 'လက်ကျန်ကျပ်ငွေ ၅၀ မပြည့်သေးပါခင်ဗျာ။ ငွေဖြည့်ပြီး ထပ်စမ်းပေးပါ။'
-      : usageError(error, false);
-    respond(false, { message });
+    const { data: { session } } = await authClient.auth.getSession();
+    if (!session?.access_token) {
+      reply({ ok: false, planRequired: true, message: await planRequiredMessage() });
+      return;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 15000);
+    const res = await fetch(`${apiOrigin}/functions/v1/tarot-answer`, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        apikey: publishableKey,
+        Authorization: `Bearer ${session.access_token}`,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify(payload || {})
+    });
+    clearTimeout(timer);
+    const body = await res.json().catch(() => ({}));
+    const text = body?.answer || body?.reading || body?.text || '';
+    if (res.ok && text) {
+      reply({ ok: true, message: text });
+    } else if (body?.error === 'TAROT_PLAN_REQUIRED' || res.status === 401 || res.status === 402 || res.status === 403) {
+      reply({ ok: false, planRequired: true, message: await planRequiredMessage() });
+    } else {
+      reply({ ok: false, message: '' });
+    }
+  } catch {
+    reply({ ok: false, message: '' });
   }
 }
 
@@ -42,65 +84,39 @@ function ensureTarotBridge() {
   bridgeBound = true;
   window.addEventListener('message', async event => {
     const data = event?.data;
-    if (!data || event.source !== document.querySelector('#tarot-iframe')?.contentWindow) return;
+    if (!data || event.source !== document.querySelector('#tarot-iframe')?.contentWindow ||
+        event.origin !== window.location.origin) return;
     if (data.type === 'astrok-tarot-access') {
       await authorizeTarotReading(event, data);
       return;
     }
-    if (offlineEdition && data.type === 'astrok-tarot-plan') {
-      tarotPlansModalOpen = true;
-      tarotRerenderCb?.();
+    if (data.type === 'astrok-tarot-plan') {
+      openTarotPlans();
       return;
     }
     if (offlineEdition || data.type !== 'astrok-tarot-reading') return;
-    const target = event.source;
-    const { id, payload } = data;
-    try {
-      const { data: { session } } = await authClient.auth.getSession();
-      if (!session?.access_token) {
-        target?.postMessage({ type: 'astrok-tarot-result', id, ok: false, message: 'အဟောဖတ်ရန် အကောင့် ပြန်ဝင်ပါ။' }, '*');
-        tarotPlansModalOpen = true;
-        if (tarotRerenderCb) tarotRerenderCb();
-        return;
-      }
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 15000);
-      const res = await fetch(`${apiOrigin}/functions/v1/tarot-answer`, {
-        method: 'POST',
-        signal: controller.signal,
-        headers: {
-          apikey: publishableKey,
-          Authorization: `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(payload || {})
-      });
-      clearTimeout(timer);
-      const body = await res.json().catch(() => ({}));
-      const text = body?.answer || body?.reading || body?.text || '';
-      if (res.ok && text) {
-        target?.postMessage({ type: 'astrok-tarot-result', id, ok: true, message: text }, '*');
-      } else if (body?.error === 'TAROT_PLAN_REQUIRED' || res.status === 402 || res.status === 403) {
-        target?.postMessage({ type: 'astrok-tarot-result', id, ok: false, message: 'အဟောဖတ်ရန် တားရော့ ပညာရှင်အဆင့် Plan လိုအပ်ပါသည်။' }, '*');
-        tarotPlansModalOpen = true;
-        if (tarotRerenderCb) tarotRerenderCb();
-      } else {
-        target?.postMessage({ type: 'astrok-tarot-result', id, ok: false, message: '' }, '*');
-      }
-    } catch {
-      target?.postMessage({ type: 'astrok-tarot-result', id, ok: false, message: '' }, '*');
+    // Defense in depth: never call the reading service without the Premium plan.
+    if (!hasTarotReadingAccess(tarotWallet())) {
+      event.source.postMessage({ type: 'astrok-tarot-result', id: data.id, ok: false, planRequired: true,
+        message: await planRequiredMessage() }, window.location.origin);
+      return;
     }
+    await requestServerReading(event.source, data.id, data.payload);
   });
 }
 
 export function renderTarotScreen(appHeader, english, base, wallet) {
   const t = (mm, en) => (english ? en : mm);
+  const query = new URLSearchParams();
+  if (offlineEdition) query.set('offline', '1');
+  if (hasTarotReadingAccess(wallet)) query.set('premium', '1');
+  const search = query.toString() ? `?${query}` : '';
   return `
     ${appHeader(t('တားရော့', 'Tarot'), true)}
     <main class="ak-tarot-wrap">
       <iframe
         id="tarot-iframe"
-        src="${escHtml(base)}tarot/index.html${offlineEdition ? (hasSystemPremiumAccess(wallet, 'tarot') ? '?offline=1&premium=1' : '?offline=1') : ''}"
+        src="${escHtml(base)}tarot/index.html${escHtml(search)}"
         title="${t('AstroK Pro တားရော့', 'AstroK Pro Tarot')}"
         class="ak-tarot-frame"
       ></iframe>
@@ -129,9 +145,6 @@ export function bindTarotScreen(rerender, onRefreshWallet) {
     const close = () => {
       tarotPlansModalOpen = false;
       rerender();
-      try {
-        document.querySelector('#tarot-iframe')?.contentWindow?.resumeTarotReading?.();
-      } catch {}
     };
     document.querySelector('#tarot-plans-close')?.addEventListener('click', close);
     document.querySelector('#tarot-plans-backdrop')?.addEventListener('click', e => {

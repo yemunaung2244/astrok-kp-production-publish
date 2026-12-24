@@ -22,14 +22,22 @@ class Element {
   setAttribute() {}
 }
 
-function loadReader(platform, today = '2026-12-03T03:00:00Z') {
+function loadReader(platform, today = '2026-12-03T03:00:00Z', { search = '', embedded = false } = {}) {
   const elements = new Map();
   const getElementById = id => {
     if (!elements.has(id)) elements.set(id, new Element());
     return elements.get(id);
   };
+  const posted = [];
+  const listeners = [];
+  const parent = { postMessage: (message, origin) => posted.push({ message: JSON.parse(JSON.stringify(message)), origin }) };
+  const window = { addEventListener: (type, fn) => listeners.push(fn), scrollTo() {} };
+  window.parent = embedded ? parent : window;
   const context = createContext({
-    window: { addEventListener() {}, scrollTo() {} },
+    window,
+    location: { search, protocol: embedded ? 'https:' : 'file:', origin: 'https://astrok.test' },
+    URLSearchParams,
+    setTimeout: () => 0,
     Date: class extends Date {
       constructor(...args) { super(...(args.length ? args : [today])); }
     },
@@ -76,7 +84,17 @@ function loadReader(platform, today = '2026-12-03T03:00:00Z') {
       `, context);
       return Array.from(dates, pair => Array.from(pair));
     },
-    resultCards: getElementById('result-cards')
+    resultCards: getElementById('result-cards'),
+    element: getElementById,
+    posted,
+    hostReply(data) {
+      for (const listener of listeners) listener({ source: parent, origin: 'https://astrok.test', data });
+    },
+    open(mode, cards, questionText = '') {
+      Object.assign(context, { currentMode: mode, currentCards: cards, currentQuestion: questionText });
+      runInContext('mode = currentMode; drawn = currentCards; question.value = currentQuestion; openReading();', context);
+      return runInContext('requestId', context);
+    }
   };
 }
 
@@ -190,4 +208,60 @@ test('monthly and yearly readings respect month length and leap years', () => {
   assert.deepEqual(reader.calendarDates('monthly', '2027-02-28T00:00:00Z').at(-1), ['2027-02-22', '2027-02-28']);
   assert.deepEqual(reader.calendarDates('yearly', '2028-07-01T00:00:00Z')[1], ['2028-02-01', '2028-02-29']);
   assert.deepEqual(reader.calendarDates('yearly', '2026-12-31T17:30:00Z').at(-1), ['2027-12-01', '2027-12-31']);
+});
+
+test('drawing is free but every embedded reading waits for the Tarot Premium check', () => {
+  for (const [mode, cards, questionText] of [
+    ['one', [0]], ['three', [0, 1, 2]], ['twelve', Array.from({ length: 12 }, (_, i) => i)],
+    ['question', [1], 'အလုပ်ရမလား'], ['daily', [0]], ['yearly', Array.from({ length: 12 }, (_, i) => i)]
+  ]) {
+    const reader = loadReader('web', undefined, { embedded: true });
+    assert.equal(reader.element('read-selected').textContent, 'အဟောဖတ်ရန် · ပညာရှင်အဆင့်');
+    const id = reader.open(mode, cards, questionText);
+    assert.deepEqual(reader.posted.at(-1).message, { type: 'astrok-tarot-access', id });
+    assert.equal(reader.posted.at(-1).origin, 'https://astrok.test');
+    assert.match(reader.element('ai-answer').textContent, /စစ်နေပါတယ်/u, mode);
+
+    reader.hostReply({ type: 'astrok-tarot-access-result', id, ok: false });
+    const denied = reader.element('ai-answer').textContent;
+    assert.match(denied, /ပညာရှင်အဆင့် Plan လိုအပ်/u, mode);
+    assert.doesNotMatch(denied, /Fool|Magician/u, mode);
+    assert.equal(reader.element('plan-cta').hidden, false);
+    reader.element('plan-cta').onclick();
+    assert.deepEqual(reader.posted.at(-1).message, { type: 'astrok-tarot-plan' });
+  }
+});
+
+test('Tarot Premium unlocks the reading and a plan-required server answer has no free fallback', () => {
+  const reader = loadReader('web', undefined, { embedded: true, search: '?premium=1' });
+  assert.equal(reader.element('read-selected').textContent, 'အဟောဖတ်ရန်');
+  const daily = reader.open('daily', [0]);
+  reader.hostReply({ type: 'astrok-tarot-access-result', id: daily, ok: true });
+  assert.match(reader.element('ai-answer').textContent, /Fool/u);
+
+  const one = reader.open('one', [1]);
+  reader.hostReply({ type: 'astrok-tarot-access-result', id: one, ok: true });
+  assert.deepEqual(reader.posted.at(-1).message, {
+    type: 'astrok-tarot-reading', id: one, payload: { mode: 'one', cards: [1], question: '' }
+  });
+  reader.hostReply({ type: 'astrok-tarot-result', id: one, ok: false, planRequired: true, message: 'Plan လိုအပ်ပါတယ်' });
+  assert.equal(reader.element('ai-answer').textContent, 'Plan လိုအပ်ပါတယ်');
+});
+
+test('offline edition only shows the local reading after the host grants Premium', () => {
+  const reader = loadReader('web', undefined, { embedded: true, search: '?offline=1' });
+  const id = reader.open('three', [0, 1, 2]);
+  assert.doesNotMatch(reader.element('ai-answer').textContent, /Magician/u);
+  reader.hostReply({ type: 'astrok-tarot-access-result', id, ok: true });
+  assert.match(reader.element('ai-answer').textContent, /Magician/u);
+  assert.equal(reader.posted.filter(({ message }) => message.type === 'astrok-tarot-reading').length, 0);
+});
+
+test('Tarot plan list keeps drawing free and every reading in ပညာရှင်အဆင့်', () => {
+  const plans = JSON.parse(readFileSync(new URL('../public/data/subscription_plans.json', import.meta.url), 'utf8'));
+  const tarot = plans.systems.find(system => system.id === 'tarot');
+  assert.deepEqual(tarot.plans.map(plan => plan.level), ['Free', 'Premium']);
+  assert.deepEqual(tarot.plans[0].prices, []);
+  assert.deepEqual(tarot.plans[0].locked.mm, ['တားရော့အဟောများအားလုံး']);
+  assert.ok(tarot.plans[1].included.mm.some(item => item.includes('နေ့စဉ်')));
 });

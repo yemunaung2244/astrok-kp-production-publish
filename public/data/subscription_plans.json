@@ -323,14 +323,41 @@
       "titleMm": "တားရော့",
       "plans": [
         {
+          "level": "Free",
+          "included": {
+            "en": [
+              "Shuffle and draw cards from all 78 Rider–Waite–Smith cards",
+              "See the cards you drew"
+            ],
+            "mm": [
+              "Rider–Waite–Smith ကတ် ၇၈ ချပ်မှ ကတ်မွှေ၍ ဆွဲခြင်း",
+              "ဆွဲထားသောကတ်များကို ကြည့်ခြင်း"
+            ]
+          },
+          "locked": {
+            "en": [
+              "All Tarot readings"
+            ],
+            "mm": [
+              "တားရော့အဟောများအားလုံး"
+            ]
+          },
+          "oldPrices": [],
+          "prices": []
+        },
+        {
           "level": "Premium",
           "included": {
             "en": [
+              "Shuffle and draw cards",
+              "Daily, weekly, monthly and yearly readings",
               "One-card, three-card and twelve-card readings",
               "One-card answers to your questions",
               "Tarot yatra and talisman readings"
             ],
             "mm": [
+              "ကတ်မွှေ၍ ဆွဲခြင်း",
+              "နေ့စဉ်၊ အပတ်စဉ်၊ လစဉ်နှင့် နှစ်စဉ် အဟောများ",
               "တစ်ကတ်၊ သုံးကတ်နှင့် ဆယ့်နှစ်ကတ် အဟောများ",
               "သိလိုရာမေးခွန်းအတွက် တစ်ကတ်အဟော",
               "တားရော့ယတြာနှင့် အဆောင်ကတ်အဟော"
