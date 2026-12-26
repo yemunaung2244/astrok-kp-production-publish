@@ -202,13 +202,7 @@ export async function calculate(profile) {
     return { number: index + 1, longitude, lords: lordsFor(longitude) };
   });
   for (const planet of planets) planet.house = houseOf(planet.longitude, cusps);
-  const chart = { profile, utc: utc.toISOString(), julianDay: jd, ayanamsa, planets, cusps, dasha: profile.isHorary ? [] : dashaPeriods(planets[1].longitude, utc) };
-  if (!profile.isHorary) Object.defineProperty(chart, 'lifeTransit', { value(ms) {
-    swe.setSiderealMode(mode);
-    const date = swe.dateToJulianDay(new Date(ms));
-    return [Planet.Moon, Planet.Jupiter].map(body => normalize(swe.calculatePosition(date, body, flags).longitude));
-  }});
-  return chart;
+  return { profile, utc: utc.toISOString(), julianDay: jd, ayanamsa, planets, cusps, dasha: profile.isHorary ? [] : dashaPeriods(planets[1].longitude, utc) };
 }
 export function dashaPeriods(moonLongitude, birthUTC) {
   const star = Math.floor(normalize(moonLongitude) / STAR_SIZE);
