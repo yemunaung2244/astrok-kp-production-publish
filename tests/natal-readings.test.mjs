@@ -180,3 +180,19 @@ test('life questions cover both systems and reserve timing for planning topics',
   assert.match(triQuestions(result,false).content,/၃၂။ အသက်မွေး/);
   assert.throws(()=>natalReading({...result,profile:{isHorary:true}},'lifeQuestions'));
 });
+
+import { kpFocus } from '../src/kp-life-focus.js';
+test('KP property month requires both transits and an eligible three-lord period',()=>{
+  const lord=cusps[3].lords.subLord;
+  const sig=planets.map(planet=>({planet,levels:[planet.name===lord?[4,11,12]:[3,5,10],[],[],[]]}));
+  const pos=Array.from({length:360},(_,i)=>i);
+  const supports=x=>[lordsFor(x).starLord,lordsFor(x).subLord].includes(lord);
+  const yes=pos.find(supports),no=pos.find(x=>!supports(x));
+  const period={lord,start:'2027-01-01T00:00:00Z',end:'2027-01-04T00:00:00Z'};
+  const run=(pair,sub=lord)=>kpFocus({...result,lifeTransit:()=>pair},sig,
+    [{lord,children:[{lord,children:[{...period,lord:sub}]}]}],10,true,Date.UTC(2026,11,26));
+  assert.match(run([yes,yes]).timing,/2027\/01 \(age 27\)/);
+  assert.match(run([no,yes]).timing,/No qualifying/);
+  assert.match(run([yes,no]).timing,/No qualifying/);
+  assert.match(run([yes,yes],names.find(x=>x!==lord)).timing,/No qualifying/);
+});

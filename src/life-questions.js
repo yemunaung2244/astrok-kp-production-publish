@@ -1,3 +1,4 @@
+import { kpFocus } from './kp-life-focus.js';
 import { dashaTimeline } from './kp-dasha.js';
 import { planetSignifications } from './kp-analysis.js';
 
@@ -106,6 +107,13 @@ export function lifeQuestions(chart,english=false,system='kp',now=Date.now()){
   }
   return rows.map(([mm,en,myText,enText,houses,timed],i)=>{
     const n=i+1,parts=[];
+    if(!tri && n<=12){
+      const focus=n===4||n===5?{}:kpFocus(chart,sig,periods,n,english,now);
+      const practical=[1,2,3,4,5,7,8,10,12].includes(n)?(english?enText:myText):'';
+      return {id:'lifeQ'+n,mm:digits(n)+'။ '+mm,en:n+'. '+en,
+        prediction:[focus.prediction,practical,focus.timing].filter(Boolean).join('\n'),
+        analysis:focus.analysis||'',periods:[]};
+    }
     if(houses){
       const [main,...others]=houses,p=lord(main);
       const links=others.filter(h=>weight(p,h)>0);

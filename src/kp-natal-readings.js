@@ -1,4 +1,4 @@
-import { lifeQuestions, lifeIntro } from './life-questions.js';
+import { lifeQuestions } from './life-questions.js';
 import { natalAnalysisNarrative } from './kp-ios-analysis-narrative.js';
 import { normalize } from './kp-core.js';
 import { planetSignifications } from './kp-analysis.js';
@@ -139,7 +139,7 @@ function rectificationReading(result,english){return section('birthRectification
 export function natalReading(result,category,english=false){if(result.profile.isHorary)throw new Error('Natal readings require a birth chart.');const sig=planetSignifications(result);const sections=[];const add=(x)=>{if(x)sections.push(x);};switch(category){
   case 'lifeQuestions': {
     const answers=lifeQuestions(result,english);
-    answers[0].prediction=lifeIntro(english)+'\n\n'+answers[0].prediction;
+    answers[0].prediction=(english?'Questions 6–11 compare periods over the next 12 years. These are estimates only.':'မေးခွန်း ၆ မှ ၁၁ အတွက် လာမယ့် ၁၂ နှစ်အတွင်း ဒသာကာလတွေကို နှိုင်းယှဉ်ပါတယ်။ ကောဇာပါ ထောက်ခံတဲ့လကို သီးခြားဖော်ပြထားပြီး ခန့်မှန်းချက်အဖြစ်သာ ယူပါ။')+'\n\n'+answers[0].prediction;
     return {category,sections:answers};
   }
   case 'appearance':add(appearanceReading(result,sig,english));break;
