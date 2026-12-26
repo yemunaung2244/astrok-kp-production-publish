@@ -13,7 +13,7 @@ const cusps=Array.from({length:12},(_,i)=>({number:i+1,longitude:i*30,lords:lord
 const planets=names.map((name,index)=>({name,index,longitude:index*40,house:Math.floor(index*40/30)%12+1,lords:lordsFor(index*40)}));
 const result={profile:{year:2000,month:1,day:1,tz:6.5,lat:16.84,lon:96.17,isHorary:false},cusps,planets,utc:'2000-01-01T00:00:00.000Z'};
 test('all iOS natal categories return chart-specific sections in both languages',()=>{
-  assert.equal(NATAL_CATEGORIES.length,13);
+  assert.equal(NATAL_CATEGORIES.length,14);
   for(const [id] of NATAL_CATEGORIES){
     const mm=natalReading(result,id,false),en=natalReading(result,id,true);
     assert.ok(mm.sections.length>0,id);
@@ -163,4 +163,20 @@ test('appearance distinguishes opposition and special aspects from conjunction',
   assert.match(reading.analysis,/Mars special 4th-house aspect/);
   assert.match(reading.analysis,/Jupiter opposition/);
   assert.doesNotMatch(reading.analysis,/Mars is conjunct|Jupiter is conjunct/);
+});
+
+import { lifeQuestions, triQuestions } from '../src/life-questions.js';
+test('life questions cover both systems and reserve timing for planning topics',()=>{
+  for(const system of ['kp','tri']){
+    const read=chart=>lifeQuestions(chart,true,system,Date.UTC(2026,0,1));
+    const items=read(result);
+    assert.equal(new Set(items.map(x=>x.id)).size,32);
+    assert.ok(items.some(q=>q.prediction.includes('Planning window')));
+    for(const n of [1,2,3,4,5,12,13,14,17,22,25,27,28,30])
+      assert.doesNotMatch(items[n-1].prediction,/Planning window/);
+    assert.notDeepEqual(items,read({...result,cusps:cusps.map(c=>({...c,longitude:c.longitude+40,lords:lordsFor(c.longitude+40)}))}));
+  }
+  assert.equal(natalReading(result,'lifeQuestions').sections.length,32);
+  assert.match(triQuestions(result,false).content,/၃၂။ အသက်မွေး/);
+  assert.throws(()=>natalReading({...result,profile:{isHorary:true}},'lifeQuestions'));
 });

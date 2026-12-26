@@ -135,7 +135,7 @@ function sections(result,english,horary){
       {title:text(english,'ဇာတာသုံးသပ်ချက်','Chart Analysis'),body:horary.analysis},
     ];
   }
-  const order=['appearance','longevity','health','healthPeriods','accident','wealth','debt','beneficialCareer','careerChange','careerPeriods','natalLottery','lumpSum','property','propertySale','vehicle','education','educationPeriods','marriage','marriagePeriods','children','foreignTravel','foreignTravelPeriods','gemstone','lifeSuccess'];
+  const order=['appearance','longevity','health','healthPeriods','accident','wealth','debt','beneficialCareer','careerChange','careerPeriods','natalLottery','lumpSum','property','propertySale','vehicle','education','educationPeriods','marriage','marriagePeriods','children','foreignTravel','foreignTravelPeriods','gemstone','lifeSuccess',...Array.from({length:32},(_,i)=>'lifeQ'+(i+1))];
   const all=NATAL_CATEGORIES.filter(([id])=>id!=='birthRectification').flatMap(([id])=>natalReading(result,id,english).sections||[]);
   return all.filter(item=>item.prediction).sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id)).map(item=>({title:text(english,item.mm,item.en),body:item.prediction+(item.periods?.length?'\n\n'+text(english,'အကျိုးပေးနိုင်သောအချိန်များ','Favourable periods')+'\n'+item.periods.map(period=>formatReadingPeriod(period,result.profile,english)).join('\n'):'')}));
 }

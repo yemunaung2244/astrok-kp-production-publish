@@ -1,3 +1,4 @@
+import { lifeQuestions, lifeIntro } from './life-questions.js';
 import { natalAnalysisNarrative } from './kp-ios-analysis-narrative.js';
 import { normalize } from './kp-core.js';
 import { planetSignifications } from './kp-analysis.js';
@@ -30,7 +31,8 @@ export const NATAL_CATEGORIES = [
   ['foreignTravel','နိုင်ငံခြားခရီး','Foreign Travel','✈'],
   ['birthRectification','မွေးချိန်မှန်ပြန်ရှာခြင်း','Birth Time Rectification','◷'],
   ['gemstone','ဇာတာရှင်အတွက် ကံကောင်းစေမယ့် ကျောက်မျက်ရတနာ','Gemstone for the Native','◆'],
-  ['lifeSuccess','ဘဝအောင်မြင်ရေးလမ်းညွှန်','Life Success Guide','✧']
+  ['lifeSuccess','ဘဝအောင်မြင်ရေးလမ်းညွှန်','Life Success Guide','✧'],
+  ['lifeQuestions','ဘဝမေးခွန်း ၃၂ ခု','32 life questions','?']
 ];
 const RULES={
   longevity:{cusp:1,confirm:[8],good:[1,3,8,5,9,11],bad:[2,6,7,12]},
@@ -135,6 +137,11 @@ function healthPeriodReading(result,sig,english){const a=rankRule(result,sig,'he
 function accidentReading(result,sig,english){const a=rankRule(result,sig,'accident'),risk=topPeriods(result,sig,'accident',{mode:'risk',limit:2});const text=risk.length?say(english,'အောက်ပါကာလတွေမှာ သွားလာရေးနဲ့ အလုပ်လုပ်ရာမှာ ထိခိုက်မှုမဖြစ်အောင် ပိုသတိထားပါ။','Take extra care with travel and physical work in the following periods.'):say(english,'လာမယ့်ကာလအတွင်း ထိခိုက်မှုသတိပြုရန် အချိန်ကာလထင်ရှားစွာ မတွေ့ရပါ။','No prominent accident-caution period appears in the upcoming range.');return section('accident','ထိခိုက်မှုသတိပြုရန်','Injury and Accident Caution',text,analysis(result,a,english),risk.map(x=>({...x,kind:'risk'})));}
 function rectificationReading(result,english){return section('birthRectification','မွေးချိန်မှန်ပြန်ရှာခြင်း','Birth Time Rectification',english?"Open the birth-time rectification form and enter dated events to calculate a ranked shortlist. No exact time can be inferred from the natal chart alone.":"မွေးချိန်မှန်ရှာခြင်းဖောင်တွင် ဖြစ်ရပ်ရက်စွဲများထည့်ပြီး ကိုက်ညီသောအချိန်များကို အဆင့်လိုက်တွက်စစ်ပါ။ မူလဇာတာတစ်ခုတည်းမှ မွေးချိန်အတိအကျ မသတ်မှတ်နိုင်ပါ။",english?"Birth-time rectification requires at least two independently dated life events. Candidate charts must be recalculated and each event checked against its cusp sub-lord and Maha–Bhukti–Antara timing.":"မွေးချိန်မှန်ရှာရန် ရက်စွဲအတည်ပြုနိုင်သော သီးခြားဘဝဖြစ်ရပ် အနည်းဆုံး ၂ ခုလိုပါသည်။ စမ်းသပ်မွေးချိန်တစ်ခုချင်းစီအတွက် ဇာတာကို ပြန်တွက်ပြီး ဘာဝသန္ဓိဘုတ္တိနက္ခတ်သခင်နှင့် ဖြစ်ရပ်ရက် ဒသာတို့ကို တိုက်စစ်ရပါမည်။");}
 export function natalReading(result,category,english=false){if(result.profile.isHorary)throw new Error('Natal readings require a birth chart.');const sig=planetSignifications(result);const sections=[];const add=(x)=>{if(x)sections.push(x);};switch(category){
+  case 'lifeQuestions': {
+    const answers=lifeQuestions(result,english);
+    answers[0].prediction=lifeIntro(english)+'\n\n'+answers[0].prediction;
+    return {category,sections:answers};
+  }
   case 'appearance':add(appearanceReading(result,sig,english));break;
   case 'longevity':{const life=iosLongevityReading(result,sig,english),health=iosHealthReading(result,sig,english),healthPeriods=iosHealthPeriodReading(result,sig,english);add(section('longevity','သက်တမ်းအဟော','Longevity',life.prediction,life.analysis));add(section('health','ကျန်းမာရေးနှင့် ရောဂါဝေဒနာအဟော','Health and Disease',health.prediction,health.analysis));add(section('healthPeriods','ကျန်းမာရေးဆိုင်ရာ အချိန်ကာလများ','Health-related Periods',healthPeriods.prediction,healthPeriods.analysis));add(accidentReading(result,sig,english));break;}
   case 'wealth':{const wealth=iosWealthReading(result,sig,english),career=iosBeneficialCareer(result,sig,english),change=iosCareerChangeReading(result,sig,english),debt=iosDebtReading(result,sig,english),lump=iosLumpSumReading(result,sig,english);add(section('wealth','ချမ်းသာကြွယ်ဝမှုအဆင့်အတန်း','Wealth and Financial Standing',wealth.prediction,wealth.analysis));add(section('beneficialCareer','ဝင်ငွေရနိုင်တဲ့လမ်းကြောင်းများနဲ့ အကျိုးပေးအလုပ်အကိုင်','Income Sources and Beneficial Occupations',career.prediction,career.analysis));add(section('careerChange','အလုပ်အကိုင်အပြောင်းအလဲနှင့် တိုးတက်မှု','Career Changes and Progress',change.prediction,change.analysis));if(debt)add(section('debt','အကြွေးနှင့် ငွေကြေးဖိအား','Debt and Financial Pressure',debt.prediction,debt.analysis));add(section('lumpSum','ငွေအစုလိုက်အပြုံလိုက်ရနိုင်မယ့်ကံ','Lump-sum Gains',lump.prediction,lump.analysis));const timing=result.careerFocusedTiming?.[english?'en':'mm'];if(timing)add(section('careerPeriods','အလုပ်အကိုင်ကာလများ','Career periods',timing,''));break;}

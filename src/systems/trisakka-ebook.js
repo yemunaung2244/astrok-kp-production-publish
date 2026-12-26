@@ -763,8 +763,8 @@ function drawDataOnlyNoticePage({ pageNum, nativeName, english }) {
     english
   );
   const notice = english
-    ? 'This Ebook includes the cover, natal & transit charts, all 16 divisional Varga charts, Shadbala, Bhava Bala, and Vimshottari Dasha tables.\n\nUse "Export Complete Reading Ebook" on the Trisakka Readings screen to include all 12 full interpretation chapters.'
-    : 'ဤ Ebook တွင် စာအုပ်အဖုံး၊ မူလနှင့် ကောဇာဇာတာများ၊ ဝဂ္ဂစက် (၁၆) မျိုး၊ ဂြဟဗလ၊ ဘာဝဗလ နှင့် ဝိံသောတ္တရီဒသာဇယားများ ပြည့်စုံစွာ ပါဝင်ပါသည်။\n\nကဏ္ဍ (၁၂) ခုလုံး၏ အသေးစိတ်ဟောစာတမ်းကြီး ပါဝင်စေရန် တြိစက္ကဟောစာတမ်း မျက်နှာပြင်မှ "တြိစက္က ဟောစာတမ်း Ebook ထုတ်ယူရန်" ဖြင့် ထုတ်ယူနိုင်ပါသည်။';
+    ? 'This Ebook includes the cover, natal & transit charts, all 16 divisional Varga charts, Shadbala, Bhava Bala, and Vimshottari Dasha tables.\n\nUse "Export Complete Reading Ebook" on the Trisakka Readings screen to include all 13 full interpretation chapters.'
+    : 'ဤ Ebook တွင် စာအုပ်အဖုံး၊ မူလနှင့် ကောဇာဇာတာများ၊ ဝဂ္ဂစက် (၁၆) မျိုး၊ ဂြဟဗလ၊ ဘာဝဗလ နှင့် ဝိံသောတ္တရီဒသာဇယားများ ပြည့်စုံစွာ ပါဝင်ပါသည်။\n\nကဏ္ဍ (၁၃) ခုလုံး၏ အသေးစိတ်ဟောစာတမ်းကြီး ပါဝင်စေရန် တြိစက္ကဟောစာတမ်း မျက်နှာပြင်မှ "တြိစက္က ဟောစာတမ်း Ebook ထုတ်ယူရန်" ဖြင့် ထုတ်ယူနိုင်ပါသည်။';
   setFont(ctx, 13.5, false);
   const lines = wrapText(ctx, notice, WIDTH - 2 * MARGIN - 40);
   let y = 260;
@@ -904,7 +904,7 @@ export async function trisakkaEbookPDF(result, {
     ? tr(english, 'ဇာတာ၊ ဝဂ္ဂစက် ၁၆ မျိုးနှင့် ဗလဇယားစာအုပ်', 'Charts, 16 Vargas, Bala & Dasha Tables')
     : isSingle
       ? tr(english, 'တြိစက္ကဇာတာ ကဏ္ဍအလိုက် အသေးစိတ်ဟောစာတမ်း', 'Trisakka Category Reading Report')
-      : tr(english, 'ရာသီ၊ နဝင်း၊ ဝဂ္ဂစက် ၁၆ မျိုး၊ ဗလ နှင့် ကဏ္ဍစုံဟောစာတမ်းကြီး', 'Charts, 16 Vargas, Shadbala & All 12 Reading Chapters');
+      : tr(english, 'ရာသီ၊ နဝင်း၊ ဝဂ္ဂစက် ၁၆ မျိုး၊ ဗလ နှင့် ကဏ္ဍစုံဟောစာတမ်းကြီး', 'Charts, 16 Vargas, Shadbala & All 13 Reading Chapters');
 
   const pages = [];
   pages.push(drawCoverPage(result, { coverColor, author, coverTitle, coverSubtitle, english, dataOnly }));

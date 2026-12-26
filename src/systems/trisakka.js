@@ -1,3 +1,4 @@
+import { triQuestions } from '../life-questions.js';
 import { chargeReading, usageError } from '../offline/paid-usage.js';
 import { currentWallet } from '../kp-access.js';
 import { hasAndroidBridge, sharePdfViaAndroidBridge } from './play-mode.js';
@@ -252,7 +253,7 @@ export async function computeFullTrisakkaReadings(result, english, gender) {
       readings.some(category => !category.title?.trim() || !category.content?.trim())) {
     throw new Error('Incomplete Trisakka readings');
   }
-  return readings;
+  return [...readings,triQuestions(result,english)];
 }
 
 function clearTrisakkaEbook() {
