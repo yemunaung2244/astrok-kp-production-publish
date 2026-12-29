@@ -3,7 +3,7 @@ import { hasSystemPremiumAccess, isBankVaultActive } from './plans-wallet.js';
 // Reuse the existing entitlements; no new plan, price or wallet transaction.
 export const THAWUTHTI_SYSTEM = {
   id: 'thawuthti', img: 'ThawuthtiSannCard.png',
-  titleMm: 'သာဝတ္ထိဆန်း', titleEn: 'Thawuthti Sann', bottomPad: 12
+  titleMm: 'ဆန်းပညာ', titleEn: 'Sann Astrology', bottomPad: 12
 };
 
 export function thawuthtiTier(wallet) {
@@ -13,7 +13,7 @@ export function thawuthtiTier(wallet) {
 }
 
 export function renderThawuthtiScreen(appHeader, english, wallet, base) {
-  const title = english ? 'Thawuthti Sann' : 'သာဝတ္ထိဆန်း';
+  const title = english ? THAWUTHTI_SYSTEM.titleEn : THAWUTHTI_SYSTEM.titleMm;
   return appHeader(title, true) +
     '<iframe class="thawuthti-frame" title="' + title + '" src="' +
     base + 'thawuthti-sann/index.html" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals"></iframe>';
