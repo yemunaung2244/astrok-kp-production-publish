@@ -403,3 +403,5 @@ html,body,#app,.web-stage,.ios-app{max-width:100%;overflow-x:clip}
 .nadi-offer-body .channel-invite-later{margin:7px auto 0;min-height:38px}
 
 .destiny-matrix-frame { display: block; width: 100%; height: calc(100dvh - 76px); min-height: 400px; border: 0; background: #f8f4e8; }
+
+.thawuthti-frame { display:block; width:100%; height:calc(100dvh - 76px); min-height:400px; border:0; background:#faf8f1; }
