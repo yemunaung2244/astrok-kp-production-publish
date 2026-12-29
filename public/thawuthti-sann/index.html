@@ -959,7 +959,7 @@
               <p id="override-koza" class="calendar-override hidden">လက်ဖြင့်ပြင်ထားသည်</p>
             </div>
             <div>
-              <label class="field-label" for="in-age">အသက်</label>
+              <label class="field-label" for="in-age">အသက် (နှစ်ထဲဝင်)</label>
               <input id="in-age" type="number" inputmode="numeric" class="input-field" min="1" max="108" oninput="manualCalendarEdit('age')" required />
               <p id="override-age" class="calendar-override hidden">လက်ဖြင့်ပြင်ထားသည်</p>
             </div>
@@ -4137,16 +4137,31 @@ class TraditionalMyanmarCalendar {
       document.getElementById('calendar-reset').classList.toggle('hidden',calendarOverrides.size===0);
     }
 
-    function syncAgeFromYears() {
+    // Running age: completed Gregorian birthdays + 1, using Myanmar civil time.
+    // For a different chart year, keep the current month/day and shift the year
+    // by the selected Myanmar-year offset; next/previous chart years stay consistent.
+    function runningAgeForChartYear(birthDate, koza, today = yangonCivilDate()) {
+      const birth = calendarDate(birthDate), now = calendarDate(today);
+      if (!birth || !now || !Number.isInteger(koza) || koza <= 0) return null;
+      const targetCivilYear = now.civil + (koza - now.year);
+      const birthdayReached = today.slice(5) >= birthDate.slice(5);
+      const age = targetCivilYear - birth.civil + (birthdayReached ? 1 : 0);
+      return age >= 1 ? age : null;
+    }
+
+    function syncAgeFromYears(today = yangonCivilDate()) {
       if (calendarOverrides.has('age')) return;
       const me = Number(document.getElementById('in-me').value);
       const koza = Number(document.getElementById('in-koza').value);
-      document.getElementById('in-age').value = me && koza && koza >= me ? String(Math.max(1,koza-me)) : '';
+      const birthDate = document.getElementById('in-date').value;
+      const age = me && koza && koza >= me ? runningAgeForChartYear(birthDate,koza,today) : null;
+      document.getElementById('in-age').value = age === null ? '' : String(age);
     }
 
     function syncFromGregorianDate() {
       const birth = calendarDate(document.getElementById('in-date').value);
-      const now = calendarDate(yangonCivilDate());
+      const today = yangonCivilDate();
+      const now = calendarDate(today);
       if (!calendarOverrides.has('koza') && now) document.getElementById('in-koza').value = String(now.year);
       if (!calendarOverrides.has('me')) document.getElementById('in-me').value = birth ? String(birth.year) : '';
       if (birth && !calendarOverrides.has('weekday')) {
@@ -4156,7 +4171,7 @@ class TraditionalMyanmarCalendar {
       const preCheck = document.getElementById('in-pre-thingyan');
       preCheck.disabled = !birth;
       preCheck.checked = !!birth && Number(document.getElementById('in-me').value) === birth.civil-639;
-      syncAgeFromYears();
+      syncAgeFromYears(today);
       refreshCalendarBadges();
     }
 
@@ -4188,6 +4203,9 @@ class TraditionalMyanmarCalendar {
 
     function handleCalculate(e) {
       if (e) e.preventDefault();
+      // Refresh automatic values at calculation time, also across a Myanmar midnight.
+      // Explicit overrides (including preserved saved chart ages) remain unchanged.
+      syncFromGregorianDate();
       const input = {
         name: document.getElementById('in-name').value.trim(),
         gender: currentState.gender,
@@ -4200,7 +4218,7 @@ class TraditionalMyanmarCalendar {
         kozaME: Number(document.getElementById('in-koza').value),
         age: Number(document.getElementById('in-age').value)
       };
-      if (!input.name || !input.birthME || !input.kozaME || !input.age) return;
+      if (!input.name || !input.birthME || !input.kozaME || !Number.isInteger(input.age) || input.age < 1 || input.age > 108) return;
 
       showCalculatedChart(input);
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -4242,7 +4260,7 @@ class TraditionalMyanmarCalendar {
       const currentYear = calendarDate(yangonCivilDate())?.year;
       if (input.kozaME === currentYear) calendarOverrides.delete('koza');
       else calendarOverrides.add('koza');
-      if (input.age !== Math.max(1,input.kozaME-input.birthME)) calendarOverrides.add('age');
+      if (input.age !== runningAgeForChartYear(input.birthDate,input.kozaME)) calendarOverrides.add('age');
       refreshCalendarBadges();
       showCalculatedChart(input, next, updates.length ? `ပြောင်းသွားသည်: ${updates.join('၊ ')}` : '');
     }
@@ -4675,7 +4693,7 @@ class TraditionalMyanmarCalendar {
       const birth = calendarDate(inp.birthDate || '');
       const now = calendarDate(yangonCivilDate());
       const weekday = birth && birth.weekday === 4 && inp.period === 'pm' ? 8 : birth?.weekday;
-      const autoAge = Math.max(1,inp.kozaME-inp.birthME);
+      const autoAge = runningAgeForChartYear(inp.birthDate || '',inp.kozaME);
       for (const [key, saved, automatic] of [
         ['me',inp.birthME,birth?.year], ['weekday',inp.weekday,weekday],
         ['koza',inp.kozaME,now?.year], ['age',inp.age,autoAge]
