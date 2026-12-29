@@ -5,6 +5,7 @@ import { getSavedProfileName, getSavedProfilePhoto } from './profile.js';
 import { getUnreadNotificationCount } from './notifications.js';
 import { isPlayStoreBuild } from './play-mode.js';
 import { hasSystemPremiumAccess } from './plans-wallet.js';
+import { THAWUTHTI_SYSTEM } from './thawuthti.js';
 import { renderFontSizeControls, bindFontSizeControls } from './font-size.js';
 
 let fontModalOpen = false;
@@ -20,6 +21,7 @@ export const ADVANCED_HOME_SYSTEMS = [
   { id: 'entry', planKey: 'kp', img: 'KPGoldCardV2.jpg', titleMm: 'KP စနစ်', titleEn: 'KP System', bottomPad: 6 },
   { id: 'trisakka', planKey: 'trisakka', img: 'TrisakkaGoldCard.jpg', titleMm: 'တြိစက္ကဇာတာ', titleEn: 'Trisakka Chart', bottomPad: 12 },
   { id: 'msann', planKey: 'myanmar', img: 'MSannGoldCard.jpg', titleMm: 'M-Sann', titleEn: 'M-Sann', bottomPad: 12 },
+  THAWUTHTI_SYSTEM,
   { id: 'tarot', planKey: 'tarot', img: 'TarotGoldCard.jpg', titleMm: 'တားရော့', titleEn: 'Tarot', bottomPad: 12 },
   { id: 'vargas', planKey: 'vargas', img: 'SannAlinkarGoldCard.jpg', bottomPad: 12, titleMm: 'ဝဂ္ဂစက်များ', titleEn: 'Varga Charts' }
 ];
@@ -213,7 +215,9 @@ export function renderHomeScreen({ english, user, wallet, base }) {
             <div class="ios-gold-grid">
               ${group.systems.map(sys => {
                 let badgeHtml = '';
-                if (group.tier === 'free') {
+                if (sys.id === 'thawuthti') {
+                  badgeHtml = `<span class="ios-card-badge free">${t('တွက်ရန် အခမဲ့', 'FREE CALC')}</span>`;
+                } else if (group.tier === 'free') {
                   badgeHtml = `<span class="ios-card-badge free">${t('အခမဲ့', 'FREE')}</span>`;
                 } else if (group.tier === 'paid') {
                   const unlocked = isSystemUnlocked(wallet, sys.planKey);
