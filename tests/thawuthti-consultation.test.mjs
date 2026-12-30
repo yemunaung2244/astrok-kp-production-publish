@@ -122,3 +122,16 @@ test('premium and PDF rendering use same structured summary; PDF remains gated a
  assert.doesNotMatch(html,/localStorage\.setItem\([^\n]*consult/i);
  assert.match(read('../public/thawuthti-sann/pdf-export.js'),/VECTOR_BLOCK[^;]+\.consult-summary p/);
 });
+
+test('contextual advice preserves an applicable Pamana temporary or lasting interpretation',()=>{
+ const row=json(run(`(()=>{
+  const res=calculateFullChart({...fixture,weekday:8,period:'pm'});
+  const work=focusRows(res,'work').annual;
+  return {key:pamanaNarrativeKey(work,res.input.pamanaPeriod),text:contextualReading(res,work,'work',{status:'seeking'}),event:eventWithPamana(work,res.input.pamanaPeriod,'work')};
+ })()`));
+ assert.equal(row.key,'inThenOut');
+ assert.ok(row.event);
+ assert.match(row.text,/အလုပ်သစ်ရှာနေ/);
+ assert.match(row.text,/ကာလပမာဏ.*ယာယီ/);
+ assert.doesNotMatch(row.text,/မူလအလုပ်ကို ပြန်ဆက်/);
+});

@@ -2374,6 +2374,23 @@
       return '';
     }
 
+    function contextualReading(res,row,domain,context={}) {
+      const kind=PAMANA_DOMAINS[domain] || domain;
+      const personalized=kind==='work'?workContextNarrative(row,context):kind==='money'?moneyContextNarrative(row,context):'';
+      if(!personalized) return '';
+      // Keep the original Pamana rule and its evidence, without assuming an
+      // unemployed client already has a job or an ongoing income stream.
+      const event=eventWithPamana(row,res.input.pamanaPeriod,domain);
+      if(!event) return personalized;
+      const advice={
+        inThenOut:'ကာလပမာဏအရ ပေါ်လာတဲ့အခွင့်အရေးကို ယာယီဖြစ်နိုင်သည့်သဘောဖြင့် စီစဉ်ပါ။',
+        outThenIn:'ကာလပမာဏအရ ခဏတာနှောင့်နှေးရင်တောင် နောက်ထပ်ကြိုးစားနိုင်မယ့်လမ်းကို ထားပါ။',
+        inToStay:'ဌာနပမာဏအရ ရေရှည်တည်နိုင်မည့် အခြေအနေကို လက်တွေ့စစ်ဆေးပါ။',
+        outToStay:'ဌာနပမာဏအရ အပြောင်းအလဲကြာရှည်နိုင်သည့်အတွက် အစားထိုးအစီအစဉ် ထားပါ။'
+      }[pamanaNarrativeKey(row,res.input.pamanaPeriod)] || '';
+      return [personalized,advice].filter(Boolean).join(' ');
+    }
+
     function focusRows(res,key) {
       const topic = Object.prototype.hasOwnProperty.call(FOCUS_READINGS,key) ? FOCUS_READINGS[key] : null;
       if (!topic) return null;
@@ -2392,7 +2409,7 @@
       if (!natal || !annual) return '';
       const m = Math.sign(natal.totalStrength), a = Math.sign(annual.totalStrength);
       const event = eventWithPamana(annual,res.input.pamanaPeriod,key);
-      const out = (key==='work' && workContextNarrative(annual,context)) || (key==='money' && moneyContextNarrative(annual,context)) || event || topic.annual[a > 0 ? 0 : a < 0 ? 1 : 2];
+      const out = contextualReading(res,annual,key,context) || event || topic.annual[a > 0 ? 0 : a < 0 ? 1 : 2];
       let body = out, reason;
       if (m && a && m !== a) {
         body += ' ' + topic.natal[m > 0 ? 0 : 1];
@@ -2562,7 +2579,7 @@
         reading = topic.neutral;
       }
       const nuance = karakaReadingForRow(res,row);
-      return `<strong>${domainText}</strong>။ ${[(domainText==='လက်ရှိအလုပ်အကိုင်' && workContextNarrative(row,context)) || (domainText==='လက်ရှိဝင်ငွေ' && moneyContextNarrative(row,context)) || eventWithPamana(row,res.input.pamanaPeriod,domainText) || reading,strengthMagnitudeAdvice(row),nuance].filter(Boolean).join(' ')}`;
+      return `<strong>${domainText}</strong>။ ${[(domainText==='လက်ရှိအလုပ်အကိုင်'||domainText==='လက်ရှိဝင်ငွေ'?contextualReading(res,row,domainText,context):'') || eventWithPamana(row,res.input.pamanaPeriod,domainText) || reading,strengthMagnitudeAdvice(row),nuance].filter(Boolean).join(' ')}`;
     }
 
     function describeHouseWeight(house) {
@@ -4701,7 +4718,7 @@ class TraditionalMyanmarCalendar {
         const agreement=favor?'နှစ်ဖက်အားပေး':caution?'နှစ်ဖက်သတိပြု':neutral?'နှစ်ဖက်ကောင်းဆိုးကျေ':'နှစ်ဖက်အဟောကွဲ';
         const evaluations=rows.map(({annual,natal},i)=>{
           const v=variants[i];
-          const lead=(k==='work' && workContextNarrative(annual,context)) || (k==='money' && moneyContextNarrative(annual,context)) || eventWithPamana(annual,v.input.pamanaPeriod,k) || topic.annual[annual.totalStrength>0?0:annual.totalStrength<0?1:2];
+          const lead=contextualReading(v,annual,k,context) || eventWithPamana(annual,v.input.pamanaPeriod,k) || topic.annual[annual.totalStrength>0?0:annual.totalStrength<0?1:2];
           const lens=karakaReadingForRow(v,annual,k);
           const natalNote=Math.sign(natal.totalStrength)!==Math.sign(annual.totalStrength)?' မူလအားနှင့် နှစ်ကံ ကွဲပြားမှုကိုပါ ချိန်ဆပါ။':'';
           return `<p>${single?'':`<strong>${labels[i]}။</strong> `}${lead} ${strengthMagnitudeAdvice(annual)}${natalNote} ${lens}</p>`;
