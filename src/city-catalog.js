@@ -6,10 +6,11 @@ export const FAVORITE_CITIES = [
   {cityName:'Taunggyi',country:'Myanmar',lat:20.7888,lon:97.0335,tz:6.5,timeZoneId:'Asia/Yangon'},
   {cityName:'Mawlamyine',country:'Myanmar',lat:16.4833,lon:97.6333,tz:6.5,timeZoneId:'Asia/Yangon'},
   {cityName:'ရွှေညောင် (Shwenyaung)',region:'Shan State',country:'Myanmar',lat:20.76149,lon:96.93768,tz:6.5,timeZoneId:'Asia/Yangon',searchName:'ရွှေညောင်မြို့ Shwe Nyaung Shwanyaung'},
-  {cityName:'ချောင်းဆုံ (Chaungzon)',region:'Mon State',country:'Myanmar',lat:16.35361,lon:97.55178,tz:6.5,timeZoneId:'Asia/Yangon',searchName:'ချောင်းဆုံမြို့ Chaung Zon Chaungsone Chaung Sone Chaung Son'}
+  {cityName:'ချောင်းဆုံ (Chaungzon)',region:'Mon State',country:'Myanmar',lat:16.35361,lon:97.55178,tz:6.5,timeZoneId:'Asia/Yangon',searchName:'ချောင်းဆုံမြို့ Chaung Zon Chaungsone Chaung Sone Chaung Son'},
+  {cityName:'Meiktila',localName:'မိတ္ထီလာမြို့',region:'Mandalay Region',country:'Myanmar',countryCode:'MM',lat:20.87776,lon:95.85844,tz:6.5,timeZoneId:'Asia/Yangon',searchName:'မိတ္ထီလာ မိတ္ထိလာ Meikthila Meiktila'}
 ];
 
-export const displayCity = city => [city.cityName,city.region,city.country].filter(Boolean).join(', ');
+export const displayCity = city => [city.localName?`${city.localName} (${city.cityName})`:city.cityName,city.region,city.country].filter(Boolean).join(', ');
 const fold = value => String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase().trim();
 const cityKey = city => `${city.cityName}|${city.country}|${city.lat}|${city.lon}`;
 
@@ -19,7 +20,7 @@ export function searchCities(cities,query,limit=80){
   const found=[];
   for(let index=0;index<cities.length;index++){
     const city=cities[index];
-    const name=fold(city.cityName),region=fold(city.region),country=fold(city.country),alias=fold(city.searchName),code=fold(city.countryCode);
+    const name=fold(city.cityName),region=fold(city.region),country=fold(city.country),alias=fold([city.localName,city.searchName].filter(Boolean).join(' ')),code=fold(city.countryCode);
     const haystack=`${name} ${region} ${country} ${alias} ${code}`;
     if(!terms.every(term=>haystack.includes(term)))continue;
     let rank=name===terms.join(' ')?0:name.startsWith(terms[0])?1:name.includes(terms[0])?2:region.includes(terms[0])?3:country.includes(terms[0])||code===terms[0]?4:5;
