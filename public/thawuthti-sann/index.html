@@ -732,6 +732,16 @@
     .sheet-status span { min-width:0; }
     .sheet-period-toggle { appearance:none; border:0; padding:0; background:#fff; font:inherit; cursor:pointer; }
     .sheet-period-info { margin:4px 0 0; color:#455660; font-size:11px; line-height:1.65; }
+    .typed-date { border:0; padding:0; margin:0; min-width:0; }
+    .typed-date legend { padding:0; margin-bottom:4px; }
+    .date-parts { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr); gap:8px; }
+    .date-part-label { display:block; color:var(--ink-muted); font-size:11px; margin:0 0 3px; }
+    .date-part { text-align:center; font-variant-numeric:tabular-nums; min-width:0; font-size:16px; padding:7px 8px; line-height:1.4; min-height:44px; }
+    #calc-form > div:first-child .input-field { padding:8px 12px; min-height:44px; font-size:16px; }
+    .birth-extra { border:1px solid var(--border); border-radius:10px; padding:9px 12px; }
+    .birth-extra summary { color:var(--ink-muted); }
+    .birth-extra-body { padding-top:4px; }
+    .calc-input-error { color:#922d40; font-size:12px; margin:0; }
     .calendar-override { color:#922d40; font-size:10px; margin:3px 0 0; }
     .heritage-panel summary { cursor:pointer; font-weight:700; font-size:13px; }
     .heritage-panel[open] summary { margin-bottom:8px; }
@@ -895,12 +905,25 @@
           <button type="button" onclick="toggleInputForm(true)" class="btn-soft">ပြင်မည်</button>
         </div>
 
-        <form id="calc-form" class="card stack" onsubmit="handleCalculate(event)">
+        <form id="calc-form" class="card stack" onsubmit="handleCalculate(event)" novalidate>
           <div>
             <label class="field-label" for="in-name">အမည်</label>
             <input id="in-name" type="text" class="input-field" autocomplete="off" required />
           </div>
 
+          <fieldset class="typed-date">
+            <legend class="field-label">မွေးသက္ကရာဇ် (ခရစ်နှစ်)</legend>
+            <div class="date-parts"><div><label class="date-part-label" for="birth-day">ရက်</label><input id="birth-day" class="input-field date-part" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="DD" oninput="onTypedDate('birth')" required /></div><div><label class="date-part-label" for="birth-month">လ</label><input id="birth-month" class="input-field date-part" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="MM" oninput="onTypedDate('birth')" required /></div><div><label class="date-part-label" for="birth-year">နှစ်</label><input id="birth-year" class="input-field date-part" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="YYYY" oninput="onTypedDate('birth')" required /></div></div>
+            <input id="in-date" type="hidden" />
+          </fieldset>
+          <fieldset class="typed-date">
+            <legend class="field-label">ကောဇာရက်စွဲ (ခရစ်နှစ်)</legend>
+            <div class="date-parts"><div><label class="date-part-label" for="koza-day">ရက်</label><input id="koza-day" class="input-field date-part" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="DD" oninput="onTypedDate('koza')" required /></div><div><label class="date-part-label" for="koza-month">လ</label><input id="koza-month" class="input-field date-part" type="text" inputmode="numeric" autocomplete="off" maxlength="2" placeholder="MM" oninput="onTypedDate('koza')" required /></div><div><label class="date-part-label" for="koza-year">နှစ်</label><input id="koza-year" class="input-field date-part" type="text" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="YYYY" oninput="onTypedDate('koza')" required /></div></div>
+            <input id="in-koza-date" type="hidden" />
+          </fieldset>
+          <details id="birth-extra" class="heritage-panel birth-extra">
+            <summary>အခြားအချက်အလက်များ (ကျား/မ၊ အိမ်ထောင်၊ မွေးချိန်)</summary>
+            <div class="birth-extra-body stack">
           <div class="grid-2">
             <div>
               <label class="field-label">ကျား / မ</label>
@@ -918,11 +941,6 @@
             </div>
           </div>
 
-          <div class="grid-2">
-            <div>
-              <label class="field-label" for="in-date">မွေးရက်စွဲ (ခရစ်နှစ်)</label>
-              <input id="in-date" type="date" class="input-field" onchange="syncFromGregorianDate()" required />
-            </div>
             <div>
               <label class="field-label">မွေးချိန်</label>
               <div class="seg-group">
@@ -931,8 +949,6 @@
                 <button type="button" id="period-unknown" class="seg-btn active" onclick="setPeriod('unknown')">မသိပါ</button>
               </div>
             </div>
-          </div>
-
           <details class="heritage-panel" ontoggle="if(this.open) prefillMyanmarBirthFields()">
             <summary>မြန်မာမွေးရက်ဖြင့် ထည့်ရန်</summary>
             <div class="grid-2">
@@ -944,47 +960,6 @@
             <button type="button" class="btn-soft btn-soft-accent" onclick="applyMyanmarBirthDate()">ဒီမွေးရက်ကို သုံးရန်</button>
             <p id="lunar-birth-status" class="heritage-caption" role="status"></p>
           </details>
-
-          <div class="grid-2">
-            <div>
-              <label class="field-label" for="in-me">မြန်မာမွေးနှစ်</label>
-              <input id="in-me" type="number" inputmode="numeric" class="input-field" min="1250" max="1450" oninput="manualCalendarEdit('me')" required />
-              <p id="override-me" class="calendar-override hidden">လက်ဖြင့်ပြင်ထားသည်</p>
-            </div>
-            <div>
-              <label class="field-label" for="in-weekday">မွေးနေ့နံ</label>
-              <select id="in-weekday" class="input-field" onchange="manualCalendarEdit('weekday')">
-                <option value="1">တနင်္ဂနွေ (၁)</option>
-                <option value="2">တနင်္လာ (၂)</option>
-                <option value="3">အင်္ဂါ (၃)</option>
-                <option value="4">ဗုဒ္ဓဟူး (၄)</option>
-                <option value="8">ရာဟု (၈ - ဗုဒ္ဓဟူးညနေ)</option>
-                <option value="5">ကြာသပတေး (၅)</option>
-                <option value="6">သောကြာ (၆)</option>
-                <option value="0">စနေ (၀)</option>
-              </select>
-              <p id="override-weekday" class="calendar-override hidden">လက်ဖြင့်ပြင်ထားသည်</p>
-            </div>
-          </div>
-
-          <label class="check-row">
-            <input id="in-pre-thingyan" type="checkbox" onchange="overrideThingyanYear(this.checked)" />
-            <span>မြန်မာနှစ်ဆန်း ၁ ရက်မတိုင်မီ မွေးဖွားသည်</span>
-          </label>
-
-          <div class="grid-2">
-            <div>
-              <label class="field-label" for="in-koza">ကောဇာနှစ်</label>
-              <input id="in-koza" type="number" inputmode="numeric" class="input-field" min="1300" max="1450" oninput="manualCalendarEdit('koza')" required />
-              <p id="override-koza" class="calendar-override hidden">လက်ဖြင့်ပြင်ထားသည်</p>
-            </div>
-            <div>
-              <label class="field-label" for="in-age">အသက် (နှစ်ထဲဝင်)</label>
-              <input id="in-age" type="number" inputmode="numeric" class="input-field" min="1" max="108" oninput="manualCalendarEdit('age')" required />
-              <p id="override-age" class="calendar-override hidden">လက်ဖြင့်ပြင်ထားသည်</p>
-            </div>
-          </div>
-
           <details class="heritage-panel">
             <summary>မေးမြန်းချိန် (ပမာဏစစ်ရန်၊ သိမှရွေးပါ)</summary>
             <label class="field-label" for="in-pamana-period">မေးမြန်းချိန် အပိုင်း</label>
@@ -992,7 +967,16 @@
               <option value="">မသတ်မှတ်</option><option value="am">နံနက်</option><option value="pm">ညနေ</option>
             </select>
           </details>
-          <button id="calendar-reset" class="calendar-reset hidden" type="button" onclick="resetCalendarOverrides()">အလိုအလျောက်တန်ဖိုး ပြန်ယူရန်</button>
+            </div>
+          </details>
+          <div hidden class="hidden" aria-hidden="true">
+            <input id="in-me" type="hidden" /><input id="in-weekday" type="hidden" />
+            <input id="in-koza" type="hidden" /><input id="in-age" type="hidden" />
+            <input id="in-pre-thingyan" type="checkbox" />
+            <span id="override-me"></span><span id="override-weekday"></span><span id="override-koza"></span><span id="override-age"></span>
+          </div>
+          <button id="calendar-reset" class="calendar-reset hidden" type="button" onclick="resetCalendarOverrides()">ယခင်သိမ်းထားသည့် တန်ဖိုးများကို အလိုအလျောက် ပြန်တွက်ရန်</button>
+          <p id="calc-input-error" class="calc-input-error hidden" role="alert"></p>
           <button type="submit" class="btn-primary">ဇာတာတွက်မည်</button>
         </form>
 
@@ -3106,7 +3090,7 @@
     function renderCharts(res) {
       const { input, mahabote, atthalag, mula, pawatti, nameInfo, isMorning } = res;
       document.getElementById('summary-name').textContent = `${input.name} (${input.gender === 'male' ? 'ကျား' : 'မ'})`;
-      document.getElementById('summary-meta').textContent = `မြန်မာနှစ် ${toMM(input.birthME)} • ${PLANETS[res.birthDay].name} (${input.period==='unknown'?'မွေးချိန်မသိ၊ ယာယီ '+(isMorning?'မနက်':'ညနေ'):(isMorning ? 'မနက်/ဂဗ္ဘေ' : 'ညနေ/ခေမာ')}) • အသက် ${toMM(input.age)} • ကောဇာ ${toMM(input.kozaME)}`;
+      document.getElementById('summary-meta').textContent = `မြန်မာနှစ် ${toMM(input.birthME)} • ${PLANETS[res.birthDay].name} (${input.period==='unknown'?'မွေးချိန်မသိ၊ ယာယီ '+(isMorning?'မနက်':'ညနေ'):(isMorning ? 'မနက်/ဂဗ္ဘေ' : 'ညနေ/ခေမာ')}) • အသက် ${toMM(input.age)} • ကောဇာ ${toMM(input.kozaME)}${input.kozaDate?' · '+toMM(input.kozaDate.split('-').reverse().join('/')):''}`;
 
       document.getElementById('chart-overview').innerHTML = `
         <div class="sec-head"><h2 class="sec-title">တွက်ကိန်းအကျဉ်း</h2></div>
@@ -3173,7 +3157,7 @@
       const [by,bm,bd] = date.split('-').map(Number);
       const birth = new Date(Date.UTC(by,bm-1,bd));
       if (birth.getUTCFullYear() !== by || birth.getUTCMonth() !== bm-1 || birth.getUTCDate() !== bd) return null;
-      const today = yangonCivilDate(now);
+      const today = chartReferenceDate(input,now);
       const todayME = calendarDate(today)?.year;
       const [year, month, day] = today.split('-').map(Number);
       const hourMinute = Object.fromEntries(new Intl.DateTimeFormat('en-GB', {
@@ -3182,7 +3166,8 @@
       const delta = Number.isInteger(input.kozaME) && todayME ? input.kozaME - todayME : 0;
       const refYear = year + delta;
       const lastDay = new Date(Date.UTC(refYear,month,0)).getUTCDate();
-      const reference = Date.UTC(refYear,month-1,Math.min(day,lastDay),Number(hourMinute.hour),Number(hourMinute.minute));
+      const sameDay=today===yangonCivilDate(now);
+      const reference = Date.UTC(refYear,month-1,Math.min(day,lastDay),sameDay?Number(hourMinute.hour):0,sameDay?Number(hourMinute.minute):0);
       const anniversary = y => Date.UTC(y,bm-1,bd); // 29 Feb rolls to 1 Mar in a common year.
       const start = reference < anniversary(refYear) ? anniversary(refYear-1) : anniversary(refYear);
       if (start < birth.getTime()) return null;
@@ -3218,6 +3203,7 @@
       };
       return `<details class="sheet-dasa">
         <summary>၄၅ ရက်ဒသာ · သက်ရောက်အန္တရဒသာ</summary>
+        ${input.kozaDate && input.kozaDate!==yangonCivilDate(now)?'<p class="sec-sub">ရွေးထားသော ကောဇာရက်၏ နံနက် ၀၀:၀၀ ကို အခြေခံထားသည်။</p>':''}
         ${periods ? `
         <table class="sheet-atta-details">
           <thead><tr><th scope="col">ဒသာဂြိုဟ်</th><th scope="col">စချိန်</th><th scope="col">ပြောင်းချိန်</th></tr></thead>
@@ -3687,7 +3673,7 @@
         const isGyoSar = p === atthalag.gyoSar, isThetYauk = p === atthalag.thetYauk;
         return cell(p, isGyoSar && isThetYauk ? 'sheet-both' : isGyoSar ? 'sheet-rose' : isThetYauk ? 'sheet-blue' : '');
       });
-      document.getElementById('sheet-year-value').textContent = `ကောဇာ ${n(input.kozaME)} · အသက် ${n(input.age)}`;
+      document.getElementById('sheet-year-value').textContent = `ကောဇာ ${n(input.kozaME)} · အသက် ${n(input.age)}${input.kozaDate?' · '+toMM(input.kozaDate.split('-').reverse().join('/')):''}`;
       document.getElementById('sheet-year-prev').disabled = !canShiftChartYear(input,-1);
       document.getElementById('sheet-year-next').disabled = !canShiftChartYear(input,1);
       const yearMsg = document.getElementById('sheet-year-change');
@@ -3745,6 +3731,12 @@
       currentState.result = null;
       updateKakkinChartContext();
       document.getElementById('in-name').value = '';
+      writeDateParts('birth','');
+      currentState.kozaDateAuto=true;
+      writeDateParts('koza',yangonCivilDate());
+      document.getElementById('birth-extra').open=false;
+      setGender('male'); setMarital('single');
+      showCalcInputError('');
       document.getElementById('in-pamana-period').value = '';
       clearConsultationContext();
       setPeriod('unknown',false);
@@ -3841,7 +3833,7 @@
       } else if (currentState.result) renderThawuthtiPredictions(currentState.result);
     }
 
-    let currentState = { gender: 'male', marital: 'single', period: 'unknown', result: null };
+    let currentState = { gender: 'male', marital: 'single', period: 'unknown', kozaDateAuto: true, result: null };
 
     function setGender(g) {
       currentState.gender = g;
@@ -4246,9 +4238,10 @@ class TraditionalMyanmarCalendar {
       const found = myanmarLunarToCivil(get('year'),get('month'),get('phase'),get('day'));
       const status = document.getElementById('lunar-birth-status');
       if (!found) { status.textContent = 'ဒီနှစ်မှာ ရွေးထားတဲ့ လနဲ့ရက် မကိုက်ပါ။ မြန်မာရက်စွဲကို ပြန်စစ်ပါ။'; return; }
-      document.getElementById('in-date').value = found.iso;
+      writeDateParts('birth',found.iso);
       calendarOverrides.delete('me');
       calendarOverrides.delete('weekday');
+      calendarOverrides.delete('age');
       syncFromGregorianDate();
       status.textContent = `${lunarDateLine(found)} → ${toMM(found.iso.split('-').reverse().join('/'))}`;
     }
@@ -4283,6 +4276,79 @@ class TraditionalMyanmarCalendar {
       return `${vals.year}-${vals.month}-${vals.day}`;
     }
 
+    function asciiDateDigits(value) {
+      return String(value ?? '').replace(/[၀-၉]/g,d=>String(d.charCodeAt(0)-0x1040)).trim();
+    }
+
+    function parseTypedDate(day,month,year) {
+      const d=asciiDateDigits(day), m=asciiDateDigits(month), y=asciiDateDigits(year);
+      if (!/^\d{1,2}$/.test(d) || !/^\d{1,2}$/.test(m) || !/^\d{4}$/.test(y)) return '';
+      const iso=y+'-'+m.padStart(2,'0')+'-'+d.padStart(2,'0');
+      return calendarDate(iso) ? iso : '';
+    }
+
+    function dateFieldId(kind) { return kind==='birth' ? 'in-date' : 'in-koza-date'; }
+
+    function writeDateParts(kind,iso) {
+      const [year='',month='',day='']=(iso || '').split('-');
+      for (const [part,value] of [['day',day],['month',month],['year',year]])
+        document.getElementById(kind+'-'+part).value=value;
+      document.getElementById(dateFieldId(kind)).value=iso || '';
+    }
+
+    function readDateParts(kind) {
+      const iso=parseTypedDate(...['day','month','year'].map(part=>document.getElementById(kind+'-'+part).value));
+      document.getElementById(dateFieldId(kind)).value=iso;
+      return iso;
+    }
+
+    function onTypedDate(kind) {
+      for (const part of ['day','month','year']) {
+        const el=document.getElementById(kind+'-'+part);
+        const normal=asciiDateDigits(el.value);
+        if (el.value!==normal) el.value=normal;
+      }
+      if(kind==='birth') {
+        calendarOverrides.delete('me'); calendarOverrides.delete('weekday'); calendarOverrides.delete('age');
+      } else {
+        currentState.kozaDateAuto=false;
+        calendarOverrides.delete('koza'); calendarOverrides.delete('age');
+      }
+      readDateParts(kind);
+      showCalcInputError('');
+      syncFromGregorianDate();
+    }
+
+    function showCalcInputError(message) {
+      const el=document.getElementById('calc-input-error');
+      el.textContent=message; el.classList.toggle('hidden',!message);
+    }
+
+    function selectedKozaDate() {
+      if(currentState.kozaDateAuto) writeDateParts('koza',yangonCivilDate());
+      return document.getElementById('in-koza-date').value;
+    }
+
+    function chartReferenceDate(input,now=new Date()) {
+      const today=yangonCivilDate(now);
+      return calendarDate(input.kozaDate || '') ? input.kozaDate : today;
+    }
+
+    function shiftReferenceDate(iso,step,targetME) {
+      if(!calendarDate(iso)) return '';
+      const [year,month,day]=iso.split('-').map(Number);
+      const targetYear=year+step;
+      const last=new Date(Date.UTC(targetYear,month,0)).getUTCDate();
+      const base=Date.UTC(targetYear,month-1,Math.min(day,last));
+      // Myanmar New Year can move by a day across Gregorian years.
+      // Keep the corresponding date as close as possible in the requested Myanmar year.
+      for(const offset of [0,-1,1,-2,2,-3,3,-4,4]) {
+        const candidate=new Date(base+offset*86400000).toISOString().slice(0,10);
+        if(calendarDate(candidate)?.year===targetME) return candidate;
+      }
+      return '';
+    }
+
     function refreshCalendarBadges() {
       calendarKeys.forEach(key => document.getElementById(`override-${key}`).classList.toggle('hidden',!calendarOverrides.has(key)));
       document.getElementById('calendar-reset').classList.toggle('hidden',calendarOverrides.size===0);
@@ -4305,15 +4371,15 @@ class TraditionalMyanmarCalendar {
       const me = Number(document.getElementById('in-me').value);
       const koza = Number(document.getElementById('in-koza').value);
       const birthDate = document.getElementById('in-date').value;
-      const age = me && koza && koza >= me ? runningAgeForChartYear(birthDate,koza,today) : null;
+      const age = me && koza && koza >= me && today >= birthDate ? runningAgeForChartYear(birthDate,koza,today) : null;
       document.getElementById('in-age').value = age === null ? '' : String(age);
     }
 
     function syncFromGregorianDate() {
       const birth = calendarDate(document.getElementById('in-date').value);
-      const today = yangonCivilDate();
+      const today = selectedKozaDate();
       const now = calendarDate(today);
-      if (!calendarOverrides.has('koza') && now) document.getElementById('in-koza').value = String(now.year);
+      if (!calendarOverrides.has('koza')) document.getElementById('in-koza').value = now ? String(now.year) : '';
       if (!calendarOverrides.has('me')) document.getElementById('in-me').value = birth ? String(birth.year) : '';
       if (birth && !calendarOverrides.has('weekday')) {
         const wd = birth.weekday === 4 && currentState.period === 'pm' ? 8 : birth.weekday;
@@ -4357,11 +4423,17 @@ class TraditionalMyanmarCalendar {
       // Refresh automatic values at calculation time, also across a Myanmar midnight.
       // Explicit overrides (including preserved saved chart ages) remain unchanged.
       syncFromGregorianDate();
+      const birthDate=readDateParts('birth'), kozaDate=readDateParts('koza');
+      if(!birthDate || !kozaDate || birthDate>kozaDate) {
+        showCalcInputError('မွေးသက္ကရာဇ်နှင့် ကောဇာရက်စွဲကို မှန်ကန်စွာ ဖြည့်ပါ။ ကောဇာရက်သည် မွေးရက်ထက် မစောရပါ။');
+        return;
+      }
+      syncFromGregorianDate();
       const input = {
         name: document.getElementById('in-name').value.trim(),
         gender: currentState.gender,
         marital: currentState.marital,
-        birthDate: document.getElementById('in-date').value,
+        birthDate, kozaDate,
         period: currentState.period,
         pamanaPeriod: document.getElementById('in-pamana-period').value,
         birthME: Number(document.getElementById('in-me').value),
@@ -4369,7 +4441,11 @@ class TraditionalMyanmarCalendar {
         kozaME: Number(document.getElementById('in-koza').value),
         age: Number(document.getElementById('in-age').value)
       };
-      if (!input.name || !input.birthME || !input.kozaME || !Number.isInteger(input.age) || input.age < 1 || input.age > 108) return;
+      if (!input.name || input.birthME<1250 || input.birthME>1450 || input.kozaME<1300 || input.kozaME>1450 || !Number.isInteger(input.age) || input.age < 1 || input.age > 108) {
+        showCalcInputError('အမည်နှင့် ရက်စွဲများကို ပြန်စစ်ပါ။ အသက် ၁ နှစ်မှ ၁၀၈ နှစ်အတွင်း တွက်နိုင်ပါသည်။');
+        return;
+      }
+      showCalcInputError('');
 
       if(currentState.result && (currentState.result.input.name!==input.name || currentState.result.input.birthDate!==input.birthDate)) clearConsultationContext();
       showCalculatedChart(input);
@@ -4402,6 +4478,15 @@ class TraditionalMyanmarCalendar {
       const prev = currentState.result;
       if (!prev || !canShiftChartYear(prev.input,step)) return;
       const input = {...prev.input, kozaME:prev.input.kozaME+step, age:prev.input.age+step};
+      if(prev.input.kozaDate) {
+        const shifted=shiftReferenceDate(prev.input.kozaDate,step,input.kozaME);
+        if(!shifted) return;
+        input.kozaDate=shifted;
+        if(!calendarOverrides.has('age')) input.age=runningAgeForChartYear(input.birthDate,input.kozaME,shifted);
+        if(!Number.isInteger(input.age) || input.age<1 || input.age>108) return;
+        currentState.kozaDateAuto=false;
+        writeDateParts('koza',shifted);
+      }
       const next = calculateFullChart(input,prev.displayedBirthPeriod);
       const updates = [];
       if (prev.input.kozaME % 7 !== input.kozaME % 7) updates.push('ကောဇာမဟာဘုတ်');
@@ -4409,10 +4494,11 @@ class TraditionalMyanmarCalendar {
       if (prev.atthalag.thetYauk !== next.atthalag.thetYauk) updates.push('သက်ရောက်');
       document.getElementById('in-koza').value = String(input.kozaME);
       document.getElementById('in-age').value = String(input.age);
-      const currentYear = calendarDate(yangonCivilDate())?.year;
+      const currentYear = calendarDate(chartReferenceDate(input))?.year;
       if (input.kozaME === currentYear) calendarOverrides.delete('koza');
       else calendarOverrides.add('koza');
-      if (input.age !== runningAgeForChartYear(input.birthDate,input.kozaME)) calendarOverrides.add('age');
+      if (input.age !== runningAgeForChartYear(input.birthDate,input.kozaME,chartReferenceDate(input))) calendarOverrides.add('age');
+      else calendarOverrides.delete('age');
       refreshCalendarBadges();
       showCalculatedChart(input, next, updates.length ? `ပြောင်းသွားသည်: ${updates.join('၊ ')}` : '');
     }
@@ -4515,7 +4601,7 @@ class TraditionalMyanmarCalendar {
       report.querySelector('.booklet-cover-person').textContent = res.input.name;
       report.querySelector('.booklet-cover-author').textContent = context.author?'ဟောသူ - '+context.author:'';
       report.querySelector('.booklet-cover-meta').textContent =
-        `ကောဇာ ${toMM(res.input.kozaME)} ခုနှစ် · အသက် ${toMM(res.input.age)} နှစ်`;
+        `ကောဇာ ${toMM(res.input.kozaME)} ခုနှစ် · အသက် ${toMM(res.input.age)} နှစ်${res.input.kozaDate?' · '+toMM(res.input.kozaDate.split('-').reverse().join('/')):''}`;
       const addChapter = (title, className = '') => {
         const section = document.createElement('section');
         section.className = 'booklet-chapter ' + className;
@@ -4728,7 +4814,7 @@ class TraditionalMyanmarCalendar {
         return `<section class="consult-topic"><h4>${topic.title}${single?'': ' · '+agreement}</h4><ul>${scores}</ul><p><strong>အခွင့်အလမ်း။</strong> ${opportunity}</p><p><strong>သတိပြုရန်။</strong> ${cautionText}</p>${evaluations}<p><strong>လက်တွေ့လုပ်ရန်။</strong> ${k==='work'&&context.status ? (context.status==='seeking'?'တစ်ပတ်စာ အလုပ်လျှောက်လွှာပန်းတိုင်နှင့် မိတ်ဆက်ဆက်သွယ်ရမည့်စာရင်း ပြုစုပါ။':context.status==='business'?'တစ်ပတ်စာ အရောင်းနှင့် ငွေလည်ပတ်မှုစာရင်း စစ်ပါ။':'တာဝန်၊ အချိန်နှင့် အဆင့်မြှင့်ရမည့် ကျွမ်းကျင်မှုတို့ကို စာရင်းပြုစုပါ။') : topic.practical}</p></section>`;
       }).join('');
       const timing=variants.map((v,i)=>`<p>${variants.length===1?'':`<strong>${labels[i]}။</strong> `}${dasaSummary(v,now)}</p>`).join('');
-      return `<article class="consult-summary card"><h3>တစ်နှစ်စာ အဓိကအဟော</h3><p>မိတ်ဆွေ၊ မူလဇာတာနဲ့ လက်ရှိနှစ် သက်ရောက်ကို ချိန်ထိုးပြီး အရေးကြီးတဲ့အချက်တွေကို စုစည်းထားပါတယ်။</p>${context.status&&statusLabels[context.status]?`<p><strong>လက်ရှိအခြေအနေ။</strong> ${statusLabels[context.status]}</p>`:''}${context.question?`<p class="consult-question"><strong>မေးမြန်းချက်။</strong> ${safe(context.question)}</p><p class="sec-sub">ဦးစားပေးကဏ္ဍ - ${keys.map(k=>FOCUS_READINGS[k].title).join('၊ ')}။ မေးခွန်းနှင့် ကဏ္ဍကို ကိုယ်တိုင်ရွေးချယ်နိုင်ပါတယ်။</p>`:''}${res.birthTimeVariants?renderBirthTimeComparison(res):''}${groups}<h4>အချိန်ကာလ · ဒသာ</h4>${timing}<p class="sec-sub">ရာခိုင်နှုန်းသည် ရိုးရာတိုင်အားချိန်ထိုးချက်သာဖြစ်ပြီး ဖြစ်နိုင်ခြေရာခိုင်နှုန်း မဟုတ်ပါ။</p>${context.note?`<h4>ဆရာ၏ ဖြည့်စွက်အဟော</h4><p class="consult-note">${safe(context.note)}</p>`:''}${context.author?`<p><strong>ဟောသူ။</strong> ${safe(context.author)}</p>`:''}</article>`;
+      return `<article class="consult-summary card"><h3>တစ်နှစ်စာ အဓိကအဟော</h3><p>မိတ်ဆွေ၊ မူလဇာတာနဲ့ ${res.input.kozaDate?'ရွေးထားသော ကောဇာရက်':'လက်ရှိနှစ်'} သက်ရောက်ကို ချိန်ထိုးပြီး အရေးကြီးတဲ့အချက်တွေကို စုစည်းထားပါတယ်။</p>${context.status&&statusLabels[context.status]?`<p><strong>လက်ရှိအခြေအနေ။</strong> ${statusLabels[context.status]}</p>`:''}${context.question?`<p class="consult-question"><strong>မေးမြန်းချက်။</strong> ${safe(context.question)}</p><p class="sec-sub">ဦးစားပေးကဏ္ဍ - ${keys.map(k=>FOCUS_READINGS[k].title).join('၊ ')}။ မေးခွန်းနှင့် ကဏ္ဍကို ကိုယ်တိုင်ရွေးချယ်နိုင်ပါတယ်။</p>`:''}${res.birthTimeVariants?renderBirthTimeComparison(res):''}${groups}<h4>အချိန်ကာလ · ဒသာ</h4>${timing}<p class="sec-sub">ရာခိုင်နှုန်းသည် ရိုးရာတိုင်အားချိန်ထိုးချက်သာဖြစ်ပြီး ဖြစ်နိုင်ခြေရာခိုင်နှုန်း မဟုတ်ပါ။</p>${context.note?`<h4>ဆရာ၏ ဖြည့်စွက်အဟော</h4><p class="consult-note">${safe(context.note)}</p>`:''}${context.author?`<p><strong>ဟောသူ။</strong> ${safe(context.author)}</p>`:''}</article>`;
     }
 
     function updatePredictionFocus() {
@@ -4786,9 +4872,11 @@ class TraditionalMyanmarCalendar {
           !Number.isInteger(kozaME) || kozaME < 1300 || kozaME > 1450 ||
           !Number.isInteger(age) || age < 1 || age > 108 ||
           ![0,1,2,3,4,5,6,8].includes(weekday)) return null;
+      const kozaDate=data.kozaDate ?? '';
+      if(kozaDate && (typeof kozaDate!=='string' || !calendarDate(kozaDate) || (day && kozaDate<day))) return null;
       const pamanaPeriod=data.pamanaPeriod || '';
       if(!['','am','pm'].includes(pamanaPeriod)) return null;
-      return { name:name.trim(), gender, marital:marital || 'single', birthDate:day, period:period || 'am', birthME, weekday, kozaME, age, ...(pamanaPeriod ? {pamanaPeriod} : {}) };
+      return { name:name.trim(), gender, marital:marital || 'single', birthDate:day, period:period || 'am', birthME, weekday, kozaME, age, ...(kozaDate ? {kozaDate} : {}), ...(pamanaPeriod ? {pamanaPeriod} : {}) };
     }
 
     function savedBackupStatus(msg) {
@@ -4883,20 +4971,24 @@ class TraditionalMyanmarCalendar {
       if (!requireThawuthtiAccess('premium')) return;
       const rec = loadSavedRecords().find(item => item.id === id);
       if (!rec) return;
-      const inp = rec.input;
+      const inp = {...rec.input,period:rec.input.period || 'am',marital:rec.input.marital || 'single'};
       clearConsultationContext();
       switchCalcMode('birth');
       document.getElementById('in-name').value = inp.name;
-      document.getElementById('in-date').value = inp.birthDate || '';
+      writeDateParts('birth',inp.birthDate || '');
+      const savedKoza=calendarDate(inp.kozaDate || '') ? inp.kozaDate : yangonCivilDate();
+      currentState.kozaDateAuto=!inp.kozaDate;
+      writeDateParts('koza',savedKoza);
+      document.getElementById('birth-extra').open=false;
       document.getElementById('in-pamana-period').value = inp.pamanaPeriod || '';
       setGender(inp.gender);
       setMarital(inp.marital || 'single');
       setPeriod(inp.period || 'am', false);
       calendarOverrides.clear();
       const birth = calendarDate(inp.birthDate || '');
-      const now = calendarDate(yangonCivilDate());
+      const now = calendarDate(savedKoza);
       const weekday = birth && birth.weekday === 4 && inp.period === 'pm' ? 8 : birth?.weekday;
-      const autoAge = runningAgeForChartYear(inp.birthDate || '',inp.kozaME);
+      const autoAge = runningAgeForChartYear(inp.birthDate || '',inp.kozaME,savedKoza);
       for (const [key, saved, automatic] of [
         ['me',inp.birthME,birth?.year], ['weekday',inp.weekday,weekday],
         ['koza',inp.kozaME,now?.year], ['age',inp.age,autoAge]
@@ -4908,7 +5000,7 @@ class TraditionalMyanmarCalendar {
       preCheck.disabled = !birth;
       preCheck.checked = !!birth && inp.birthME === birth.civil-639;
       refreshCalendarBadges();
-      handleCalculate();
+      showCalculatedChart(inp);
       switchMainTab('calc');
     }
 
@@ -5189,7 +5281,8 @@ class TraditionalMyanmarCalendar {
     }
 
     (function init() {
-      document.getElementById('in-date').value = '1996-05-15';
+      writeDateParts('birth','');
+      writeDateParts('koza',yangonCivilDate());
       syncFromGregorianDate();
       refreshThawuthtiTier();
       window.setInterval(() => { refreshThawuthtiTier(); refreshCurrentAngawizza(); }, 1000);

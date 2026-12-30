@@ -135,3 +135,75 @@ test('contextual advice preserves an applicable Pamana temporary or lasting inte
  assert.match(row.text,/ကာလပမာဏ.*ယာယီ/);
  assert.doesNotMatch(row.text,/မူလအလုပ်ကို ပြန်ဆက်/);
 });
+
+test('typed birth and reference dates accept Myanmar/ASCII digits and validate real Gregorian dates',()=>{
+ const cases=json(run(`[
+   parseTypedDate('၇','၁၂','၂၀၀၈'),parseTypedDate('7','12','2008'),
+   parseTypedDate('29','2','2024'),parseTypedDate('29','2','2023'),
+   parseTypedDate('31','4','2026'),parseTypedDate('0','12','2026'),
+   parseTypedDate('08','12','26'),parseTypedDate('7x','12','2008')
+ ]`));
+ assert.deepEqual(cases,['2008-12-07','2008-12-07','2024-02-29','','','','','']);
+ assert.match(html,/<details id="birth-extra"[^>]*>/);
+ assert.doesNotMatch(html,/<details id="birth-extra"[^>]*\bopen\b/);
+ for (const key of ['me','weekday','koza','age']) assert.match(html,new RegExp('id="in-'+key+'" type="hidden"'));
+ for (const kind of ['birth','koza']) for (const part of ['day','month','year']) assert.match(html,new RegExp('id="'+kind+'-'+part+'"[^>]*type="text"[^>]*inputmode="numeric"'));
+});
+
+test('selected reference dates drive birthday-based age, Myanmar year and Dasa with no time invented',()=>{
+ const vals=json(run(`(()=> {
+  const date='2008-12-07';
+  const now=new Date('2026-12-30T16:00:00Z');
+  const cases=['2026-12-06','2026-12-07','2027-04-16','2027-04-18'].map(kozaDate=>{
+    const kozaME=calendarDate(kozaDate).year;
+    const input={...fixture,birthDate:date,kozaDate,kozaME};
+    const result=annualDasaReference(input,now);
+    return {kozaDate,kozaME,age:runningAgeForChartYear(date,kozaME,kozaDate),ref:new Date(result.reference).toISOString(),start:new Date(result.start).toISOString()};
+  });
+  return cases;
+ })()`));
+ assert.deepEqual(vals.slice(0,2).map(v=>v.age),[18,19]);
+ assert.deepEqual(vals.slice(0,2).map(v=>v.start),['2025-12-07T00:00:00.000Z','2026-12-07T00:00:00.000Z']);
+ assert.ok(vals.every(v=>v.ref.startsWith(v.kozaDate+'T00:00')));
+ assert.equal(vals[2].kozaME+1,vals[3].kozaME);
+ assert.deepEqual(vals.slice(2).map(v=>v.age),[19,19]);
+});
+
+test('form sync and submit use typed dates; wrong dates error; defaults are collapsed and safe',()=>{
+ const result=json(run(`(()=> {
+   const nodes=new Map();
+   document.getElementById=id=>{if(!nodes.has(id))nodes.set(id,{value:'',textContent:'',checked:false,classList:{toggle(){},add(){},remove(){}}});return nodes.get(id)};
+   window.scrollTo=()=>{};
+   let captured=null;
+   showCalculatedChart=input=>{captured=input};
+   writeDateParts('birth','2008-12-07');
+   writeDateParts('koza','2026-12-06');currentState.kozaDateAuto=false;
+   document.getElementById('in-name').value='မစမ်းသပ်';
+   syncFromGregorianDate();handleCalculate();
+   const first=captured;captured=null;
+   document.getElementById('koza-day').value='၇';onTypedDate('koza');handleCalculate();
+   const second=captured;captured=null;
+   document.getElementById('koza-month').value='13';onTypedDate('koza');handleCalculate();
+   const invalid=document.getElementById('calc-input-error').textContent;
+   return {first,second,invalid,captured};
+ })()`));
+ assert.equal(result.first.age,18);assert.equal(result.second.age,19);
+ assert.equal(result.second.kozaDate,'2026-12-07');
+ assert.equal(result.second.period,'unknown');
+ assert.equal(result.first.birthME,result.second.birthME);
+ assert.equal(result.captured,null);assert.ok(result.invalid);
+});
+
+test('backup preserves selected reference date while accepting previous saved input without a date',()=>{
+ assert.equal(run("chartBackupInput({...fixture,kozaDate:'2026-12-07'}).kozaDate"),'2026-12-07');
+ assert.equal(run("chartBackupInput({...fixture,kozaDate:'2026-02-30'})"),null);
+ assert.equal(run("chartBackupInput({...fixture,kozaDate:'1995-12-07'})"),null);
+ assert.equal(run("Object.hasOwn(chartBackupInput(fixture),'kozaDate')"),false);
+ const shifts=json(run(`['2026-04-16','2026-04-17','2028-02-29','2026-12-30'].map(d=>{
+   const target=calendarDate(d).year+1, shifted=shiftReferenceDate(d,1,target);
+   return {target,shifted,year:calendarDate(shifted).year};
+ })`));
+ assert.ok(shifts.every(v=>v.target===v.year));
+ assert.equal(shifts[2].shifted,'2029-02-28');
+ assert.equal(shifts[3].shifted,'2027-12-30');
+});
