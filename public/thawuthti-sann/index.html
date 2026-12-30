@@ -657,6 +657,24 @@
     .sheet-zeya-wrap tbody td { box-sizing:border-box; height:var(--zeya-row-height); line-height:20px; }
     .sheet-zeya-opposition { position:absolute; inset:auto 0 0; display:block; width:100%; height:calc(7 * var(--zeya-row-height)); overflow:hidden; z-index:1; pointer-events:none; }
     .sheet-zeya-opposition path { vector-effect:non-scaling-stroke; }
+    .consult-context { padding:13px; border:1px solid #d8c8a8; border-radius:12px; background:#fffdf8; }
+    .consult-context summary { cursor:pointer; font-weight:700; color:#694b24; }
+    .consult-context-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+    .consult-context-grid label { display:grid; gap:4px; min-width:0; font-size:12px; }
+    .consult-context-grid :is(select, input, textarea) { box-sizing:border-box; width:100%; min-width:0; font:inherit; border:1px solid #b9c9cf; padding:8px; border-radius:8px; background:#fff; color:#23323a; }
+    .consult-context-grid textarea { resize:vertical; min-height:60px; }
+    .consult-full { grid-column:1/-1; }
+    .consult-summary { border:1px solid #c9b180; background:#fffdf8; padding:15px; border-radius:12px; overflow-wrap:anywhere; }
+    .consult-summary h3 { font-size:16px; margin:0 0 8px; color:#614727; }
+    .consult-summary h4 { margin:12px 0 5px; color:#245778; font-size:14px; }
+    .consult-summary p,.consult-summary li { margin:4px 0; line-height:1.85; }
+    .consult-summary ul { margin:6px 0; padding-inline-start:22px; }
+    .consult-question,.consult-note { white-space:pre-wrap; }
+    .birth-uncertainty { margin:8px 0; padding:10px; border:1px solid #d3b57c; background:#fff9ea; border-radius:8px; font-size:12px; line-height:1.75; color:#513c1f; }
+    .birth-uncertainty p { margin:3px 0; }
+    .birth-uncertainty .seg-group { margin:8px 0 2px; }
+    .dasa-transition { background:#fff7e4; color:#694b24; }
+    @media(max-width:480px) { .consult-context-grid { grid-template-columns:1fr; } }
     .pred-focus-select { display:grid; gap:5px; font-size:13px; font-weight:700; }
     .pred-focus-select select { width:100%; min-height:44px; }
     .pred-all-toggle > summary { cursor:pointer; color:#245778; font-weight:700; font-size:13px; padding:8px 0; }
@@ -773,7 +791,7 @@
     .booklet-toolbar button:disabled { opacity:.5; cursor:default; }
     @font-face { font-family:'Modern Sann Text'; src:url('./vendor/text/ModernSannText-Regular.ttf?v=2') format('truetype'); font-weight:400; }
     @font-face { font-family:'Modern Sann Text'; src:url('./vendor/text/ModernSannText-Bold.ttf?v=2') format('truetype'); font-weight:700; }
-    .booklet-export-page :is(.pred-para,.reason-prose p,.pred-card-title,.pred-card-head .pill,.booklet-export-number) { font-family:'Modern Sann Text',sans-serif; }
+    .booklet-export-page :is(.pred-para,.reason-prose p,.pred-card-title,.pred-card-head .pill,.booklet-export-number,.consult-summary p,.consult-summary li,.consult-summary h3,.consult-summary h4,.booklet-cover-author,.birth-uncertainty p) { font-family:'Modern Sann Text',sans-serif; }
     .booklet-export-stage { position:fixed; top:0; left:0; width:794px; z-index:-1; pointer-events:none; background:#fff; }
     .booklet-export-page { position:relative; box-sizing:border-box; width:794px; height:1123px; padding:49px; background:#fff; color:#292420; font-size:15pt; line-height:1.65; overflow:hidden; }
     .booklet-export-page > .booklet-export-content { width:100%; height:100%; display:flow-root; }
@@ -794,7 +812,7 @@
     .booklet-export-page .pill { box-shadow:none; border:1px solid currentColor; }
     .booklet-export-page .pred-card-head .pill { flex-shrink:1!important; max-width:45%; overflow-wrap:anywhere; }
     .booklet-export-page .pred-card-title { min-width:0; overflow-wrap:anywhere; }
-    .booklet-export-page :is(.pred-para,.reason-prose p,.booklet-note,.booklet-detail-heading) { font-size:15pt; line-height:1.65; }
+    .booklet-export-page :is(.pred-para,.reason-prose p,.booklet-note,.booklet-detail-heading,.consult-summary p,.consult-summary li,.consult-summary h4) { font-size:15pt; line-height:1.65; }
     .booklet-export-page .booklet-export-number { position:absolute; right:49px; bottom:14px; margin:0; font-size:10pt; color:#7a6b5c; }
     .sheet-pdf-button { width:100%; }
     .pred-header .sheet-pdf-button { width:auto; }
@@ -806,6 +824,7 @@
     .booklet-cover h1 { font-size:clamp(23px,6vw,40px); line-height:1.6; margin:0; text-wrap:balance; }
     .booklet-rule { width:48px; border-top:2px solid #9d7540; margin:clamp(14px,4vw,27px) auto; }
     .booklet-cover-person { font-size:clamp(15px,4vw,23px); font-weight:700; margin:0; overflow-wrap:anywhere; max-width:100%; }
+    .booklet-cover-author { margin:16px 0 0; color:#634f3d; max-width:100%; overflow-wrap:anywhere; font-weight:700; }
     .booklet-cover-meta { margin:8px 0 0; font-size:.9em; color:#634f3d; }
     .booklet-chapter { margin-top:24px; }
     .booklet-chapter-title { color:#652d26; border-bottom:1px solid #b39871; padding:0 0 5px; margin:0 0 12px; font-size:1.25em; }
@@ -815,7 +834,7 @@
     #booklet-report .sheet-upper { padding-top:0; }
     #booklet-report .sheet-atta-toggle,#booklet-report .sheet-dasa { margin:12px 0 0; padding:8px; }
     #booklet-report .card { box-shadow:none; }
-    #booklet-report :is(.pred-para,.reason-prose p,.booklet-note,.booklet-detail-heading) { font-size:15pt; line-height:1.65; }
+    #booklet-report :is(.pred-para,.reason-prose p,.booklet-note,.booklet-detail-heading,.consult-summary p,.consult-summary li,.consult-summary h4) { font-size:15pt; line-height:1.65; }
     @media print {
       @page { size:A4 portrait; margin:13mm; }
       html:has(body.booklet-open), body.booklet-open { width:auto; max-width:none; height:auto; overflow:visible!important; }
@@ -840,7 +859,7 @@
     }
   </style>
   <script src="./vendor/html2canvas-1.4.1.min.js?v=2" defer></script>
-  <script src="./pdf-export.js?v=7" defer></script>
+  <script src="./pdf-export.js?v=8" defer></script>
 </head>
 <body>
   <div class="app-shell">
@@ -907,8 +926,9 @@
             <div>
               <label class="field-label">မွေးချိန်</label>
               <div class="seg-group">
-                <button type="button" id="period-am" class="seg-btn active" onclick="setPeriod('am')">မနက်</button>
+                <button type="button" id="period-am" class="seg-btn" onclick="setPeriod('am')">မနက်</button>
                 <button type="button" id="period-pm" class="seg-btn" onclick="setPeriod('pm')">ညနေ</button>
+                <button type="button" id="period-unknown" class="seg-btn active" onclick="setPeriod('unknown')">မသိပါ</button>
               </div>
             </div>
           </div>
@@ -1127,6 +1147,7 @@
             ဖတ်ချင်တဲ့ အကြောင်းအရာ
             <select id="pred-topic" onchange="updatePredictionFocus()">
               <option value="all">အဟောအားလုံး</option>
+              <option value="work_money">အလုပ်အကိုင် / စီးပွားရေး</option>
               <option value="work">အလုပ်အကိုင်</option>
               <option value="money">ငွေကြေး</option>
               <option value="study">ပညာရေး</option>
@@ -1134,6 +1155,30 @@
               <option value="travel">ခရီးသွားလာရေး</option>
             </select>
           </label>
+          <details class="consult-context" open>
+            <summary>ဇာတာရှင်၏ လက်ရှိအခြေအနေနှင့် မေးခွန်း (ဖြည့်လိုမှဖြည့်ရန်)</summary>
+            <div class="consult-context-grid">
+              <label>အလုပ်အကိုင်အခြေအနေ
+                <select id="consult-status" onchange="refreshConsultationReadings()">
+                  <option value="">မဖော်ပြလိုပါ</option>
+                  <option value="seeking">အလုပ်ရှာနေသည် / လက်ရှိအလုပ်မရှိ</option>
+                  <option value="employed">အလုပ်ရှိသည်</option>
+                  <option value="business">ကိုယ်ပိုင်လုပ်ငန်းလုပ်ကိုင်နေသည်</option>
+                </select>
+              </label>
+              <label>ဟောသူအမည် (ဟောစာတမ်းအတွက်)
+                <input id="consult-author" maxlength="80" placeholder="ဥပမာ - ဆရာထွန်းလင်း" oninput="updatePredictionFocus()">
+              </label>
+              <label class="consult-full">အဓိက သိလိုသောမေးခွန်း
+                <textarea id="consult-question" maxlength="300" rows="2" placeholder="ဥပမာ - လက်ရှိအလုပ်မရှိ၍ အလုပ်အကိုင်နှင့် ဝင်ငွေအခြေအနေ" oninput="updatePredictionFocus()"></textarea>
+              </label>
+              <label class="consult-full">ဆရာ၏ ကိုယ်ပိုင်ဖြည့်စွက်အဟော
+                <textarea id="consult-note" maxlength="1000" rows="3" placeholder="ဟောစာတမ်းတွင် ပါစေလိုသော အကြံပြုချက်" oninput="updatePredictionFocus()"></textarea>
+              </label>
+            </div>
+            <p class="sec-sub">ဤအချက်များသည် လက်ရှိအဟောကို ဆီလျော်စေရန်သာ အသုံးပြုသည်။ ဇာတာတွက်ကိန်းနှင့် သိမ်းထားသောဇာတာ မပြောင်းပါ။</p>
+          </details>
+          <section id="consult-summary" class="stack-sm" aria-live="polite"></section>
           <section id="pred-focus-result" class="stack-sm hidden" aria-live="polite"></section>
 
           <details id="pred-all" class="pred-all-toggle" open>
@@ -2027,7 +2072,34 @@
       return { zeya, atta, para, rows, wipparit, goodCords, badCords, contradictions, nameCordDirection, bdAttaIdx, bdParaIdx: para.indexOf(birthDay7) };
     }
 
-    function calculateFullChart(input) {
+    function calculateFullChart(input, preferredPeriod = 'am') {
+      if (input.period !== 'unknown') return calculateFullChartCore(input);
+      const wed = input.weekday === 4 || input.weekday === 8;
+      const morning = calculateFullChartCore({...input,period:'am',weekday:wed?4:input.weekday});
+      const evening = calculateFullChartCore({...input,period:'pm',weekday:wed?8:input.weekday});
+      const displayedBirthPeriod = preferredPeriod === 'pm' ? 'pm' : 'am';
+      const selected = displayedBirthPeriod === 'pm' ? evening : morning;
+      return {...selected,input:{...input},displayedBirthPeriod,birthTimeVariants:[morning,evening]};
+    }
+
+    function renderBirthTimeComparison(res, controls = false) {
+      if (!res.birthTimeVariants) return '';
+      const lines = res.birthTimeVariants.map(v => {
+        const label=v.input.period==='am'?'မနက်':'ညနေ';
+        const a=v.atthalag;
+        return `<p><strong>${label}ဖြစ်လျှင်</strong> · ${PLANETS[v.birthDay].name} · ${PLANETS[a.gyoSar].name}ဂြိုဟ်စား · ${PLANETS[a.thetYauk].name}သက်ရောက် · တိုင်လေးတိုင်ပေါင်း ${toMM(fourPillarAudit(v).sum)} မတ်</p>`;
+      }).join('');
+      const selected=res.displayedBirthPeriod==='pm'?'ညနေ':'မနက်';
+      return `<section class="birth-uncertainty"><strong>မွေးချိန် မသိပါ · နှစ်မျိုးယှဉ်တွက်ထားပါတယ်</strong><p>အောက်ပါ ဇာတာခွင်နှင့် အသေးစိတ်အဟောသည် ${selected}ဖြစ်လျှင် ရမည့်တွက်ကိန်းသာ ဖြစ်ပါတယ်။ မွေးချိန်အတည်မပြုမချင်း ကွဲပြားချက်ကို အတည်မဟောပါနှင့်။</p>${lines}${controls?`<div class="seg-group"><button type="button" class="seg-btn ${selected==='မနက်'?'active':''}" onclick="selectBirthVariant('am')">မနက် ဇာတာကြည့်</button><button type="button" class="seg-btn ${selected==='ညနေ'?'active':''}" onclick="selectBirthVariant('pm')">ညနေ ဇာတာကြည့်</button></div>`:''}</section>`;
+    }
+
+    function selectBirthVariant(period) {
+      const res=currentState.result;
+      if (!res?.birthTimeVariants || !['am','pm'].includes(period)) return;
+      showCalculatedChart(res.input,calculateFullChart(res.input,period));
+    }
+
+    function calculateFullChartCore(input) {
       const { name, gender, period, birthME, weekday, kozaME, age } = input;
       const isMorning = period === 'am';
       const birthDay = Number(weekday);
@@ -2168,7 +2240,14 @@
 
     function makePredictionCard(title, badgeText, badgeCls, bodyParagraphs, reasonParagraphs, reasonTitle = 'ဘာကြောင့် ဒီလိုဟောရသလဲ', relatedHtml = '') {
       const unique = values => [...new Set(values.map(p => p?.trim()).filter(Boolean))];
-      const bodyHtml = unique(bodyParagraphs.map(p => p && conversationalPredictionProse(p))).map(p => p.startsWith('<div') ? p : `<p class="pred-para">${p}</p>`).join('');
+      const medical=/ကျန်းမာရေး|ရောဂါ|ဘေးဥပဒ်|စတုဂုမ္ဘာန်/.test(title);
+      const sensitive=/အိမ်ထောင်ရေး|အချစ်ရေး|မိသားစု/.test(title);
+      const safe = p => p && conversationalPredictionProse(p)
+        .replace(/ကျန်းမာရေး အလွန်မဆိုးနိုင်ပါ/g,'ရိုးရာအားချိန်ထိုးချက်အရ အားပေးမှုရှိပါတယ်')
+        .replace(/အလွန်ပြင်းထန်သော အန္တရာယ် မရှိနိုင်ပါ/g,'ရိုးရာအားချိန်ထိုးချက်အရ အားပေးမှုရှိပါတယ်')
+        .replace(/ရောဂါအန္တရာယ် ကင်းဝေးမည်/g,'ရိုးရာသဘောအရ အားပေးမှုရှိပါတယ်');
+      const bodyHtml = unique(bodyParagraphs.map(safe)).map(p => p.startsWith('<div') ? p : `<p class="pred-para">${p}</p>`).join('');
+      const care = medical ? '<p class="sec-sub">ရောဂါနှင့် ဘေးဥပဒ်အမည်များသည် ရိုးရာကျမ်း၏ အမည်များသာဖြစ်ပြီး ဆေးဘက်ဆိုင်ရာ ရောဂါသတ်မှတ်ချက်၊ အန္တရာယ် အတည်ပြုချက် မဟုတ်ပါ။ ကျန်းမာရေးစိုးရိမ်စရာရှိလျှင် ကျန်းမာရေးပညာရှင်ကို ပြသပါ။</p>' : sensitive ? '<p class="sec-sub">ရိုးရာအတွဲသဘောသာဖြစ်၍ တစ်ပါးသူအပေါ် အထောက်အထားမရှိဘဲ မဆုံးဖြတ်ပါနှင့်။</p>' : '';
       const reasons = unique(reasonParagraphs.map(p => p && conversationalPredictionProse(p)));
       const reasonHtml = reasons.map(p => `<p>${p}</p>`).join('');
       return `
@@ -2177,7 +2256,7 @@
             <h3 class="pred-card-title">${title}</h3>
             ${badgeText ? `<span class="pill ${badgeCls}" style="flex-shrink:0;">${badgeText}</span>` : ''}
           </div>
-          <div>${bodyHtml}</div>
+          <div>${care}${bodyHtml}</div>
           <details class="reason-toggle">
             <summary>
               <span>${reasonTitle}</span>
@@ -2269,7 +2348,42 @@
       return `<strong>${label}</strong>မှာ ${planet}ဂြိုဟ်က ${row.attaHouse.name}ဌာနမှာ ရပ်ပြီး အတ္တအား ${signedStrengthPercent(row.attaHouse.weight)} ရပါတယ်။ ကပ်ဂြိုဟ် ${other}က ဇေယျတိုင်ရဲ့ ${row.zeyaHouse.name}ဌာနနဲ့ ဆက်လို့ ${signedStrengthPercent(row.zeyaHouse.weight)} ကို ထည့်ချိန်ထားပါတယ်။ နှစ်ဖက်ပေါင်းတဲ့ ချိန်ထိုးအားက <strong>${signedStrengthPercent(row.totalStrength)}</strong> ပါ။${shift}${karakaReasonForRow(res,row)} ${pamanaEvidence(row,res.input.pamanaPeriod,applied)}`;
     }
 
-    function renderFocusedReading(res, key) {
+    function strengthMagnitudeAdvice(row) {
+      const n=row.totalStrength, abs=Math.abs(n);
+      const score=signedStrengthPercent(n);
+      const phase = n===0 ? 'ကောင်းဆိုးကျေသဖြင့် တစ်ဖက်သတ်အဆုံးမဖြတ်ဘဲ လက်ရှိအစီအစဉ်ကို ပြန်စစ်ပါ။'
+        : n>0 ? (abs>=5?'အားကောင်းသည့်ဘက်ဖြစ်လို့ အခွင့်အရေးပေါ်လာရင် အစီအစဉ်တကျ အသုံးချပါ။':abs>=2?'အခွင့်အရေးကို တဖြည်းဖြည်း တိုးချဲ့သင့်ပါတယ်။':'အနည်းငယ် အားပေးပေမယ့် အရင်စမ်းသပ်ပြီးမှ တိုးချဲ့ပါ။')
+        : (abs>=5?'အားနည်းချက် ထင်ရှားလို့ အရေးကြီးဆုံးဖြတ်ချက်ကို အခြေအနေမှန်နှင့် စစ်ဆေးပြီး အစားထိုးအစီအစဉ် ထားပါ။':abs>=2?'အနှောင့်အယှက်အတွက် အချိန်ပိုထားပြီး တစ်ဆင့်ချင်း ဖြေရှင်းပါ။':'သေးငယ်တဲ့ နှောင့်နှေးမှုကို ကြိုညှိနိုင်ပါတယ်။');
+      const flow= ['ဝင်ပြီးပြန်ထွက်','ဝင်/မမြဲ'].includes(row.flowShort) ? ' အစပိုင်းကောင်းတာကို ရေရှည်တည်မယ်လို့ မသတ်မှတ်သင့်ပါ။'
+        : row.flowShort==='ထွက်ပြီးပြန်ဝင်' ? ' အစပိုင်းအခက်အခဲနောက် ပြန်ကြိုးစားနိုင်မယ့် လမ်းကို ဖွင့်ထားပါ။'
+        : row.flowShort==='မတင်မကျ' ? ' အတက်အကျကို စောင့်ကြည့်ပြီးမှ အတည်ပြုသင့်ပါတယ်။' : '';
+      return `ချိန်ထိုးအား ${score} ဖြစ်ပါတယ်။ ${phase}${flow}`;
+    }
+
+    function workContextNarrative(row, context = {}) {
+      const good=row.totalStrength>0, bad=row.totalStrength<0;
+      if(context.status==='seeking') return good ? 'အလုပ်သစ်ရှာနေတဲ့ မိတ်ဆွေအတွက် အရည်အချင်းနဲ့ကိုက်တဲ့နေရာတွေကို လျှောက်ထားပြီး မိတ်ဆက်ပေးနိုင်သူတွေဆီ ဆက်သွယ်ဖို့ ဦးစားပေးပါ။' : bad ? 'အလုပ်သစ်ရှာနေတဲ့ မိတ်ဆွေအတွက် အဖြေရဖို့ နှောင့်နှေးနိုင်တဲ့သဘောကို ထည့်စဉ်းစားပြီး လျှောက်ထားရာ လမ်းကြောင်းတစ်ခုတည်းကို မစောင့်ပါနဲ့။ လိုအပ်တဲ့ကျွမ်းကျင်မှုကို ဖြည့်တင်းပါ။' : 'မိတ်ဆွေမှာ လက်ရှိအလုပ်မရှိတာကြောင့် အလုပ်ရှာဖွေမှုပုံမှန်လုပ်ပြီး ကိုယ်ရေးရာဇဝင်နဲ့ လျှောက်လွှာကို ပြင်ဆင်ပါ။ တည်ငြိမ်တဲ့ ဝင်ငွေရှိလာဖို့ အခြားရွေးချယ်စရာများပါ စဉ်းစားပါ။';
+      if(context.status==='employed') return good ? 'လက်ရှိအလုပ်မှာ လုပ်ရည်ကိုင်ရည်ပြပြီး တာဝန်အသစ်ကို စည်းကမ်းတကျ လက်ခံနိုင်ဖို့ ပြင်ဆင်ပါ။' : bad ? 'လက်ရှိအလုပ်ရဲ့ အခက်အခဲကို အထက်လူကြီးနဲ့ ညှိနှိုင်းပြီး အလုပ်ပြောင်းမယ်ဆိုရင် အစားထိုးအလုပ်ကို အရင်စီစဉ်ပါ။' : 'လက်ရှိအလုပ်ရဲ့ တာဝန်နဲ့ လုပ်ငန်းစဉ်ကို တည်ငြိမ်အောင် ထိန်းပြီး လိုအပ်တာကို ဖြည့်တင်းပါ။';
+      if(context.status==='business') return good ? 'ကိုယ်ပိုင်လုပ်ငန်းမှာ လက်တွေ့ဝယ်လိုအားနဲ့ ငွေလည်ပတ်မှုကို စစ်ပြီး အခွင့်အရေးကို အဆင့်လိုက် အသုံးချပါ။' : bad ? 'လုပ်ငန်းရဲ့ ရရန်ပေးရန်စာရင်း၊ စရိတ်နဲ့ ရောင်းအားကို ဦးစားပေးစစ်ပါ။ ကြီးမားတဲ့တိုးချဲ့မှုကို လက်တွေ့အချက်အလက် မပြည့်စုံခင် မဆုံးဖြတ်ပါနဲ့။' : 'လက်ရှိဖောက်သည်နဲ့ ငွေလည်ပတ်မှုကို ထိန်းပြီး စမ်းသပ်လုပ်ငန်းအသေးစားကိုသာ အရင်ပြုလုပ်ပါ။';
+      return '';
+    }
+
+    function moneyContextNarrative(row, context = {}) {
+      if(context.status==='seeking') return row.totalStrength>=2?'အလုပ်သစ်ရှာနေစဉ် ရရှိနိုင်တဲ့ ယာယီဝင်ငွေလမ်းကြောင်းကို လက်တွေ့စစ်ဆေးပါ။':'အလုပ်သစ်ရမည့်ရက်ကို မခန့်မှန်းဘဲ မဖြစ်မနေသုံးငွေကို စာရင်းပြုစုပြီး ရနိုင်တဲ့ အထောက်အပံ့ကို စုံစမ်းပါ။';
+      if(context.status==='business') return row.totalStrength>=2?'ရောင်းရငွေနှင့် ကုန်ကျစရိတ်ကို တိုက်စစ်ပြီး အမှန်တကယ်ငွေဝင်မှုကို စောင့်ကြည့်ပါ။':'ရရန်ပေးရန်၊ ကုန်ကျစရိတ်နှင့် အရေးပေါ်ငွေကို အရင်စစ်ပါ။';
+      return '';
+    }
+
+    function focusRows(res,key) {
+      const topic = Object.prototype.hasOwnProperty.call(FOCUS_READINGS,key) ? FOCUS_READINGS[key] : null;
+      if (!topic) return null;
+      const isMale=res.input.gender==='male';
+      const p=topic.planet ?? (res.input.marital==='married' && isMale ? 6 : isMale ? 5 : 3);
+      const natal=res.mula.rows.find(r=>r.attaP===p), annual=res.pawatti.rows.find(r=>r.attaP===p);
+      return natal && annual ? {topic,natal,annual} : null;
+    }
+
+    function renderFocusedReading(res, key, context = {}) {
       const topic = Object.prototype.hasOwnProperty.call(FOCUS_READINGS,key) ? FOCUS_READINGS[key] : null;
       if (!topic) return '';
       const isMale = res.input.gender === 'male';
@@ -2278,7 +2392,7 @@
       if (!natal || !annual) return '';
       const m = Math.sign(natal.totalStrength), a = Math.sign(annual.totalStrength);
       const event = eventWithPamana(annual,res.input.pamanaPeriod,key);
-      const out = event || topic.annual[a > 0 ? 0 : a < 0 ? 1 : 2];
+      const out = (key==='work' && workContextNarrative(annual,context)) || (key==='money' && moneyContextNarrative(annual,context)) || event || topic.annual[a > 0 ? 0 : a < 0 ? 1 : 2];
       let body = out, reason;
       if (m && a && m !== a) {
         body += ' ' + topic.natal[m > 0 ? 0 : 1];
@@ -2291,7 +2405,7 @@
       } else {
         reason = 'မူလအားမှာ ကောင်းဆိုးကျေနေလို့ ဒီနှစ်အတွက် လက်ရှိနှစ်ရဲ့ သဘောကို အဓိက ဖတ်ထားပါတယ်။';
       }
-      return makePredictionCard(topic.title,'','',[[body,karakaReadingForRow(res,annual,key) || topic.practical].filter(Boolean).join(' ')],[
+      return makePredictionCard(topic.title,'','',[[body,strengthMagnitudeAdvice(annual),karakaReadingForRow(res,annual,key) || topic.practical].filter(Boolean).join(' ')],[
         focusRowEvidence(res,natal,'မူလအတ္တတိုင်'),
         focusRowEvidence(res,annual,'လက်ရှိနှစ် အတ္တတိုင်',!!event),
         reason
@@ -2430,7 +2544,7 @@
       }
     };
 
-    function buildNaturalRowNarrative(row, domainText, res) {
+    function buildNaturalRowNarrative(row, domainText, res, context = {}) {
       const topic = DIRECT_READING[domainText];
       if (!topic) return '';
       const kind = row.livingMeta?.kind;
@@ -2448,7 +2562,7 @@
         reading = topic.neutral;
       }
       const nuance = karakaReadingForRow(res,row);
-      return `<strong>${domainText}</strong>။ ${[eventWithPamana(row,res.input.pamanaPeriod,domainText) || reading,nuance].filter(Boolean).join(' ')}`;
+      return `<strong>${domainText}</strong>။ ${[(domainText==='လက်ရှိအလုပ်အကိုင်' && workContextNarrative(row,context)) || (domainText==='လက်ရှိဝင်ငွေ' && moneyContextNarrative(row,context)) || eventWithPamana(row,res.input.pamanaPeriod,domainText) || reading,strengthMagnitudeAdvice(row),nuance].filter(Boolean).join(' ')}`;
     }
 
     function describeHouseWeight(house) {
@@ -2501,7 +2615,7 @@
       `;
     }
 
-    function renderSannPredictions(res, isMula, remedies = {}) {
+    function renderSannPredictions(res, isMula, remedies = {}, context = {}) {
       const set = isMula ? res.mula : res.pawatti;
       const otherSet = isMula ? res.pawatti : res.mula;
       const { nameInfo, input } = res;
@@ -2586,7 +2700,7 @@
         const r = set.rows.find(row => row.attaP === t.p);
         if (!r) continue;
         bizSum += r.totalStrength;
-        bizParas.push(buildNaturalRowNarrative(r, t.label, res));
+        bizParas.push(buildNaturalRowNarrative(r, t.label, res, context));
         bizReasons.push(rowReasonBullet(r, t.label) + karakaReasonForRow(res,r) + ' ' + pamanaEvidence(r,input.pamanaPeriod,!!eventWithPamana(r,input.pamanaPeriod,t.label)));
       }
       const katContra = set.contradictions.find(c => c.type.includes('ကပ်ဂြိုဟ်ဆန့်ကျင်ဘက်'));
@@ -2975,7 +3089,7 @@
     function renderCharts(res) {
       const { input, mahabote, atthalag, mula, pawatti, nameInfo, isMorning } = res;
       document.getElementById('summary-name').textContent = `${input.name} (${input.gender === 'male' ? 'ကျား' : 'မ'})`;
-      document.getElementById('summary-meta').textContent = `မြန်မာနှစ် ${toMM(input.birthME)} • ${PLANETS[res.birthDay].name} (${isMorning ? 'မနက်/ဂဗ္ဘေ' : 'ညနေ/ခေမာ'}) • အသက် ${toMM(input.age)} • ကောဇာ ${toMM(input.kozaME)}`;
+      document.getElementById('summary-meta').textContent = `မြန်မာနှစ် ${toMM(input.birthME)} • ${PLANETS[res.birthDay].name} (${input.period==='unknown'?'မွေးချိန်မသိ၊ ယာယီ '+(isMorning?'မနက်':'ညနေ'):(isMorning ? 'မနက်/ဂဗ္ဘေ' : 'ညနေ/ခေမာ')}) • အသက် ${toMM(input.age)} • ကောဇာ ${toMM(input.kozaME)}`;
 
       document.getElementById('chart-overview').innerHTML = `
         <div class="sec-head"><h2 class="sec-title">တွက်ကိန်းအကျဉ်း</h2></div>
@@ -3036,7 +3150,7 @@
     const DASA_CIVIL_DAY = 86400000;
     const DASA_PERIOD_MS = 45 * DASA_CIVIL_DAY + 15 * 3600000;
     const DASA_ZONE = 'Asia/Yangon';
-    function calculateAnnualDasa(input, thetYauk, now = new Date()) {
+    function annualDasaReference(input, now = new Date()) {
       const date = input.birthDate;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) return null;
       const [by,bm,bd] = date.split('-').map(Number);
@@ -3054,16 +3168,32 @@
       const reference = Date.UTC(refYear,month-1,Math.min(day,lastDay),Number(hourMinute.hour),Number(hourMinute.minute));
       const anniversary = y => Date.UTC(y,bm-1,bd); // 29 Feb rolls to 1 Mar in a common year.
       const start = reference < anniversary(refYear) ? anniversary(refYear-1) : anniversary(refYear);
-      const first = ATTHALAG_ORDER.indexOf(thetYauk);
-      if (start < birth.getTime() || first < 0) return null;
+      if (start < birth.getTime()) return null;
+      const startYear = new Date(start).getUTCFullYear();
+      return {start,reference,nextBirthday:anniversary(startYear+1)};
+    }
+
+    function calculateAnnualDasa(input, thetYauk, now = new Date()) {
+      const cycle=annualDasaReference(input,now);
+      const first=ATTHALAG_ORDER.indexOf(thetYauk);
+      if (!cycle || first<0) return null;
+      const {start,reference}=cycle;
       return ATTHALAG_ORDER.map((_,i)=>{
         const from = start + DASA_PERIOD_MS * i, until = from + DASA_PERIOD_MS;
         return { planet:ATTHALAG_ORDER[(first+i)%8], from, until, active:reference >= from && reference < until };
       });
     }
 
-    function renderAnnualDasa(input, thetYauk) {
-      const periods = calculateAnnualDasa(input,thetYauk);
+    function annualDasaTransition(input, periods, now = new Date()) {
+      const cycle=annualDasaReference(input,now);
+      if (!cycle || !periods?.length) return null;
+      const from=periods.at(-1).until, until=cycle.nextBirthday;
+      return until>from ? {from,until,active:cycle.reference>=from && cycle.reference<until} : null;
+    }
+
+    function renderAnnualDasa(input, thetYauk, now = new Date()) {
+      const periods = calculateAnnualDasa(input,thetYauk,now);
+      const transition=annualDasaTransition(input,periods,now);
       const time = value => {
         // Epoch values above represent civil fields, not UTC instants.
         const [date,clock] = new Date(value).toISOString().split('T');
@@ -3074,8 +3204,8 @@
         ${periods ? `
         <table class="sheet-atta-details">
           <thead><tr><th scope="col">ဒသာဂြိုဟ်</th><th scope="col">စချိန်</th><th scope="col">ပြောင်းချိန်</th></tr></thead>
-          <tbody>${periods.map(p=>`<tr${p.active?' aria-current="true"':''}><th scope="row">${PLANETS[p.planet].name}</th><td>${time(p.from)}</td><td>${time(p.until)}</td></tr>`).join('')}</tbody>
-        </table>` : '<p>ဒသာတွက်ရန် ခရစ်နှစ် မွေးရက်အပြည့်အစုံနှင့် သက်ရောက်နှစ် လိုအပ်ပါသည်။</p>'}
+          <tbody>${periods.map(p=>`<tr${p.active?' aria-current="true"':''}><th scope="row">${PLANETS[p.planet].name}</th><td>${time(p.from)}</td><td>${time(p.until)}</td></tr>`).join('')}${transition?`<tr class="dasa-transition"${transition.active?' aria-current="true"':''}><th scope="row">မွေးနေ့မတိုင်မီ ကြားကာလ</th><td>${time(transition.from)}</td><td>${time(transition.until)}</td></tr>`:''}</tbody>
+        </table>${transition?'<p class="sec-sub">ရက်ထပ်နှစ် ကြားကာလတွင် သတ်မှတ်ထားသော ဒသာဂြိုဟ်မရှိပါ။ ရိုးရာ ၄၅ ရက် ၁၅ နာရီ ကာလရှစ်ခုကို မပြောင်းဘဲ ကြားကာလအဖြစ် ဖော်ပြထားပါတယ်။</p>':''}` : '<p>ဒသာတွက်ရန် ခရစ်နှစ် မွေးရက်အပြည့်အစုံနှင့် သက်ရောက်နှစ် လိုအပ်ပါသည်။</p>'}
       </details>`;
     }
 
@@ -3557,6 +3687,7 @@
       periodInfo.classList.add('hidden');
       const angawizzaNow = getCurrentAngawizza();
       document.getElementById('sheet-body').innerHTML = `
+        ${renderBirthTimeComparison(res,true)}
         <div class="sheet-upper">
           ${chart('မူလမဟာဘုတ်',mapCells(mahabote.map),`${n(input.birthME)} ခု · ${n(mahabote.rem)} ကြွင်း`,mahaboteNameArrow(mahabote.map))}
           ${chart('အသက်မဟာဘုတ်',mapCells(ageMap),`${n(input.age)} နှစ် · ${n(ageRem)} ကြွင်း`,mahaboteNameArrow(ageMap))}
@@ -3598,6 +3729,8 @@
       updateKakkinChartContext();
       document.getElementById('in-name').value = '';
       document.getElementById('in-pamana-period').value = '';
+      clearConsultationContext();
+      setPeriod('unknown',false);
       resetCalendarOverrides();
       document.getElementById('btn-save-top').classList.add('hidden');
       document.getElementById('pred-empty').classList.remove('hidden');
@@ -3687,11 +3820,11 @@
       if (tier === 'free') {
         switchMainTab('calc');
         switchCalcMode('birth');
-        for (const id of ['pred-focus-result','panel-mahabote','panel-ajjhatta','panel-pawatti','saved-list','lost-result-container','kakkin-output','almanac-output']) document.getElementById(id).replaceChildren();
+        for (const id of ['consult-summary','pred-focus-result','panel-mahabote','panel-ajjhatta','panel-pawatti','saved-list','lost-result-container','kakkin-output','almanac-output']) document.getElementById(id).replaceChildren();
       } else if (currentState.result) renderThawuthtiPredictions(currentState.result);
     }
 
-    let currentState = { gender: 'male', marital: 'single', period: 'am', result: null };
+    let currentState = { gender: 'male', marital: 'single', period: 'unknown', result: null };
 
     function setGender(g) {
       currentState.gender = g;
@@ -3712,6 +3845,7 @@
       currentState.period = p;
       document.getElementById('period-am').classList.toggle('active', p === 'am');
       document.getElementById('period-pm').classList.toggle('active', p === 'pm');
+      document.getElementById('period-unknown').classList.toggle('active', p === 'unknown');
       if (refresh) syncFromGregorianDate();
     }
 
@@ -4220,6 +4354,7 @@ class TraditionalMyanmarCalendar {
       };
       if (!input.name || !input.birthME || !input.kozaME || !Number.isInteger(input.age) || input.age < 1 || input.age > 108) return;
 
+      if(currentState.result && (currentState.result.input.name!==input.name || currentState.result.input.birthDate!==input.birthDate)) clearConsultationContext();
       showCalculatedChart(input);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -4250,7 +4385,7 @@ class TraditionalMyanmarCalendar {
       const prev = currentState.result;
       if (!prev || !canShiftChartYear(prev.input,step)) return;
       const input = {...prev.input, kozaME:prev.input.kozaME+step, age:prev.input.age+step};
-      const next = calculateFullChart(input);
+      const next = calculateFullChart(input,prev.displayedBirthPeriod);
       const updates = [];
       if (prev.input.kozaME % 7 !== input.kozaME % 7) updates.push('ကောဇာမဟာဘုတ်');
       if (prev.atthalag.gyoSar !== next.atthalag.gyoSar) updates.push('ဂြိုဟ်စား');
@@ -4282,13 +4417,14 @@ class TraditionalMyanmarCalendar {
       const input = res.input;
       document.getElementById('pred-empty').classList.add('hidden');
       document.getElementById('pred-content').classList.remove('hidden');
-      document.getElementById('pred-subtitle').textContent = `${input.name} • ကောဇာ ${toMM(input.kozaME)} ခုနှစ် • အသက် ${toMM(input.age)} နှစ်`;
+      document.getElementById('pred-subtitle').textContent = `${input.name} • ကောဇာ ${toMM(input.kozaME)} ခုနှစ် • အသက် ${toMM(input.age)} နှစ်${res.birthTimeVariants?' • မွေးချိန်မသိ (အသေးစိတ်: '+(res.displayedBirthPeriod==='pm'?'ညနေ':'မနက်')+'ဖြစ်လျှင်)':''}`;
       document.getElementById('subtab-mahabote').classList.remove('hidden');
       document.getElementById('subtab-ajjhatta').classList.remove('hidden');
       document.getElementById('panel-mahabote').innerHTML = renderMahabotePredictions(res);
       const remedies = buildRelatedYadaya(res);
-      document.getElementById('panel-ajjhatta').innerHTML = renderSannPredictions(res, true, remedies.mula);
-      document.getElementById('panel-pawatti').innerHTML = renderSannPredictions(res, false, remedies.pawatti);
+      const context=readConsultationContext();
+      document.getElementById('panel-ajjhatta').innerHTML = renderSannPredictions(res, true, remedies.mula,context);
+      document.getElementById('panel-pawatti').innerHTML = renderSannPredictions(res, false, remedies.pawatti,context);
       updatePredictionFocus();
     }
 
@@ -4327,6 +4463,8 @@ class TraditionalMyanmarCalendar {
       const modal = document.getElementById('booklet-preview');
       const report = document.getElementById('booklet-report');
       const short = mode === 'short';
+      const context=readConsultationContext();
+      const selectedTopic=document.getElementById('pred-topic').value;
       const opening = modal.hidden;
       if (!opening && report.dataset.pdfMode === mode) return;
       cancelBookletPdf();
@@ -4342,7 +4480,7 @@ class TraditionalMyanmarCalendar {
       document.title = 'ဇာတာနှင့် အဟော' + (short ? ' အတိုချုပ်' : '') + (fileLabel ? ' - ' + fileLabel : '');
       report.innerHTML = `
         <header class="booklet-cover">
-          <p class="booklet-cover-brand">မြန်မာ့ရိုးရာ ခေတ်သစ်ဆန်း</p>
+          <p class="booklet-cover-brand">AstroK Pro · ဆန်းပညာ</p>
           <svg class="booklet-emblem" viewBox="0 0 120 120" aria-hidden="true">
             <circle cx="60" cy="60" r="55" fill="none" stroke="#9d7540" />
             <circle cx="60" cy="60" r="49" fill="none" stroke="#c9aa72" stroke-dasharray="1 4" />
@@ -4355,8 +4493,10 @@ class TraditionalMyanmarCalendar {
           <div class="booklet-rule" aria-hidden="true"></div>
           <p class="booklet-cover-person"></p>
           <p class="booklet-cover-meta"></p>
+          <p class="booklet-cover-author"></p>
         </header>`;
       report.querySelector('.booklet-cover-person').textContent = res.input.name;
+      report.querySelector('.booklet-cover-author').textContent = context.author?'ဟောသူ - '+context.author:'';
       report.querySelector('.booklet-cover-meta').textContent =
         `ကောဇာ ${toMM(res.input.kozaME)} ခုနှစ် · အသက် ${toMM(res.input.age)} နှစ်`;
       const addChapter = (title, className = '') => {
@@ -4395,39 +4535,17 @@ class TraditionalMyanmarCalendar {
         }
         chart.append(notes);
       }
-      if (short) {
-        const section = addChapter('အဓိကအဟော','booklet-short-reading');
-        for (const [id,label] of [
-          ['panel-mahabote','မဟာဘုတ်အဟော'],
-          ['panel-ajjhatta','အဇ္ဈတ္တအဟော'],
-          ['panel-pawatti','ပဝတ္တိအဟော']
+      const summary = addChapter('စနစ်တကျ အနှစ်ချုပ်','booklet-short-reading');
+      summary.innerHTML += consultationSummary(res,selectedTopic,context);
+      if (!short) {
+        for (const [id, title, className] of [
+          ['panel-mahabote','မဟာဘုတ်အဟော','booklet-reading-start'],
+          ['panel-ajjhatta','အဇ္ဈတ္တအဟော',''],
+          ['panel-pawatti','ပဝတ္တိအဟော','']
         ]) {
-          const cards = Array.from(document.querySelectorAll('#'+id+' .card'))
-            .filter(card => card.querySelector('.pred-para'));
-          const group = document.createElement('section');
-          group.className = 'booklet-short-group';
-          const heading = document.createElement('h3');
-          heading.textContent = label;
-          group.append(heading);
-          for (const card of cards.slice(0,id === 'panel-mahabote' ? 1 : 2)) {
-            const entry = document.createElement('article');
-            entry.className = 'card';
-            const title = document.createElement('h4');
-            title.textContent = card.querySelector('.pred-card-title')?.textContent || label;
-            entry.append(title,copyBookletSection(card.querySelector('.pred-para')));
-            group.append(entry);
-          }
-          if (group.childElementCount > 1) section.append(group);
+          addChapter(title,className).append(copyBookletSection(document.getElementById(id)));
         }
-      } else {
-      for (const [id, title, className] of [
-        ['panel-mahabote','မဟာဘုတ်အဟော','booklet-reading-start'],
-        ['panel-ajjhatta','အဇ္ဈတ္တအဟော',''],
-        ['panel-pawatti','ပဝတ္တိအဟော','']
-      ]) {
-        addChapter(title,className).append(copyBookletSection(document.getElementById(id)));
-      }
-      if (appendix.length) addChapter('တွက်ကိန်း အသေးစိတ်').append(...appendix);
+        if (appendix.length) addChapter('တွက်ကိန်း အသေးစိတ်').append(...appendix);
       }
       document.body.classList.add('booklet-open');
       document.querySelector('.app-shell').inert = true;
@@ -4531,11 +4649,78 @@ class TraditionalMyanmarCalendar {
       if (event.key === 'Escape' && !document.getElementById('booklet-preview').hidden) closeChartBooklet();
     });
 
+    function readConsultationContext() {
+      const val=id=>document.getElementById(id)?.value || '';
+      return {status:val('consult-status'),question:val('consult-question').replace(/\s+/g,' ').trim().slice(0,300),author:val('consult-author').replace(/\s+/g,' ').trim().slice(0,80),note:val('consult-note').replace(/\s+/g,' ').trim().slice(0,1000)};
+    }
+
+    function clearConsultationContext() {
+      for(const id of ['consult-status','consult-question','consult-author','consult-note']) {
+        const field=document.getElementById(id); if(field) field.value='';
+      }
+    }
+
+    function refreshConsultationReadings() {
+      if(!hasThawuthtiAccess('premium') || !currentState.result) return;
+      renderThawuthtiPredictions(currentState.result);
+    }
+
+    function dasaSummary(res,now=new Date()) {
+      const periods=calculateAnnualDasa(res.input,res.atthalag.thetYauk,now);
+      if(!periods) return 'ခရစ်နှစ် မွေးရက်အပြည့်အစုံ မရှိသဖြင့် ဒသာကာလကို မဖော်ပြနိုင်သေးပါ။';
+      const transition=annualDasaTransition(res.input,periods,now);
+      const civil=value=>{const [date,clock]=new Date(value).toISOString().split('T');return toMM(date.split('-').reverse().join('/')+' '+clock.slice(0,5));};
+      if(transition?.active) return `ရက်ထပ်နှစ် ကြားကာလ (${civil(transition.from)} မှ ${civil(transition.until)}) ဖြစ်လို့ သတ်မှတ်ဒသာဂြိုဟ် မရှိပါ။`;
+      const active=periods.find(p=>p.active);
+      if(!active) return 'သတ်မှတ်ဒသာကာလအတွင်း မကျရောက်သေးပါ။';
+      const row=res.pawatti.rows.find(r=>r.attaP===(active.planet===8?4:active.planet));
+      return `${PLANETS[active.planet].name} အန္တရဒသာ (${civil(active.from)} မှ ${civil(active.until)}၊ မြန်မာစံတော်ချိန်)။ ${row?`ဒီဂြိုဟ်၏ ပဝတ္တိချိန်ထိုးအား ${signedStrengthPercent(row.totalStrength)} · ${row.flowShort}။ ${strengthMagnitudeAdvice(row)}`:''} ကာလအညွှန်းဖြစ်ပြီး ဖြစ်ရပ်ရက်အတိအကျဟု မယူဆပါနှင့်။`;
+    }
+
+    function consultationTopics(key, question='') {
+      const all=['work','money','study','relationships','travel'];
+      if(key==='work_money') return ['work','money'];
+      if(all.includes(key)) return [key];
+      const matches=[['work',/အလုပ်|စီးပွား|လုပ်ငန်း/],['money',/ငွေ|ဝင်ငွေ|စီးပွား|လုပ်ငန်း/],['study',/ပညာ|သင်တန်း|စာမေးပွဲ/],['relationships',/အချစ်|အိမ်ထောင်|မိသားစု|သားသမီး/],['travel',/ခရီး|နိုင်ငံခြား|နေရာပြောင်း/]].filter(([,pattern])=>pattern.test(question)).map(([topic])=>topic);
+      return matches.length?matches:all;
+    }
+
+    function consultationSummary(res,key='all',context={},now=new Date()) {
+      const safe=escapeSavedText;
+      const keys=consultationTopics(key,context.question);
+      const statusLabels={seeking:'အလုပ်ရှာနေသည် / လက်ရှိအလုပ်မရှိ',employed:'အလုပ်ရှိသည်',business:'ကိုယ်ပိုင်လုပ်ငန်း'};
+      const variants=res.birthTimeVariants || [res];
+      const labels=['မနက်ဖြစ်လျှင်','ညနေဖြစ်လျှင်'];
+      const groups=keys.map(k=>{
+        const rows=variants.map(v=>focusRows(v,k)).filter(Boolean);
+        if(!rows.length) return '';
+        const {topic}=rows[0];
+        const single=rows.length===1;
+        const scores=rows.map(({natal,annual},i)=>`<li>${single?'':labels[i]+' · '}မူလ ${signedStrengthPercent(natal.totalStrength)} / ပဝတ္တိ ${signedStrengthPercent(annual.totalStrength)} (${annual.flowShort})</li>`).join('');
+        const favor=rows.every(x=>x.annual.totalStrength>0), caution=rows.every(x=>x.annual.totalStrength<0), neutral=rows.every(x=>x.annual.totalStrength===0);
+        const agreement=favor?'နှစ်ဖက်အားပေး':caution?'နှစ်ဖက်သတိပြု':neutral?'နှစ်ဖက်ကောင်းဆိုးကျေ':'နှစ်ဖက်အဟောကွဲ';
+        const evaluations=rows.map(({annual,natal},i)=>{
+          const v=variants[i];
+          const lead=(k==='work' && workContextNarrative(annual,context)) || (k==='money' && moneyContextNarrative(annual,context)) || eventWithPamana(annual,v.input.pamanaPeriod,k) || topic.annual[annual.totalStrength>0?0:annual.totalStrength<0?1:2];
+          const lens=karakaReadingForRow(v,annual,k);
+          const natalNote=Math.sign(natal.totalStrength)!==Math.sign(annual.totalStrength)?' မူလအားနှင့် နှစ်ကံ ကွဲပြားမှုကိုပါ ချိန်ဆပါ။':'';
+          return `<p>${single?'':`<strong>${labels[i]}။</strong> `}${lead} ${strengthMagnitudeAdvice(annual)}${natalNote} ${lens}</p>`;
+        }).join('');
+        const opportunity=rows.every(x=>x.annual.totalStrength>0)?'အခွင့်အရေးရှိလာပါက လက်တွေ့အခြေအနေစစ်ပြီး အသုံးချပါ။':rows.some(x=>x.annual.totalStrength>0)?'အခွင့်အရေးရှိနိုင်သော်လည်း ကွဲပြားတဲ့တွက်ကိန်းကို စစ်ဆေးပြီးမှ အသုံးချပါ။':'အခွင့်အရေးအသစ်ထက် ရှိပြီးသားအခြေခံနှင့် ပြင်ဆင်မှုကို ဦးစားပေးပါ။';
+        const cautionText=rows.some(x=>x.annual.totalStrength<0 || ['ဝင်/မမြဲ','ဝင်ပြီးပြန်ထွက်','ထွက်ပြီးပြန်ဝင်','မတင်မကျ'].includes(x.annual.flowShort))?'အတက်အကျနှင့် နှောင့်နှေးမှုအတွက် အစားထိုးအစီအစဉ် ထားပါ။':'အဆင်ပြေနေသော်လည်း မစစ်ဆေးဘဲ အာမခံရလဒ်ဟု မယူဆပါနှင့်။';
+        return `<section class="consult-topic"><h4>${topic.title}${single?'': ' · '+agreement}</h4><ul>${scores}</ul><p><strong>အခွင့်အလမ်း။</strong> ${opportunity}</p><p><strong>သတိပြုရန်။</strong> ${cautionText}</p>${evaluations}<p><strong>လက်တွေ့လုပ်ရန်။</strong> ${k==='work'&&context.status ? (context.status==='seeking'?'တစ်ပတ်စာ အလုပ်လျှောက်လွှာပန်းတိုင်နှင့် မိတ်ဆက်ဆက်သွယ်ရမည့်စာရင်း ပြုစုပါ။':context.status==='business'?'တစ်ပတ်စာ အရောင်းနှင့် ငွေလည်ပတ်မှုစာရင်း စစ်ပါ။':'တာဝန်၊ အချိန်နှင့် အဆင့်မြှင့်ရမည့် ကျွမ်းကျင်မှုတို့ကို စာရင်းပြုစုပါ။') : topic.practical}</p></section>`;
+      }).join('');
+      const timing=variants.map((v,i)=>`<p>${variants.length===1?'':`<strong>${labels[i]}။</strong> `}${dasaSummary(v,now)}</p>`).join('');
+      return `<article class="consult-summary card"><h3>တစ်နှစ်စာ အဓိကအဟော</h3><p>မိတ်ဆွေ၊ မူလဇာတာနဲ့ လက်ရှိနှစ် သက်ရောက်ကို ချိန်ထိုးပြီး အရေးကြီးတဲ့အချက်တွေကို စုစည်းထားပါတယ်။</p>${context.status&&statusLabels[context.status]?`<p><strong>လက်ရှိအခြေအနေ။</strong> ${statusLabels[context.status]}</p>`:''}${context.question?`<p class="consult-question"><strong>မေးမြန်းချက်။</strong> ${safe(context.question)}</p><p class="sec-sub">ဦးစားပေးကဏ္ဍ - ${keys.map(k=>FOCUS_READINGS[k].title).join('၊ ')}။ မေးခွန်းနှင့် ကဏ္ဍကို ကိုယ်တိုင်ရွေးချယ်နိုင်ပါတယ်။</p>`:''}${res.birthTimeVariants?renderBirthTimeComparison(res):''}${groups}<h4>အချိန်ကာလ · ဒသာ</h4>${timing}<p class="sec-sub">ရာခိုင်နှုန်းသည် ရိုးရာတိုင်အားချိန်ထိုးချက်သာဖြစ်ပြီး ဖြစ်နိုင်ခြေရာခိုင်နှုန်း မဟုတ်ပါ။</p>${context.note?`<h4>ဆရာ၏ ဖြည့်စွက်အဟော</h4><p class="consult-note">${safe(context.note)}</p>`:''}${context.author?`<p><strong>ဟောသူ။</strong> ${safe(context.author)}</p>`:''}</article>`;
+    }
+
     function updatePredictionFocus() {
       if (!hasThawuthtiAccess('premium')) return;
       const topic = document.getElementById('pred-topic').value;
       const panel = document.getElementById('pred-focus-result');
-      const html = currentState.result ? renderFocusedReading(currentState.result,topic) : '';
+      const context=readConsultationContext();
+      document.getElementById('consult-summary').innerHTML=currentState.result?consultationSummary(currentState.result,topic,context):'';
+      const html = currentState.result ? (topic==='work_money'?['work','money'].map(k=>renderFocusedReading(currentState.result,k,context)).join(''):renderFocusedReading(currentState.result,topic,context)) : '';
       panel.innerHTML = html;
       panel.classList.toggle('hidden', !html);
       document.getElementById('pred-all').open = !html;
@@ -4573,7 +4758,7 @@ class TraditionalMyanmarCalendar {
       if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
       const { name, gender, marital, birthDate, period, birthME, weekday, kozaME, age } = data;
       if (typeof name !== 'string' || !name.trim() || name.length > 200 || /[<>\u0000-\u001f\u007f]/.test(name)) return null;
-      if (!['male','female'].includes(gender) || !['single','married'].includes(marital || 'single') || !['am','pm'].includes(period || 'am')) return null;
+      if (!['male','female'].includes(gender) || !['single','married'].includes(marital || 'single') || !['am','pm','unknown'].includes(period || 'am')) return null;
       const day = birthDate || '';
       if (typeof day !== 'string' || (day && !/^\d{4}-\d{2}-\d{2}$/.test(day))) return null;
       if (day) {
@@ -4672,7 +4857,7 @@ class TraditionalMyanmarCalendar {
       list.unshift({
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
         input: inp,
-        summary: `${currentState.result.mahabote.birthHouse.name}ဖွား • ${PLANETS[currentState.result.birthDay].name}`
+        summary: inp.period === 'unknown' ? 'မွေးချိန်မသိ · မနက်/ညနေ ယှဉ်တွက်' : `${currentState.result.mahabote.birthHouse.name}ဖွား • ${PLANETS[currentState.result.birthDay].name}`
       });
       showToast(persistSavedRecords(list) ? 'ဇာတာကို သိမ်းဆည်းပြီးပါပြီ' : 'သိမ်းဆည်း၍ မရနိုင်ပါ');
     }
@@ -4682,6 +4867,7 @@ class TraditionalMyanmarCalendar {
       const rec = loadSavedRecords().find(item => item.id === id);
       if (!rec) return;
       const inp = rec.input;
+      clearConsultationContext();
       switchCalcMode('birth');
       document.getElementById('in-name').value = inp.name;
       document.getElementById('in-date').value = inp.birthDate || '';
