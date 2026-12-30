@@ -1,3 +1,4 @@
+import { shareChart } from '../community.js';
 import { chargeReading, usageError } from '../offline/paid-usage.js';
 import { currentWallet } from '../kp-access.js';
 import { hasAndroidBridge, sharePdfViaAndroidBridge } from './play-mode.js';
@@ -665,7 +666,7 @@ function renderResultView(english) {
     <nav class="tri-section-tabs" aria-label="Trisakka Sections">
       ${SECTIONS.map(([id, mm, en]) => `<button type="button" data-tri-section="${id}" class="${triState.section === id ? 'selected' : ''}">${escHtml(english ? en : mm)}</button>`).join('')}
     </nav>
-    <main class="ak-sys-main tri-result-main">
+    <main class="ak-sys-main tri-result-main">${shareChart('trisakka',r,english)}
       ${triState.saveNotice ? `<div class="ios-notice-banner info">${escHtml(triState.saveNotice)}</div>` : ''}
       <div class="ak-section-stack">${renderResultSection(r, english)}</div>
     </main>

@@ -1,3 +1,4 @@
+import { shareChart } from '../community.js';
 import { offlineEdition } from '../offline/ui.js';
 import { currentWallet } from '../kp-access.js';
 import { hasSystemPremiumAccess } from './plans-wallet.js';
@@ -1675,7 +1676,7 @@ export function renderVargasScreen(appHeader, english) {
   return `
     ${appHeader(t('ဝဂ္ဂစက်များ (၂၀ မျိုး)', 'Varga Charts'), true)}
     <main class="vg-page">
-      <div class="vg-dossier">
+      ${shareChart('vargas',vChart,english,activeDef.factor)}<div class="vg-dossier">
         <div>
           <strong>${escHtml(vState.name || t('ဇာတာရှင်', 'Native'))}</strong>
           <small>${escHtml(`${pad(vState.day)}/${pad(vState.month)}/${vState.year} · ${pad(vState.hour)}:${pad(vState.min)} · ${vState.cityName}`)}</small>

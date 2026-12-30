@@ -100,6 +100,11 @@ export function renderIOSFloatingTabBar(screen, english) {
       icon: '<path d="M21 14a4 4 0 0 1-4 4H9l-6 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3z"/><path d="M10 8a2 2 0 1 1 3 1.75c-.7.4-1 .7-1 1.25M12 14h.01"/>'
     },
     {
+      id: 'community',
+      label:t('ရပ်ဝန်း','Community'),
+      icon:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a7 6 0 0 1 14 0v2M16 5a3 3 0 0 1 0 6m2 3q4 1 4 6"/>'
+    },
+    {
       id: 'key',
       label: t('Key ဖြည့်ရန်', 'Enter Key'),
       icon: '<circle cx="8" cy="9" r="5"/><path d="m12 13 8 8m-4-4 3-3m-6 0 3-3"/>'

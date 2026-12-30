@@ -1,3 +1,4 @@
+import { shareChart } from '../community.js';
 import { escHtml as e } from './script-loader.js';
 import { formatWestern } from './msann-calendar.js';
 
@@ -217,7 +218,7 @@ export function renderMSannResult(result, tr, days) {
   const { name, birth, reference, age, values } = result;
   const highlight = '၁၂၃၄၅၆၀'[birth[3]];
   const fmtDot = d => formatWestern(d, '.');
-  return `<section class="msann-result-android">
+  return `<section class="msann-result-android">${shareChart('msann',values,tr('mm','en')==='en')}
     <div class="msann-lime-bar">
       <button type="button" class="msann-save-img-btn" data-ms-action="export">${tr('Save As Image','Save As Image')}</button>
       <label class="msann-hide-switch">
