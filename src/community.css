@@ -49,3 +49,4 @@ dialog.ak-intro{width:min(92vw,420px);margin:auto;max-height:90dvh;padding:24px}
 .ak-practice{background:#f4f6ff;border:1px solid #d9def3;border-radius:16px;color:#23305e;margin:12px 0;padding:16px;font-size:14px;line-height:1.9}
 .ak-practice p{margin:7px 0}
 .ak-practice a{display:block;text-decoration:none;font-weight:bold;color:#423394;padding:8px 0}
+.ak-contest{background:#fff9ec;border-color:#e9d7ae}.ak-contest ol{padding-left:24px}.ak-contest details{margin:8px 0;background:#fff}

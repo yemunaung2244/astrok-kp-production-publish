@@ -44,3 +44,13 @@ test('optional question accompanies original file without adding profile fields'
  assert.deepEqual(chartPayload(file,'   '),{files:[file]})
  assert.deepEqual(chartPayload(file,'  ဘယ်လိုဖတ်မလဲ။  '),{files:[file],text:'ဘယ်လိုဖတ်မလဲ။'})
 })
+
+test('Sunday contest links to the bot and explains prizes in both languages',()=>{
+ for(const en of [true,false]){
+ const html=community(en)
+ assert.match(html,/AstroKpro_bot\?start=quiz/)
+ assert.match(html,/5,000 MMK/)
+ assert.match(html,/3,000 MMK/)
+ assert.match(html,en?/60 points/:/၆၀ မှတ်/)
+ }
+})

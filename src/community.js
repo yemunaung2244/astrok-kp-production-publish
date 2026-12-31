@@ -39,6 +39,11 @@ export function community(en){
  <p>${lesson.hour<7?t('မနက် ၇ နာရီမှာ စတင်ပါမယ်။','Starts at 7 AM Myanmar time.'):lesson.question}</p>
  ${lesson.hour>=20?`<details><summary>${t('အဖြေကြည့်ရန်','Show explanation')}</summary><p>${lesson.answer}</p></details>`:''}
  ${link(lesson.url,t('ယနေ့ ဆွေးနွေးခန်း','Today’s topic'))}</div>
+ <div class="ak-practice ak-contest"><strong>🏆 ${t('တနင်္ဂနွေ ပညာစမ်းပြိုင်ပွဲ','Sunday quiz')}</strong>
+ <p>${t('မနက် ၇ နာရီမှ ည ၈ နာရီမတိုင်မီ အခမဲ့ဖြေပါ။ အကောင့်တစ်ခု တစ်ကြိမ်သာ။','Free entry on Sundays, 7 AM to before 8 PM Myanmar time. One entry per account.')}</p>
+ <ol><li>${t('KP ပညာရှင်အဆင့် တစ်လစာ','KP Premium · 1 month')}</li><li>Wallet · 5,000 MMK</li><li>Wallet · 3,000 MMK</li></ol>
+ <details><summary>${t('အမှတ်ပေးနည်းနဲ့ ဆုထုတ်နည်း','Scoring and rewards')}</summary><p>${t('အဖြေမှန် ၆၀ မှတ်၊ တွက်နည်းမှန် ၄၀ မှတ်။ ၆၀ မှတ်နဲ့အထက်မှာ အမှတ်တူရင် အရင်ဖြေပြီးသူ ဦးစားပေးပါတယ်။ ည ၈ နာရီမှာ ရလဒ်ကြည့်ပါ။ Admin အတည်ပြုပြီးရင် တစ်စက်သုံး Key ကို Bot က သီးသန့်ပို့ပါမယ်။','60 points for the answer and 40 for the method. Minimum 60. Earlier completions win ties. Results at 8 PM. The bot sends single-device keys privately after admin approval.')}</p></details>
+ ${link('https://t.me/AstroKpro_bot?start=quiz',t('ပြိုင်ပွဲဝင်ရန် · အမှတ်ကြည့်ရန်','Enter quiz · View results'))}</div>
  ${practiceSettings(en)}
  <input type="search" aria-label="${t('ကဏ္ဍရှာရန်','Search topics')}" placeholder="${t('ကဏ္ဍရှာရန် · KP၊ ဆန်း၊ တားရော့…','Search topics · KP, M-Sann, Tarot…')}">
  <p hidden role="status">${t('ကဏ္ဍမတွေ့ပါ။ အခြားစာလုံးနဲ့ ရှာကြည့်ပါ။','No topics found. Try another word.')}</p>
