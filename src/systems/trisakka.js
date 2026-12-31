@@ -218,6 +218,7 @@ function renderTrisakkaChartCard(source, typeId, title, english) {
       showHouseCusps: false,
       centerLabel: english ? 'Tri' : 'တြိစက္က'
     })}
+    ${shareChart('trisakka',english)}
   </div>`;
 }
 
@@ -666,7 +667,7 @@ function renderResultView(english) {
     <nav class="tri-section-tabs" aria-label="Trisakka Sections">
       ${SECTIONS.map(([id, mm, en]) => `<button type="button" data-tri-section="${id}" class="${triState.section === id ? 'selected' : ''}">${escHtml(english ? en : mm)}</button>`).join('')}
     </nav>
-    <main class="ak-sys-main tri-result-main">${shareChart('trisakka',r,english)}
+    <main class="ak-sys-main tri-result-main">
       ${triState.saveNotice ? `<div class="ios-notice-banner info">${escHtml(triState.saveNotice)}</div>` : ''}
       <div class="ak-section-stack">${renderResultSection(r, english)}</div>
     </main>

@@ -49,7 +49,7 @@ function drawTable(ctx, section, top) {
   return y;
 }
 
-export async function exportChartTwo(sheet) {
+export async function chartTwoCanvas(sheet) {
   await document.fonts.ready;
   const canvas = document.createElement('canvas');
   canvas.width = 2400;
@@ -82,6 +82,11 @@ export async function exportChartTwo(sheet) {
   });
   const end = drawTable(ctx, sheet.querySelector('.chart-two-planets'), 730);
   drawTable(ctx, sheet.querySelector('.chart-two-cusps'), end + 14);
+  return canvas;
+}
+
+export async function exportChartTwo(sheet) {
+  const canvas = await chartTwoCanvas(sheet);
   const jpeg = canvas.toDataURL('image/jpeg', 0.96);
   if (!jpeg.startsWith('data:image/jpeg;base64,')) throw new Error('JPEG unavailable');
   if (window.AstroKAndroid) {

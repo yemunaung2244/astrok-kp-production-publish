@@ -1,44 +1,121 @@
+import {chartTwoCanvas} from './chart-two-jpeg.js'
 const group='https://t.me/+q27I6QZ7l1EzNzk9'
 const ids={kp:2,msann:3,trisakka:4,vargas:5,tarot:6,numerology:7,practice:8,quiz:9,questions:10,lessons:11,news:12,support:13}
 const topics=[
  ['kp','KP နက္ခတ်ဗေဒင်','KP Astrology'],['msann','ခေတ်သစ်ဆန်းဗေဒင်','M-Sann'],['trisakka','တြိစက္က','Trisakka'],['vargas','ဝဂ္ဂစက်များ','Varga charts'],['tarot','တားရော့','Tarot'],['numerology','ဂဏန်းဗေဒင်','Numerology'],['practice','ဇာတာအဟော လေ့ကျင့်ခန်း','Chart practice'],['quiz','ပညာစမ်းပြိုင်ပွဲ','Weekly quiz'],['questions','အမေးအဖြေ','Questions'],['lessons','အခမဲ့သင်ခန်းစာများ','Free lessons'],['news','ကြေညာချက်များ','Announcements'],['support','ဆော့ဖ်ဝဲအကူအညီ','App support']]
 const topic=k=>ids[k]?'https://t.me/c/5788078621/'+ids[k]:group
 const link=(url,label)=>url?`<a href="${url}" target="_blank" rel="noopener noreferrer">${label} <span>↗</span></a>`:''
+const normalizeTopic=value=>value.toLowerCase().replace(/[\s-]/g,"")
+export const matchesTopic=(i,query)=>normalizeTopic(topics[i].join(" ")).includes(normalizeTopic(query))
 export function community(en){
  const t=(a,b)=>en?b:a
- return `<main class="entry-content ak-community"><section><small>ASTROK PRO　/　COMMUNITY</small><h1>AstroK ပညာရပ်ဝန်း</h1><p>${t('အတူလေ့လာ၊ အတူမျှဝေ၊ အတူတိုးတက်ကြစို့။','Learn and share with fellow astrologers.')}</p>${link(group,t('Telegram အဖွဲ့ဝင်ရန်','Join on Telegram'))}</section><p>${t('ပထမဆုံး Telegram အဖွဲ့ဝင်ပြီးမှ အောက်ကကဏ္ဍတွေကို ဖွင့်ပါ။ ဇာတာရှင် ခွင့်ပြုမှသာ မျှဝေပါ။ ကိုယ်ရေးအချက်အလက်၊ ငွေလွှဲပြေစာနဲ့ Key တွေ မတင်ပါနဲ့။','Join first, then open a topic. Share only with consent. Keep personal details, receipts and keys private.')}</p>${[0,6].map((start,i)=>`<h2>${i?t('လေ့လာရေးနှင့် အကူအညီ','Learning & support'):t('ပညာရပ်အလိုက် ဆွေးနွေးရန်','Discussion topics')}</h2><article>${topics.slice(start,start+6).map(([k,m,e],j)=>link(topic(k),`<b>${String(start+j+1).padStart(2,'0')}</b> ${t(m,e)}`)).join('')}</article>`).join('')}</main>`
+ const headings=[t('ပညာရပ်အလိုက် ဆွေးနွေးရန်','Discussion topics'),t('လေ့လာရေးနှင့် အကူအညီ','Learning & support')]
+ return `<main class="entry-content ak-community">
+ <section><small>ASTROK PRO　/　COMMUNITY</small><h1>AstroK ပညာရပ်ဝန်း</h1>
+ <p>${t('ဆရာတွေနဲ့ သင်တန်းသားတွေ အတူတူ ဇာတာလေ့လာပြီး အတွေ့အကြုံ မျှဝေကြရအောင်။','Study charts and share experiences with teachers and students.')}</p>
+ ${link(group,t('Telegram အဖွဲ့ဝင်ရန်','Join on Telegram'))}</section>
+ <p>${t('အဖွဲ့ဝင်ပြီးသားဆိုရင် ဆွေးနွေးချင်တဲ့ ကဏ္ဍကို တိုက်ရိုက်ဖွင့်နိုင်ပါတယ်။','Already a member? Open any topic below.')}</p>
+ <input type="search" aria-label="${t('ကဏ္ဍရှာရန်','Search topics')}" placeholder="${t('ကဏ္ဍရှာရန် · KP၊ ဆန်း၊ တားရော့…','Search topics · KP, M-Sann, Tarot…')}">
+ <p hidden role="status">${t('ကဏ္ဍမတွေ့ပါ။ အခြားစာလုံးနဲ့ ရှာကြည့်ပါ။','No topics found. Try another word.')}</p>
+ ${headings.map((heading,i)=>`<div data-topics><h2>${heading}</h2><article>${topics.slice(i*6,i*6+6).map(([k,m,e],j)=>link(topic(k),`<b>${String(i*6+j+1).padStart(2,'0')}</b><strong>${t(m,e)}<em>${t(e,m)}</em></strong>`)).join('')}</article></div>`).join('')}
+ <details><summary>${t('ဇာတာပုံ ဘယ်လိုမျှဝေမလဲ','How to share a chart')}</summary><p>${t('KP၊ ဆန်း၊ တြိစက္က သို့မဟုတ် ဝဂ္ဂစက် ရလဒ်မှာ “မူရင်းဇာတာပုံ မျှဝေရန်” ကိုနှိပ်ပါ။ ပုံကိုစစ်ပြီး ဇာတာရှင်ရဲ့ခွင့်ပြုချက်ရှိမှ ပုံသိမ်းပါ။ ဆွေးနွေးခန်းဖွင့်ပြီး သိမ်းထားတဲ့ပုံကို တွဲပို့ပါ။','On a KP, M-Sann, Trisakka or Varga result, select Share original chart. Review the image, confirm consent, save it and attach it in the topic.')}</p></details>
+ <p>${t('ကိုယ်ရေးအချက်အလက်၊ ငွေလွှဲပြေစာနဲ့ Key တွေ မတင်ပါနဲ့။','Keep personal details, receipts and keys private.')}</p></main>`
 }
-const planets=['တနင်္ဂနွေ','တနင်္လာ','အင်္ဂါ','ဗုဒ္ဓဟူး','ကြာသပတေး','သောကြာ','စနေ','ရာဟု','ကိတ်']
-const signs='မိဿ ပြိဿ မေထုန် ကရကဋ် သိဟ် ကန် တူ ဗြိစ္ဆာ ဓနု မကရ ကုံ မိန်'.split(' ')
-export function shareChart(k,r,en=false,factor=0){
- const rows=k==='msann'?['gg','cc','dd','ee','bb','aa','ff'].map(key=>/^[၀-၉0-9]$/.test(r[key])?r[key]:'–'):r.planets.filter(p=>planets.includes(p.name)&&Number.isFinite(p.longitude)).map(p=>p.name+' · '+signs[Math.floor(((p.longitude%360+360)%360)/30)])
- const title=topics.find(x=>x[0]===k)[1]+(k==='vargas'?' D'+Number(factor):k==='msann'?' · မူလမဟာဘုတ်':'')
- return `<button class="ak-discuss" type="button" data-discuss="${encodeURIComponent(JSON.stringify({k,title,rows,en}))}">${en?'Share with community':'ပညာရပ်ဝန်းသို့ မျှဝေရန်'} ↗</button>`
+if(typeof document!=='undefined')document.addEventListener('input',event=>{
+ if(!event.target.matches('.ak-community input[type=search]'))return
+ const root=event.target.closest('.ak-community')
+
+ const query=event.target.value
+ root.querySelectorAll('article a').forEach((a,i)=>{
+   a.hidden=!matchesTopic(i,query)
+ })
+ root.querySelectorAll('[data-topics]').forEach(group=>group.hidden=!group.querySelector('a:not([hidden])'))
+ root.querySelector('[role=status]').hidden=!!root.querySelector('article a:not([hidden])')
+})
+export function shareChart(k,en=false){
+ return `<button class="ak-discuss" type="button" data-discuss="${k}" lang="${en?'en':'my'}">${en?'Share original chart':'မူရင်းဇာတာပုံ မျှဝေရန်'} ↗</button>`
 }
-if(typeof document!=='undefined')document.addEventListener('click',event=>{
+
+async function renderOriginal(button){
+ await document.fonts.ready
+ const source=button.previousElementSibling
+ if(source?.matches('.ios-chart-two'))return chartTwoCanvas(source)
+ const canvas=document.createElement('canvas')
+ canvas.width=1680
+ canvas.height=1680
+ const ctx=canvas.getContext('2d')
+ if(button.dataset.discuss==='msann'){
+   const cards=button.closest('.msann-result-android').querySelectorAll('.msann-squares .msann-mb-card:not(.msann-name-col-card)')
+   if(cards.length!==3)throw Error('Missing charts')
+   canvas.height=680
+   ctx.fillStyle='#fff';ctx.fillRect(0,0,1680,680)
+   ctx.textAlign='center';ctx.textBaseline='middle'
+   cards.forEach((card,i)=>{
+     card.querySelectorAll('td').forEach((cell,j)=>{
+       const x=25+i*560+j%3*170,y=30+Math.floor(j/3)*170
+       const style=getComputedStyle(cell.querySelector('button')||cell)
+       ctx.fillStyle=getComputedStyle(cell).backgroundColor
+       ctx.fillRect(x,y,170,170);ctx.strokeRect(x,y,170,170)
+       ctx.fillStyle=style.color;ctx.font='bold 64px '+style.fontFamily
+       ctx.fillText(cell.textContent.trim(),x+85,y+85,154)
+     })
+     ctx.fillStyle='#202851';ctx.font='bold 40px sans-serif'
+     ctx.fillText(card.querySelector('figcaption').textContent,280+i*560,602,510)
+   })
+   return canvas
+ }
+ if(!source?.matches('svg.kp-chart'))throw Error('Missing chart')
+ const copy=source.cloneNode(true)
+ copy.setAttribute('width','1680');copy.setAttribute('height','1680')
+ const nodes=source.querySelectorAll('*')
+ copy.querySelectorAll('*').forEach((node,i)=>{
+   const style=getComputedStyle(nodes[i])
+   for(const prop of ['fill','stroke','stroke-width','stroke-dasharray','stroke-linecap','stroke-linejoin','fill-opacity','stroke-opacity','opacity','font-family','font-size','font-weight','text-anchor','dominant-baseline','letter-spacing','visibility','display']){
+     node.style.setProperty(prop,style.getPropertyValue(prop))
+   }
+ })
+ const image=new Image()
+ image.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(copy))
+ await image.decode()
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,1680,1680)
+ ctx.drawImage(image,0,0,1680,1680)
+ return canvas
+}
+
+if(typeof document!=='undefined')document.addEventListener('click',async event=>{
  const btn=event.target.closest('[data-discuss]')
- if(!btn)return
- const {k,title,rows,en}=JSON.parse(decodeURIComponent(btn.dataset.discuss))
+ if(!btn||btn.disabled)return
+ const k=btn.dataset.discuss,en=btn.lang==='en'
  const t=(a,b)=>en?b:a
  const d=document.createElement('dialog')
  d.className='ak-preview'
- d.innerHTML=`<form method="dialog"><button aria-label="Close">×</button></form><h3>${t('မျှဝေမည့်ဇာတာ','Chart preview')}</h3><canvas width="840" height="1040"></canvas><label><input type="checkbox"> ${t('ဇာတာရှင်ရဲ့ ခွင့်ပြုချက် ရရှိထားပါတယ်။','I have permission to share this chart.')}</label><p>${t('Telegram မှာ AstroK ပညာရပ်ဝန်းကို ရွေးပါ။ တိုက်ရိုက်ပို့မရရင် ပုံကိုသိမ်းပြီး သက်ဆိုင်ရာကဏ္ဍမှာ တင်ပါ။','Choose AstroK in Telegram, or save and attach the image in the topic.')}</p><button class="ak-discuss" disabled>${t('ပုံမျှဝေရန်','Share image')}</button><button class="ak-discuss" disabled>${t('ပုံသိမ်းရန်','Save image')}</button>${link(group,t('အဖွဲ့ဝင်ရန်','Join group'))}${link(topic(k),t('ဆွေးနွေးခန်းဖွင့်ရန်','Open topic'))}`
+ d.innerHTML=`<form method="dialog"><button aria-label="Close">×</button></form><h3>${t('မူရင်းဇာတာပုံ','Original chart')}</h3><p role="status">${t('ပုံထုတ်နေပါတယ်…','Preparing image…')}</p><div hidden>
+ <label><input type="checkbox"> ${t('ဇာတာရှင်ရဲ့ ခွင့်ပြုချက် ရရှိထားပါတယ်။','I have permission to share this chart.')}</label>
+ <button class="ak-discuss" disabled>${t('ပုံမျှဝေရန်','Share image')}</button><button class="ak-discuss" disabled>${t('ပုံသိမ်းရန်','Save image')}</button>
+ <p>${t('Telegram မှာ AstroK ပညာရပ်ဝန်းနဲ့ သက်ဆိုင်ရာကဏ္ဍကို ရွေးပါ။ တိုက်ရိုက်ပို့မရရင် ပုံသိမ်းပြီး ဆွေးနွေးခန်းမှာ တွဲပို့ပါ။','Select the community topic in Telegram or save and attach the image there.')}</p>
+ ${link(topic(k),t('ဆွေးနွေးခန်းဖွင့်ရန်','Open topic')+' · '+topics.find(x=>x[0]===k)[en?2:1])}${link(group,t('အဖွဲ့ဝင်ရန်','Join group'))}</div>`
  document.body.append(d);d.onclose=()=>d.remove();d.showModal()
- const canvas=d.querySelector('canvas'),c=canvas.getContext('2d')
- c.fillStyle='#151d46';c.fillRect(0,0,840,1040);c.textAlign='center'
- function line(str,x,y,size,color='#fff',width=740){c.fillStyle=color;c.font='bold '+size+'px sans-serif';c.fillText(str,x,y,width)}
- line('AstroK ပညာရပ်ဝန်း',420,108,38,'#f7ce87');line(title,420,204,44)
- if(k==='msann') rows.forEach((v,i)=>{const x=i===0?420:220+200*((i-1)%3),y=i===0?370:i<=3?570:770;c.strokeStyle='#929aca';c.strokeRect(x-100,y-100,200,200);line(v,x,y+18,62)})
- else rows.forEach((s,i)=>line(s,420,305+72*i,35,i%2?'#c9d7ff':'white'))
- line('ASTROK PRO',420,990,25,'#f7ce87')
+ const status=d.querySelector('[role=status]')
  const [share,save]=d.querySelectorAll('.ak-discuss'),consent=d.querySelector('input')
- canvas.toBlob(blob=>{
- if(!blob)return
- const file=new File([blob],'AstroK-chart.png',{type:'image/png'})
- share.hidden=!navigator.canShare?.({files:[file]})
- consent.onchange=()=>{share.disabled=save.disabled=!consent.checked}
- consent.onchange()
- save.onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
- share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(err){if(err.name!=='AbortError')save.click()}}
- })
+ try{
+   const canvas=await renderOriginal(btn)
+   const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.96))
+   if(!blob)throw Error('Image unavailable')
+   if(!d.open)return
+   const file=new File([blob],`AstroK-${k}.jpg`,{type:blob.type})
+   status.before(canvas);status.textContent=''
+   share.hidden=true
+   try{share.hidden=!(navigator.share&&navigator.canShare?.({files:[file]}))}catch{}
+   consent.onchange=()=>{share.disabled=save.disabled=!consent.checked}
+   save.onclick=()=>{
+     if(window.AstroKAndroid?.saveChartJpeg){
+       const result=window.AstroKAndroid.saveChartJpeg(canvas.toDataURL('image/jpeg',0.96).split(',')[1])
+       status.textContent=result==='saved'?t('ပုံသိမ်းပြီးပါပြီ။','Saved.'):t('ပုံသိမ်းခွင့် စစ်ပေးပါ။','Check storage permissions.')
+       return
+     }
+     const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
+   }
+   share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(err){if(err.name!=='AbortError')status.textContent=t('ပုံကို သိမ်းပြီး တွဲပို့ပေးပါ။','Save and attach the image instead.')}}
+   d.querySelector('div').hidden=false
+ }catch{status.textContent=t('ဇာတာပုံထုတ်မရပါ။ ဇာတာကို ပြန်ဖွင့်ပြီး ထပ်စမ်းပါ။','Unable to create image. Reopen the chart and try again.')}
 })

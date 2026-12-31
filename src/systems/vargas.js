@@ -1542,6 +1542,7 @@ export function renderVargasScreen(appHeader, english) {
           </select>
         </div>
         ${renderKPChart(vChart, vState.style, 'Classic', 1, english)}
+    ${shareChart('vargas',english)}
       </section>
 
       <section class="vg-sheet">
@@ -1676,7 +1677,7 @@ export function renderVargasScreen(appHeader, english) {
   return `
     ${appHeader(t('ဝဂ္ဂစက်များ (၂၀ မျိုး)', 'Varga Charts'), true)}
     <main class="vg-page">
-      ${shareChart('vargas',vChart,english,activeDef.factor)}<div class="vg-dossier">
+      <div class="vg-dossier">
         <div>
           <strong>${escHtml(vState.name || t('ဇာတာရှင်', 'Native'))}</strong>
           <small>${escHtml(`${pad(vState.day)}/${pad(vState.month)}/${vState.year} · ${pad(vState.hour)}:${pad(vState.min)} · ${vState.cityName}`)}</small>
