@@ -847,6 +847,8 @@
     .booklet-export-page .pred-card-title { min-width:0; overflow-wrap:anywhere; }
     .booklet-export-page :is(.pred-para,.reason-prose p,.booklet-note,.booklet-detail-heading,.consult-summary p,.consult-summary li,.consult-summary h4) { font-size:15pt; line-height:1.65; }
     .booklet-export-page .booklet-export-number { position:absolute; right:49px; bottom:14px; margin:0; font-size:10pt; color:#7a6b5c; }
+    /* Default-deny display: PDF/printing must never flash for free or M-Sann Premium. */
+    html:not([data-thawuthti-tier="vault"]) [data-vault-only] { display:none !important; }
     .sheet-pdf-button { width:100%; }
     .pred-header .sheet-pdf-button { width:auto; }
     .booklet-pred-action { display:flex; flex-wrap:wrap; gap:5px; justify-content:flex-end; }
@@ -907,7 +909,7 @@
     </header>
 
     <div id="toast" class="toast">သိမ်းဆည်းပြီးပါပြီ</div>
-    <div id="thawuthti-access-note" class="thawuthti-access-note" role="status">ဇာတာတွက်ရန် အခမဲ့ · အဟောနှင့် မှတ်တမ်း M-Sann Premium · PDF ဘဏ်တိုက်</div>
+    <div id="thawuthti-access-note" class="thawuthti-access-note" role="status">ဇာတာတွက်ရန် အခမဲ့ · အဟောနှင့် မှတ်တမ်း M-Sann Premium</div>
 
     <main>
       <!-- ==================== PAGE 1: တွက်ကိန်းစာမျက်နှာ ==================== -->
@@ -1004,7 +1006,7 @@
                 <p id="sheet-status" class="sheet-status"></p>
                 <p id="sheet-period-info" class="sheet-period-info hidden"></p>
               </div>
-              <div class="sheet-tools"><button type="button" aria-label="ပြင်မည်" title="ပြင်မည်" onclick="toggleInputForm(true)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='m14 5 5 5M4 20l5-1 12-12a2 2 0 0 0-4-4L5 15l-1 5z'/></svg></button><button type="button" aria-label="ပုံနှိပ်မည်" title="ပုံနှိပ်မည်" onclick="printChart()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M7 8V3h10v5M7 17H4V9h16v8h-3M7 13h10v8H7z'/><path d='M17 11h1'/></svg></button><button type="button" aria-label="ဇာတာအသစ်" title="ဇာတာအသစ်" onclick="startNewSheetChart()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M12 5v14M5 12h14'/></svg></button><button type="button" aria-label="မှတ်တမ်း" title="မှတ်တမ်း" onclick="switchMainTab('saved')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M3 18V6h7l2 3h9l-3 9H3z'/></svg></button></div>
+              <div class="sheet-tools"><button type="button" aria-label="ပြင်မည်" title="ပြင်မည်" onclick="toggleInputForm(true)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='m14 5 5 5M4 20l5-1 12-12a2 2 0 0 0-4-4L5 15l-1 5z'/></svg></button><button type="button" aria-label="ပုံနှိပ်မည်" title="ပုံနှိပ်မည်" data-vault-only onclick="printChart()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M7 8V3h10v5M7 17H4V9h16v8h-3M7 13h10v8H7z'/><path d='M17 11h1'/></svg></button><button type="button" aria-label="ဇာတာအသစ်" title="ဇာတာအသစ်" onclick="startNewSheetChart()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M12 5v14M5 12h14'/></svg></button><button type="button" aria-label="မှတ်တမ်း" title="မှတ်တမ်း" onclick="switchMainTab('saved')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d='M3 18V6h7l2 3h9l-3 9H3z'/></svg></button></div>
             </header>
             <div class="sheet-year" aria-label="ကောဇာနှစ် ရွှေ့တွက်ရန်">
               <button id="sheet-year-prev" type="button" onclick="changeChartYear(-1)">‹ ယခင်နှစ်</button>
@@ -1014,8 +1016,8 @@
             <p id="sheet-year-change" class="sheet-year-change hidden" aria-live="polite"></p>
             <div id="sheet-body"></div>
           </section>
-          <button type="button" class="sheet-pdf-button" onclick="openChartBooklet()">ဇာတာနှင့် အဟော PDF ထုတ်ရန်</button>
-            <button type="button" class="sheet-pdf-button" onclick="openChartBooklet('short')">အတိုချုပ် PDF</button>
+          <button type="button" class="sheet-pdf-button" data-vault-only onclick="openChartBooklet()">ဇာတာနှင့် အဟော PDF ထုတ်ရန်</button>
+            <button type="button" class="sheet-pdf-button" data-vault-only onclick="openChartBooklet('short')">အတိုချုပ် PDF</button>
 
           <div hidden class="hidden">
           <div id="chart-overview" class="card"></div>
@@ -1110,7 +1112,7 @@
               <h2 class="pred-title">အဟောများ</h2>
               <div id="pred-subtitle" class="sec-sub"></div>
             </div>
-            <div class="booklet-pred-action"><button type="button" onclick="switchMainTab('calc')" class="btn-soft btn-soft-accent">တွက်ကိန်းကြည့်ရန်</button><button type="button" class="sheet-pdf-button" onclick="openChartBooklet()">PDF ထုတ်ရန်</button><button type="button" class="sheet-pdf-button" onclick="openChartBooklet('short')">အတိုချုပ် PDF</button></div>
+            <div class="booklet-pred-action"><button type="button" onclick="switchMainTab('calc')" class="btn-soft btn-soft-accent">တွက်ကိန်းကြည့်ရန်</button><button type="button" class="sheet-pdf-button" data-vault-only onclick="openChartBooklet()">PDF ထုတ်ရန်</button><button type="button" class="sheet-pdf-button" data-vault-only onclick="openChartBooklet('short')">အတိုချုပ် PDF</button></div>
           </div>
 
           <label class="pred-focus-select" for="pred-topic">
@@ -1203,7 +1205,7 @@
   </div>
 
 
-  <section id="booklet-preview" aria-label="ဇာတာနှင့် အဟော PDF အစမ်းကြည့်ရန်" hidden>
+  <section id="booklet-preview" data-vault-only aria-label="ဇာတာနှင့် အဟော PDF အစမ်းကြည့်ရန်" hidden>
     <div class="booklet-toolbar">
       <button type="button" onclick="closeChartBooklet()">နောက်သို့</button>
       <div class="booklet-mode" role="group" aria-label="PDF အမျိုးအစား"><button type="button" id="booklet-mode-short" onclick="openChartBooklet('short')">အတိုချုပ်</button><button type="button" id="booklet-mode-full" onclick="openChartBooklet('full')">အပြည့်အစုံ</button></div>
@@ -3808,8 +3810,8 @@
       root.dataset.thawuthtiTier = tier;
       const note = document.getElementById('thawuthti-access-note');
       note.textContent = tier === 'vault' ? 'ဘဏ်တိုက် Premium · အားလုံးအသုံးပြုနိုင်ပါသည်။' :
-        tier === 'premium' ? 'M-Sann Premium · PDF ထုတ်ရန် ဘဏ်တိုက် Premium လိုအပ်သည်။' :
-        'ဇာတာတွက်ရန် အခမဲ့ · အဟောနှင့် မှတ်တမ်း M-Sann Premium · PDF ဘဏ်တိုက်';
+        tier === 'premium' ? 'M-Sann Premium · အဟောနှင့် မှတ်တမ်း' :
+        'ဇာတာတွက်ရန် အခမဲ့ · အဟောနှင့် မှတ်တမ်း M-Sann Premium';
       if (lostView()) {
         note.textContent = tier === 'free' ? 'M-Sann Premium သို့မဟုတ် ဘဏ်တိုက် Premium လိုအပ်ပါသည်။' : 'ပစ္စည်းပျောက် · M-Sann';
         if (tier === 'free') document.getElementById('lost-result-container').replaceChildren();

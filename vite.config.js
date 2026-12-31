@@ -51,7 +51,11 @@ export default defineConfig(({ mode }) => ({
     apply: 'build',
     generateBundle() {
       // One authoritative source, distinct path to let already-installed cache-first clients fetch the revised calculator.
-      this.emitFile({type:'asset', fileName:'thawuthti-sann/calculator-v2.html', source:readFileSync(new URL('./public/thawuthti-sann/index.html', import.meta.url))});
+      const source = readFileSync(new URL('./public/thawuthti-sann/index.html', import.meta.url));
+      // Preserve the earlier route for installed app versions as well.
+      for (const file of ['calculator-v2.html','calculator-v3.html']) {
+        this.emitFile({type:'asset', fileName:'thawuthti-sann/'+file, source});
+      }
     }
   }, {
     name: 'pdfjs-reader-assets',

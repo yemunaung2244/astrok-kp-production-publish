@@ -10,7 +10,7 @@ test('Thawuthti is an advanced route with an isolated same-origin calculator and
   assert.match(main,/thawuthti:\(\)=>renderThawuthtiScreen/);
   assert.match(main,/'msann','thawuthti','muhurat'/);
   assert.match(module,/thawuthti-sann\//);
-  assert.match(module,/calculator-v2\.html/);
+  assert.match(module,/calculator-v3\.html/);
   assert.match(module,/allow-same-origin/);
   assert.match(module,/hasSystemPremiumAccess\(wallet, 'myanmar'\)/);
   assert.match(module,/isBankVaultActive\(wallet\)/);
@@ -119,7 +119,7 @@ test('Sann top mode tabs are gone; M-Sann gets the same premium-only lost calcul
   assert.match(main,/state.screen === 'msann' \? '\.msann-lost-frame'/);
   assert.match(main,/document.querySelector\(frame\)\?\.contentWindow !== caller/);
   assert.match(module,/lost \? '\?view=lost'/);
-  assert.match(vite,/fileName:'thawuthti-sann\/calculator-v2.html'/);
+  assert.match(vite,/'calculator-v2\.html','calculator-v3\.html'/);
   assert.match(html,/function renderMisplacedResult\(\) \{\s*if \(!lostView\(\) \|\| !hasThawuthtiAccess\('premium'\)\) return/);
   assert.match(html,/function handleStolenCalculate\(e\) \{\s*e.preventDefault\(\); if \(!lostView\(\) \|\| !requireThawuthtiAccess\('premium'\)\) return/);
 });
@@ -144,4 +144,18 @@ test('lost view selection and tier changes cannot reveal birth, removed modes or
   tier='premium';vm.runInContext("switchCalcMode('birth');switchCalcMode('lost');switchCalcMode('kakkin');switchCalcMode('almanac')",c);
   assert.equal(nodes.get('mode-panel-birth').hidden,false);
   assert.equal(nodes.get('mode-panel-lost').hidden,true);
+});
+
+test('PDF and printing controls and preview are hidden by default and only visible at Vault tier',()=>{
+  const html=read('../public/thawuthti-sann/index.html');
+  const css=html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  assert.match(css,/html:not\(\[data-thawuthti-tier="vault"\]\) \[data-vault-only\] \{ display:none !important; \}/);
+  const entries=[...html.matchAll(/<button[^>]+onclick="(?:printChart\(\)|openChartBooklet\([^"]*\))"[^>]*>/g)].map(m=>m[0]);
+  const entryPoints=entries.filter(tag=>!tag.includes('booklet-mode-'));
+  assert.equal(entryPoints.length,5);
+  assert.ok(entryPoints.every(tag=>/\bdata-vault-only\b/.test(tag)),entryPoints.join(' '));
+  assert.match(html,/<section id="booklet-preview" data-vault-only[^>]* hidden>/);
+  assert.doesNotMatch(html.match(/<div id="thawuthti-access-note"[^>]*>[^<]+/)[0],/PDF/);
+  assert.match(html,/tier === 'premium' \? 'M-Sann Premium · အဟောနှင့် မှတ်တမ်း'/);
+  assert.match(html,/tier !== 'vault' && !document.getElementById\('booklet-preview'\).hidden\) closeChartBooklet\(\)/);
 });

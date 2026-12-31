@@ -14,7 +14,7 @@ export function thawuthtiTier(wallet) {
 
 // Use an asset path not present in older cache manifests; keep index.html for existing direct links.
 export function sannCalculatorPath(base, lost = false) {
-  const file = import.meta.env?.DEV ? 'index.html' : 'calculator-v2.html';
+  const file = import.meta.env?.DEV ? 'index.html' : 'calculator-v3.html';
   return base + 'thawuthti-sann/' + file + (lost ? '?view=lost' : '');
 }
 
