@@ -1,5 +1,4 @@
 import { planDisplayName } from '../plan-labels.js';
-import { isPlayStoreBuild } from '../systems/play-mode.js';
 import './key.css';
 
 export const offlineEdition = import.meta.env.MODE === 'offline';
@@ -171,18 +170,6 @@ export function offlinePlanPanel(english, error, busy, wallet) {
         ${error ? `<p class="key-error" role="alert">${escapeHtml(error)}</p>` : ''}
       </form>
     </section>
-    ${isPlayStoreBuild ? '' : `<section class="key-entry-card" aria-label="${t('ငွေချေမှု အကူအညီ', 'Payment help')}">
-      <h2>${t('ငွေချေပြီး Key မရသေးပါက', 'Paid but have not received your Key?')}</h2>
-      <ol class="offline-wallet-note">
-        <li>${t('ထပ်မံငွေမပေးပါနှင့်။ မူလ Telegram အကောင့်ဖြင့် @AstroKpro_bot ကို ပြန်ဖွင့်ပါ။', 'Do not pay again. Reopen @AstroKpro_bot with the original Telegram account.')}</li>
-        <li>${t('မူလ MMQR မှာရှိတဲ့ Verify (ငွေချေမှု စစ်ရန်) ခလုတ်ကို နှိပ်ပြီး စစ်ဆေးပါ။ ငွေချေမှု အတည်ပြုပြီးမှ မူလ Key ကို ပြန်ရယူနိုင်ပါသည်။', 'Tap Verify on the original MMQR order. Once payment is confirmed, recover the original Key.')}</li>
-        <li>${t('ရရှိလာသော Plan Key ကို အပေါ်က Key ဖြည့်ရန်တွင် ကူးထည့်ပါ။ ဖွင့်ပြီးသားဆိုလျှင် အောက်က ဝယ်ယူထားသော Plan စာရင်းကို စစ်ပါ။', 'Paste the recovered Plan Key above. If already activated, check your purchased plans below.')}</li>
-        <li>${t('မရသေးပါက Order ID၊ ငွေပမာဏ၊ ငွေချေချိန်နှင့် ပြေစာတို့ဖြင့် Admin ထံ အကူအညီတောင်းပါ။ Key၊ PIN၊ OTP နှင့် စကားဝှက်များ မမျှဝေပါနှင့်။', 'If still unresolved, contact support with the order ID, amount, payment time and receipt. Never share your Key, PIN, OTP or password.')}</li>
-      </ol>
-      <a class="ios-soft-action-btn" href="https://t.me/AstroKpro_bot" target="_blank" rel="noopener noreferrer">${t('Telegram Bot ပြန်ဖွင့်ရန်', 'Reopen Telegram Bot')}</a>
-      <p class="offline-wallet-note">${t('MMQR အလုပ်မလုပ်ပါက ငွေမထပ်လွှဲမီ Admin အတည်ပြုသော ပြေစာဖြင့် ဝယ်ယူမှု သို့မဟုတ် ငွေပြန်အမ်းရန် ကိစ္စကို ဆက်သွယ်စုံစမ်းပါ။', 'If MMQR is unavailable, contact support about the existing receipt-based purchase option or refund review before sending any further payment.')}</p>
-      <a class="ios-soft-action-btn" href="https://t.me/htoomyatastro2635" target="_blank" rel="noopener noreferrer">${t('Admin အကူအညီ', 'Contact support')}</a>
-    </section>`}
     <section class="key-plans" aria-label="${t('ဝယ်ယူထားသော Plan များ', 'Purchased plans')}">
       <h2>${t('ဝယ်ယူထားသော Plan များ', 'Purchased plans')}</h2>
       <div data-purchased-plans>${renderPurchasedPlans(english, wallet)}</div>
