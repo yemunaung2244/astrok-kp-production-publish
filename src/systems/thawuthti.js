@@ -12,9 +12,15 @@ export function thawuthtiTier(wallet) {
   return 'free';
 }
 
+// Use an asset path not present in older cache manifests; keep index.html for existing direct links.
+export function sannCalculatorPath(base, lost = false) {
+  const file = import.meta.env?.DEV ? 'index.html' : 'calculator-v2.html';
+  return base + 'thawuthti-sann/' + file + (lost ? '?view=lost' : '');
+}
+
 export function renderThawuthtiScreen(appHeader, english, wallet, base) {
   const title = english ? THAWUTHTI_SYSTEM.titleEn : THAWUTHTI_SYSTEM.titleMm;
   return appHeader(title, true) +
     '<iframe class="thawuthti-frame" title="' + title + '" src="' +
-    base + 'thawuthti-sann/index.html" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals"></iframe>';
+    sannCalculatorPath(base) + '" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals"></iframe>';
 }

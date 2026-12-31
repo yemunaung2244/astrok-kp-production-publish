@@ -9,7 +9,8 @@ test('Thawuthti is an advanced route with an isolated same-origin calculator and
   assert.match(home,/ADVANCED_HOME_SYSTEMS[^;]+THAWUTHTI_SYSTEM/);
   assert.match(main,/thawuthti:\(\)=>renderThawuthtiScreen/);
   assert.match(main,/'msann','thawuthti','muhurat'/);
-  assert.match(module,/thawuthti-sann\/index\.html/);
+  assert.match(module,/thawuthti-sann\//);
+  assert.match(module,/calculator-v2\.html/);
   assert.match(module,/allow-same-origin/);
   assert.match(module,/hasSystemPremiumAccess\(wallet, 'myanmar'\)/);
   assert.match(module,/isBankVaultActive\(wallet\)/);
@@ -104,4 +105,43 @@ test('embedded action gates fail closed and reflect a current tier dynamically',
   tier='free';
   assert.equal(vm.runInContext("hasThawuthtiAccess('premium')",context),false);
   assert.equal(vm.runInContext("hasThawuthtiAccess('pdf')",context),false);
+});
+
+test('Sann top mode tabs are gone; M-Sann gets the same premium-only lost calculator',()=>{
+  const html=read('../public/thawuthti-sann/index.html');
+  const main=read('../src/main.js'), msann=read('../src/systems/msann.js'), module=read('../src/systems/thawuthti.js'), vite=read('../vite.config.js');
+  assert.doesNotMatch(html,/<div class="mode-bar"|id="mode-(birth|lost|kakkin|almanac)"|id="mode-panel-(kakkin|almanac)"/);
+  assert.match(html,/id="mode-panel-lost" class="stack hidden"/);
+  assert.match(msann,/\['lost',tr\('ပစ္စည်းပျောက်','Lost item'\)\]/);
+  assert.match(msann,/thawuthtiTier\(wallet\) === 'free'/);
+  assert.match(msann,/class="msann-lost-frame"/);
+  assert.match(msann,/sannCalculatorPath\(import.meta.env\?\.BASE_URL \|\| '\.\/', true\)/);
+  assert.match(main,/state.screen === 'msann' \? '\.msann-lost-frame'/);
+  assert.match(main,/document.querySelector\(frame\)\?\.contentWindow !== caller/);
+  assert.match(module,/lost \? '\?view=lost'/);
+  assert.match(vite,/fileName:'thawuthti-sann\/calculator-v2.html'/);
+  assert.match(html,/function renderMisplacedResult\(\) \{\s*if \(!lostView\(\) \|\| !hasThawuthtiAccess\('premium'\)\) return/);
+  assert.match(html,/function handleStolenCalculate\(e\) \{\s*e.preventDefault\(\); if \(!lostView\(\) \|\| !requireThawuthtiAccess\('premium'\)\) return/);
+});
+
+test('lost view selection and tier changes cannot reveal birth, removed modes or locked results',()=>{
+  const html=read('../public/thawuthti-sann/index.html');
+  const source=[...html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)].find(m=>!m[1].includes('src='))[2].split('    (function init() {')[0];
+  const nodes=new Map(), window={location:{href:'https://example.test/calculator-v2.html?view=lost'},addEventListener(){}};
+  let tier='premium';
+  window.parent={astrokThawuthtiTier:()=>tier};
+  const document={addEventListener(){},getElementById(id){if(!nodes.has(id)) nodes.set(id,{hidden:false,classList:{toggle(c,v){nodes.get(id).hidden=v}},replaceChildren(){}});return nodes.get(id)}};
+  const c=vm.createContext({window,document,console,Intl,Date,Math,Set,Map,TextEncoder,URL});
+  vm.runInContext(source,c);
+  vm.runInContext("renderMisplacedResult=()=>{};switchCalcMode('lost')",c);
+  assert.equal(nodes.get('mode-panel-birth').hidden,true);
+  assert.equal(nodes.get('mode-panel-lost').hidden,false);
+  assert.equal(nodes.get('lost-access-locked').hidden,true);
+  tier='free';vm.runInContext("switchCalcMode('lost')",c);
+  assert.equal(nodes.get('mode-panel-lost').hidden,true);
+  assert.equal(nodes.get('lost-access-locked').hidden,false);
+  window.location.href='https://example.test/calculator-v2.html';
+  tier='premium';vm.runInContext("switchCalcMode('birth');switchCalcMode('lost');switchCalcMode('kakkin');switchCalcMode('almanac')",c);
+  assert.equal(nodes.get('mode-panel-birth').hidden,false);
+  assert.equal(nodes.get('mode-panel-lost').hidden,true);
 });

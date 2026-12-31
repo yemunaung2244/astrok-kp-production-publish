@@ -758,6 +758,29 @@
       .sheet-fig h3,.sheet-towers caption { font-size:11px; }
     }
     .thawuthti-access-note { font-size:12px; padding:8px 12px; color:#69431c; background:#fff4db; text-align:center; }
+    /* Entry screen fits compact phones; expanded options and full reports can scroll. */
+    html[data-sann-view="lost"] .bottom-nav, html[data-sann-view="lost"] .top-header { display:none; }
+    html[data-sann-view="lost"] .app-shell { padding-bottom:0; }
+    @media screen {
+      html[data-sann-embedded="true"] .app-shell:has(#view-calc:not(.hidden) #mode-panel-birth:not(.hidden) #calc-form:not(.hidden)) > .top-header { display:none; }
+      html[data-sann-view="birth"] .app-shell:has(#view-calc:not(.hidden) #calc-form:not(.hidden)) { padding-bottom:64px; }
+      #view-calc:has(#calc-form:not(.hidden)) { gap:0; }
+      main:has(#view-calc:not(.hidden) #mode-panel-birth:not(.hidden) #calc-form:not(.hidden)) { padding:8px 10px; }
+      #calc-form { padding:12px; gap:8px; border-radius:14px; }
+      #calc-form .field-label { margin-bottom:2px; line-height:1.45; }
+      #calc-form .date-part-label { line-height:1.3; margin-bottom:2px; }
+      #calc-form .date-parts { gap:6px; }
+      #calc-form .typed-date legend { margin-bottom:3px; }
+      #calc-form > .birth-extra { padding:0 10px; }
+      #calc-form > .birth-extra > summary { min-height:44px; padding:10px 0; line-height:1.5; }
+      #calc-form > .btn-primary { min-height:44px; padding:8px 12px; }
+      html[data-sann-embedded="true"] .thawuthti-access-note { padding:5px 8px; line-height:1.45; font-size:11px; }
+      @media(max-height:540px) {
+        #calc-form { padding:8px 10px; gap:6px; }
+        main:has(#view-calc:not(.hidden) #mode-panel-birth:not(.hidden) #calc-form:not(.hidden)) { padding:5px 8px; }
+      }
+    }
+
     @media print {
       html:not([data-thawuthti-tier="vault"]) body > * { display:none !important; }
       body:has(#view-calc.is-sheet:not(.hidden)), body:has(#view-calc.is-sheet:not(.hidden)) .app-shell { background:#fff; }
@@ -889,13 +912,6 @@
     <main>
       <!-- ==================== PAGE 1: တွက်ကိန်းစာမျက်နှာ ==================== -->
       <section id="view-calc" class="stack">
-        <div class="mode-bar" role="tablist">
-          <button type="button" id="mode-birth" class="mode-btn active" onclick="switchCalcMode('birth')">ဇာတာတွက်</button>
-          <button type="button" id="mode-lost" class="mode-btn" onclick="switchCalcMode('lost')">ပစ္စည်းပျောက်</button>
-          <button type="button" id="mode-kakkin" class="mode-btn" onclick="switchCalcMode('kakkin')">ကက်ကင်း</button>
-          <button type="button" id="mode-almanac" class="mode-btn" onclick="switchCalcMode('almanac')">ရက်ကြည့်</button>
-        </div>
-
         <div id="mode-panel-birth" class="stack">
         <div id="input-summary-bar" class="card summary-bar hidden">
           <div style="min-width:0;">
@@ -922,7 +938,7 @@
             <input id="in-koza-date" type="hidden" />
           </fieldset>
           <details id="birth-extra" class="heritage-panel birth-extra">
-            <summary>အခြားအချက်အလက်များ (ကျား/မ၊ အိမ်ထောင်၊ မွေးချိန်)</summary>
+            <summary>အခြားအချက်အလက်များ</summary>
             <div class="birth-extra-body stack">
           <div class="grid-2">
             <div>
@@ -1011,14 +1027,8 @@
         </div>
         </div>
 
-        <!-- MODE 2: ပစ္စည်းပျောက်ဟောနည်း -->
-        <section id="mode-panel-almanac" class="card stack hidden">
-          <h2 class="sec-title">မြန်မာ့ရိုးရာ ရက်ကြည့်</h2>
-          <div><label for="almanac-date" class="field-label">ကြည့်မည့်ရက်</label><input id="almanac-date" class="input-field" type="date" onchange="renderTraditionalDay()" /></div>
-          <div id="almanac-output" class="card" aria-live="polite"></div>
-          <p class="heritage-caption">မြန်မာပြက္ခဒိန်ပါ ရိုးရာရက်အမှတ်အသားများဖြစ်ပြီး မုဟုတ္တအချိန် တွက်ချက်ခြင်း မဟုတ်ပါ။</p>
-        </section>
-
+        <!-- Lost item is presented only in the dedicated M-Sann embedded view. -->
+        <section id="lost-access-locked" class="card hidden" role="status">ပစ္စည်းပျောက် တွက်ရန် M-Sann Premium သို့မဟုတ် ဘဏ်တိုက် Premium လိုအပ်ပါသည်။</section>
         <div id="mode-panel-lost" class="stack hidden">
           <div class="card stack">
             <div>
@@ -1083,30 +1093,6 @@
           <div id="lost-result-container" class="stack-sm"></div>
         </div>
 
-        <div id="mode-panel-kakkin" class="stack hidden">
-          <form class="card stack" onsubmit="event.preventDefault(); updateKakkinOutput(true);">
-            <div>
-              <h2 class="sec-title">ကက်ကင်း / ဓာတ်နံတူ</h2>
-              <p id="kakkin-chart-context" class="sec-sub">ပဝတ္တိတိုင်ကို သုံးဖို့ ဇာတာကို အရင်တွက်ပါ။</p>
-              <button id="kakkin-open-birth" type="button" class="btn-soft btn-soft-accent" onclick="switchCalcMode('birth'); document.getElementById('in-name').focus();">ဇာတာတွက်ရန်</button>
-            </div>
-            <div>
-              <label class="field-label" for="kakkin-target">မြို့ရွာ သို့မဟုတ် လူအမည်</label>
-              <input id="kakkin-target" type="text" class="input-field" placeholder="ဥပမာ - ပဲခူး၊ မန္တလေး၊ လှမောင်" autocomplete="off" oninput="updateKakkinOutput()" />
-            </div>
-            <div>
-            <label class="field-label" for="kakkin-intent">ရည်ရွယ်ချက်</label>
-            <select id="kakkin-intent" class="input-field" onchange="updateKakkinOutput()">
-              <option value="pull_place">မြို့ရွာပြောင်းဝင် (ကက်ကင်း • အပါဒါန)</option>
-              <option value="push_place">မြို့ရွာမှထွက်ခွာ (ဓာတ်နံတူ • အပါဒါန)</option>
-              <option value="pull_person">လူပြန်လာစေ (ကက်ကင်း • သာမိ)</option>
-              <option value="push_person">အနှောင့်အယှက်ဝေးကွာ (ဓာတ်နံတူ • ကမ္မ)</option>
-            </select>
-            </div>
-            <button type="submit" class="btn-primary">တွက်မည်</button>
-            <div id="kakkin-output" class="sec-sub" role="status" aria-live="polite" style="line-height:1.65;"></div>
-          </form>
-        </div>
       </section>
 
       <!-- ==================== PAGE 2: အဟောစာမျက်နှာ ==================== -->
@@ -3729,7 +3715,6 @@
 
     function startNewSheetChart() {
       currentState.result = null;
-      updateKakkinChartContext();
       document.getElementById('in-name').value = '';
       writeDateParts('birth','');
       currentState.kozaDateAuto=true;
@@ -3825,11 +3810,17 @@
       note.textContent = tier === 'vault' ? 'ဘဏ်တိုက် Premium · အားလုံးအသုံးပြုနိုင်ပါသည်။' :
         tier === 'premium' ? 'M-Sann Premium · PDF ထုတ်ရန် ဘဏ်တိုက် Premium လိုအပ်သည်။' :
         'ဇာတာတွက်ရန် အခမဲ့ · အဟောနှင့် မှတ်တမ်း M-Sann Premium · PDF ဘဏ်တိုက်';
+      if (lostView()) {
+        note.textContent = tier === 'free' ? 'M-Sann Premium သို့မဟုတ် ဘဏ်တိုက် Premium လိုအပ်ပါသည်။' : 'ပစ္စည်းပျောက် · M-Sann';
+        if (tier === 'free') document.getElementById('lost-result-container').replaceChildren();
+        switchCalcMode('lost');
+        return;
+      }
       if (tier !== 'vault' && !document.getElementById('booklet-preview').hidden) closeChartBooklet();
       if (tier === 'free') {
         switchMainTab('calc');
         switchCalcMode('birth');
-        for (const id of ['consult-summary','pred-focus-result','panel-mahabote','panel-ajjhatta','panel-pawatti','saved-list','lost-result-container','kakkin-output','almanac-output']) document.getElementById(id).replaceChildren();
+        for (const id of ['consult-summary','pred-focus-result','panel-mahabote','panel-ajjhatta','panel-pawatti','saved-list','lost-result-container']) document.getElementById(id).replaceChildren();
       } else if (currentState.result) renderThawuthtiPredictions(currentState.result);
     }
 
@@ -4505,7 +4496,6 @@ class TraditionalMyanmarCalendar {
 
     function showCalculatedChart(input, res = calculateFullChart(input), changed = '') {
       currentState.result = res;
-      updateKakkinChartContext();
       renderCharts(res);
       renderCompactSheet(res, changed);
       document.getElementById('charts-container').classList.remove('hidden');
@@ -4830,7 +4820,7 @@ class TraditionalMyanmarCalendar {
     }
 
     function switchMainTab(tab) {
-      if (tab !== 'calc' && !requireThawuthtiAccess('premium')) return;
+      if (lostView() || (tab !== 'calc' && !requireThawuthtiAccess('premium'))) return;
       ['calc', 'pred', 'saved'].forEach(t => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
         document.getElementById(`nav-${t}`).classList.toggle('active', t === tab);
@@ -5161,18 +5151,18 @@ class TraditionalMyanmarCalendar {
 
     let currentLostType = 'misplaced';
 
+    function lostView() {
+      try { return new URL(window.location.href).searchParams.get('view') === 'lost'; }
+      catch (_) { return false; }
+    }
+
     function switchCalcMode(mode) {
-      if (mode !== 'birth' && !requireThawuthtiAccess('premium')) return;
-      if (!['birth', 'lost', 'kakkin', 'almanac'].includes(mode)) return;
-      ['birth', 'lost', 'kakkin', 'almanac'].forEach(m => {
-        const btn = document.getElementById(`mode-${m}`);
-        const panel = document.getElementById(`mode-panel-${m}`);
-        if (btn) btn.classList.toggle('active', m === mode);
-        if (panel) panel.classList.toggle('hidden', m !== mode);
-      });
-      if (mode === 'lost' && currentLostType === 'misplaced') renderMisplacedResult();
-      if (mode === 'kakkin') updateKakkinChartContext();
-      if (mode === 'almanac') renderTraditionalDay();
+      if (mode !== (lostView() ? 'lost' : 'birth')) return;
+      const allowed = mode === 'lost' && hasThawuthtiAccess('premium');
+      document.getElementById('mode-panel-birth').classList.toggle('hidden', mode !== 'birth');
+      document.getElementById('mode-panel-lost').classList.toggle('hidden', !allowed);
+      document.getElementById('lost-access-locked').classList.toggle('hidden', mode !== 'lost' || allowed);
+      if (allowed && currentLostType === 'misplaced') renderMisplacedResult();
     }
 
     // ==================== LESSON 11: LOST ITEM (MISPLACED & STOLEN) ====================
@@ -5187,7 +5177,7 @@ class TraditionalMyanmarCalendar {
     }
 
     function renderMisplacedResult() {
-      if (!hasThawuthtiAccess('premium')) return;
+      if (!lostView() || !hasThawuthtiAccess('premium')) return;
       const day = Number(document.getElementById('lost-misplaced-day').value);
       const v = LOST_MISPLACED_VERSES[day];
       if (!v) return;
@@ -5251,8 +5241,7 @@ class TraditionalMyanmarCalendar {
     }
 
     function handleStolenCalculate(e) {
-      e.preventDefault(); if (!requireThawuthtiAccess('premium')) return;
-      e.preventDefault();
+      e.preventDefault(); if (!lostView() || !requireThawuthtiAccess('premium')) return;
       const input = {
         ownerName: document.getElementById('lost-owner').value.trim(),
         itemName: document.getElementById('lost-item').value.trim(),
@@ -5264,7 +5253,7 @@ class TraditionalMyanmarCalendar {
       if (out.error) { showToast(out.error); return; }
       const { res, itemParsed, details, bestStr, recovery } = out;
       const paras = [
-        `<strong>၁။ ပစ္စည်းနံ</strong> — ${input.itemName} (${itemParsed.firstChar}=${toMM(itemParsed.firstPlanet7)}${itemParsed.firstPlanet7 !== itemParsed.lastPlanet7 ? `၊ ${itemParsed.lastChar}=${toMM(itemParsed.lastPlanet7)}` : ''})။`,
+        `<strong>၁။ ပစ္စည်းနံ</strong> — ${escapeSavedText(input.itemName)} (${escapeSavedText(itemParsed.firstChar)}=${toMM(itemParsed.firstPlanet7)}${itemParsed.firstPlanet7 !== itemParsed.lastPlanet7 ? `၊ ${escapeSavedText(itemParsed.lastChar)}=${toMM(itemParsed.lastPlanet7)}` : ''})။`,
         ...details.map(d => `<strong>၂။ ခိုးသူ ကျား/မ နှင့် အရွယ် (${d.ch})</strong> — ကပ်ဂြိုဟ် ${PLANETS[d.row.paraP].name} (${toMM(d.row.paraP)}) အရ <strong>${d.genderStr} • ${d.ageStr}</strong> ဖြစ်ပြီး <strong>${d.thiefType}</strong> ဖြစ်တတ်သည်။`),
         `<strong>၃။ ပစ္စည်း ထွက်သွား/မထွက်သေး</strong> — ${details.map(d => `${d.ch}: ${d.moved} (${d.dir}ဘက် ဦးတည်ရှာဖွေပါ)`).join(' ')}`,
         `<strong>၄။ ပြန်ရမည် / မရမည်</strong> — ${recovery}`
@@ -5276,11 +5265,13 @@ class TraditionalMyanmarCalendar {
       ];
 
       document.getElementById('lost-result-container').innerHTML =
-        makePredictionCard(`ခိုးသူပစ္စည်း ဟောပြောချက် — ${input.itemName}`, bestStr >= 2 ? 'ပြန်ရနိုင်ခြေများ' : (bestStr < 0 ? 'ခက်ခဲနိုင်' : 'စုံစမ်းရန်'), bestStr >= 2 ? 'pill-pos' : (bestStr < 0 ? 'pill-neg' : 'pill-warn'), paras, reasons) +
+        makePredictionCard(`ခိုးသူပစ္စည်း ဟောပြောချက် — ${escapeSavedText(input.itemName)}`, bestStr >= 2 ? 'ပြန်ရနိုင်ခြေများ' : (bestStr < 0 ? 'ခက်ခဲနိုင်' : 'စုံစမ်းရန်'), bestStr >= 2 ? 'pill-pos' : (bestStr < 0 ? 'pill-neg' : 'pill-warn'), paras, reasons) +
         `<div class="card">${renderPillarCard(`ပစ္စည်းပျောက် အခါတိုင် (ကောဇာ ${toMM(input.kozaME)})`, `တန်းစီး: ${PLANETS[res.lunKwin].name} (${toMM(res.lunKwin)})`, res.pawatti)}</div>`;
     }
 
     (function init() {
+      document.documentElement.dataset.sannView = lostView() ? 'lost' : 'birth';
+      if (window.parent !== window) document.documentElement.dataset.sannEmbedded = 'true';
       writeDateParts('birth','');
       writeDateParts('koza',yangonCivilDate());
       syncFromGregorianDate();

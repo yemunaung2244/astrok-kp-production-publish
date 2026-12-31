@@ -2,6 +2,7 @@ import { chargeReading, usageError } from '../offline/paid-usage.js';
 import { offlineEdition } from '../offline/ui.js';
 import { currentWallet } from '../kp-access.js';
 import { hasSystemPremiumAccess } from './plans-wallet.js';
+import { sannCalculatorPath, thawuthtiTier } from './thawuthti.js';
 import { loadClassicScript, escHtml as e } from './script-loader.js';
 import { renderSystemPlansOnly, bindMultiSystemPlans } from './plans-wallet.js';
 import { authClient } from '../auth.js';
@@ -223,10 +224,10 @@ export function renderMSannScreen(english, wallet, accountId = null) {
     s.kala = null;
     if (s.tab === 'saved' || s.tab === 'result') s.tab = 'sann';
   }
-  const tabs = [['sann',tr('ဆန်းတွက်ရိုး','Sann')],['anga',tr('အင်္ဂဝိဇ္ဇာ','Anga')],['calendar',tr('ပြက္ခဒိန်','Calendar')],['kala',tr('မဟာကာလကြီး','Maha Kala')],['plans','Plans']];
+  const tabs = [['sann',tr('ဆန်းတွက်ရိုး','Sann')],['anga',tr('အင်္ဂဝိဇ္ဇာ','Anga')],['calendar',tr('ပြက္ခဒိန်','Calendar')],['kala',tr('မဟာကာလကြီး','Maha Kala')],['lost',tr('ပစ္စည်းပျောက်','Lost item')],['plans','Plans']];
   const active = s.tab === 'result' || s.tab === 'saved' ? 'sann' : s.tab;
   const moduleButton = ([id,label]) => `<button type="button" class="${id === active ? 'selected' : ''}" aria-pressed="${id===active}" data-ms-tab="${id}">
-    <span class="msann-icon-well">${msannIcon(id, id === 'sann' || id === 'anga' ? 'png' : 'svg')}</span>
+    <span class="msann-icon-well">${id === 'lost' ? '<svg class="msann-lost-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg>' : msannIcon(id, id === 'sann' || id === 'anga' ? 'png' : 'svg')}</span>
     <span class="msann-tab-label">${e(label)}</span><span class="msann-tab-indicator" aria-hidden="true"></span>
   </button>`;
   return `<header class="msann-toolbar"><button type="button" data-back aria-label="${tr('နောက်သို့','Back')}">‹</button><h1>M-Sann</h1></header>
@@ -240,6 +241,9 @@ export function renderMSannScreen(english, wallet, accountId = null) {
       <details class="ak-card msann-anga-studies"><summary>${tr('အင်္ဂဝိဇ္ဇာပညာရပ်ဆိုင်ရာများ','Anga Vissa studies')}</summary><div class="msann-actions">${studyNames.map((title,i)=>button('study-'+i,title)).join('')}</div></details></section>` : ''}
     ${s.tab === 'kala' ? kalaForm() : ''}
     ${s.tab === 'calendar' ? calendarForms() : ''}
+    ${s.tab === 'lost' ? (thawuthtiTier(wallet) === 'free' ?
+      `<section class="ak-card"><p>${tr('ပစ္စည်းပျောက် တွက်ရန် M-Sann Premium သို့မဟုတ် ဘဏ်တိုက် Premium လိုအပ်ပါသည်။','Lost-item readings require M-Sann Premium or Bank Vault.')}</p><button type="button" class="calculate-button" data-ms-tab="plans">Plans</button></section>` :
+      `<iframe class="msann-lost-frame" title="${tr('ပစ္စည်းပျောက်','Lost item')}" src="${e(sannCalculatorPath(import.meta.env?.BASE_URL || './', true))}" sandbox="allow-scripts allow-same-origin allow-forms allow-downloads allow-modals"></iframe>`) : ''}
     ${s.tab === 'plans' ? renderSystemPlansOnly('myanmar',english,wallet) : ''}
     </div>
     ${s.tab !== 'result' ? `<nav class="msann-tabs" aria-label="M-Sann">

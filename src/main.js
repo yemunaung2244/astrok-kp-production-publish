@@ -212,7 +212,9 @@ const refreshWallet=async()=>{state.kpAuthorized=await restoreKPAccess();render(
 // The embedded calculator asks the parent for current verified access at each action.
 // A directly opened copy (without this parent) exposes free calculation only.
 window.astrokThawuthtiTier = caller => {
-  if (state.screen !== 'thawuthti' || document.querySelector('.thawuthti-frame')?.contentWindow !== caller) return 'free';
+  const frame = state.screen === 'thawuthti' ? '.thawuthti-frame' :
+    state.screen === 'msann' ? '.msann-lost-frame' : null;
+  if (!frame || document.querySelector(frame)?.contentWindow !== caller) return 'free';
   return thawuthtiTier(currentWallet());
 };
 
