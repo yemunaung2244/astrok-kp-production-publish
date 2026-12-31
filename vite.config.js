@@ -47,6 +47,13 @@ export default defineConfig(({ mode }) => ({
         .replace('__ASSET_LIST__', JSON.stringify(files)));
     }
   }] : []), {
+    name: 'sann-calculator-alias',
+    apply: 'build',
+    generateBundle() {
+      // One authoritative source, distinct path to let already-installed cache-first clients fetch the revised calculator.
+      this.emitFile({type:'asset', fileName:'thawuthti-sann/calculator-v2.html', source:readFileSync(new URL('./public/thawuthti-sann/index.html', import.meta.url))});
+    }
+  }, {
     name: 'pdfjs-reader-assets',
     apply: 'build',
     generateBundle() {
