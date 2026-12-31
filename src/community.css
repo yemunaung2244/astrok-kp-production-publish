@@ -31,3 +31,18 @@
 .ak-community summary{cursor:pointer;font-weight:700}
 .ak-community [hidden]{display:none!important}
 @media(min-width:680px){.ak-community article{display:grid;grid-template-columns:1fr 1fr}.ak-community article a:nth-child(2){border-top:0}}
+.ak-hub{box-sizing:border-box;margin:14px auto;padding:18px;border:1px solid #d8bc805c;border-radius:20px;color:white;background:radial-gradient(circle at 95% 0,#594593,transparent 62%),#16234b;text-align:left;line-height:1.85}
+.ak-hub small{color:#ffdd98;font-size:11px;letter-spacing:1px;font-weight:700}
+.ak-hub h2{font-size:21px;margin:4px 0;color:white}
+.ak-hub p,.ak-hub ol{font-size:14px;margin:6px 0 14px;color:#eef0ff}
+.ak-hub ol{padding-left:24px}
+.ak-hub li{margin:8px 0}
+.ak-hub>div{display:flex;flex-wrap:wrap;gap:8px}
+.ak-hub a,.ak-hub button,.ak-preview .ak-copy{box-sizing:border-box;flex:1 0 130px;border-radius:12px;font:inherit;font-size:14px;text-align:center;padding:10px 6px;cursor:pointer;text-decoration:none;font-weight:700;color:white;background:#ffffff14;border:1px solid #ffffff50}
+.ak-hub a{background:#ffdb95;color:#17224b}
+dialog.ak-intro{width:min(92vw,420px);margin:auto;max-height:90dvh;padding:24px}
+.ak-intro::backdrop{background:#080f2dcc}
+.ak-intro [data-later]{width:100%;margin-top:12px;background:none;border:none}
+.ak-preview textarea{display:block;box-sizing:border-box;padding:10px;font:inherit;font-size:16px;width:100%;border:1px solid #abb7d5;border-radius:10px;background:white;color:#202851}
+.ak-preview .ak-copy{width:100%;color:#393382;background:#eeedfc}
+.ak-preview .ak-copy:disabled{opacity:.5}

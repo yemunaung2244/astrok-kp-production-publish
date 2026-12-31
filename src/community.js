@@ -7,6 +7,24 @@ const topic=k=>ids[k]?'https://t.me/c/5788078621/'+ids[k]:group
 const link=(url,label)=>url?`<a href="${url}" target="_blank" rel="noopener noreferrer">${label} <span>↗</span></a>`:''
 const normalizeTopic=value=>value.toLowerCase().replace(/[\s-]/g,"")
 export const matchesTopic=(i,query)=>normalizeTopic(topics[i].join(" ")).includes(normalizeTopic(query))
+export function communityCard(en, intro=false){
+ const t=(mm,eng)=>en?eng:mm
+ const join=link(group,t('အခမဲ့ ပါဝင်ရန်','Join free'))
+ const browse=`<button type="button" data-open-system="community">${t('ကဏ္ဍများကြည့်ရန်','Browse topics')} ›</button>`
+ const heading=`<small>ASTROK COMMUNITY　·　${topics.length} ${t('ကဏ္ဍ','TOPICS')}</small><h2>AstroK ပညာရပ်ဝန်း</h2>`
+ if(!intro)return `<section class="ak-hub">${heading}<p>${t('ဆရာတွေနဲ့အတူ ဇာတာဖတ်မယ်၊ သိချင်တာ မေးမယ်၊ ကိုယ့်အမြင်ကို မျှဝေမယ်။','Study charts with teachers, ask questions and share your insights.')}</p><div>${join}${browse}</div></section>`
+ return `<dialog class="ak-hub ak-intro" aria-labelledby="ak-welcome">
+ <small>ASTROK COMMUNITY</small><h2 id="ak-welcome">AstroK ပညာရပ်ဝန်း</h2>
+ <p>${t('ဗေဒင်ပညာရှင်တွေနဲ့ သင်တန်းသားတွေ အတူလေ့လာဖို့ ဖိတ်ခေါ်ပါတယ်ခင်ဗျာ။','Join teachers and students in our astrology community.')}</p>
+ <ol><li>${t('Telegram အဖွဲ့ကို အခမဲ့ဝင်ပါ။','Join the free Telegram group.')}</li><li>${t('ကိုယ်စိတ်ဝင်စားတဲ့ ကဏ္ဍကို ရွေးပါ။','Choose a topic that interests you.')}</li><li>${t('ဇာတာရလဒ်ကနေ ပုံနဲ့အတူ မေးခွန်းမျှဝေပါ။','Share a question and chart from your results.')}</li></ol>
+ <div>${join}${browse}</div><button type="button" data-later>${t('နောက်မှ ကြည့်မည်','Maybe later')}</button></dialog>`
+}
+
+export function chartPayload(file,question){
+ const text=question.trim()
+ return text?{files:[file],text}:{files:[file]}
+}
+
 export function community(en){
  const t=(a,b)=>en?b:a
  const headings=[t('ပညာရပ်အလိုက် ဆွေးနွေးရန်','Discussion topics'),t('လေ့လာရေးနှင့် အကူအညီ','Learning & support')]
@@ -33,7 +51,7 @@ if(typeof document!=='undefined')document.addEventListener('input',event=>{
  root.querySelector('[role=status]').hidden=!!root.querySelector('article a:not([hidden])')
 })
 export function shareChart(k,en=false){
- return `<button class="ak-discuss" type="button" data-discuss="${k}" lang="${en?'en':'my'}">${en?'Share original chart':'မူရင်းဇာတာပုံ မျှဝေရန်'} ↗</button>`
+ return `<button class="ak-discuss" type="button" data-discuss="${k}" lang="${en?'en':'my'}">${en?'Share original chart · Ask the community':'မူရင်းဇာတာပုံ မျှဝေရန် · မေးခွန်းမေးရန်'} ↗</button>`
 }
 
 async function renderOriginal(button){
@@ -90,9 +108,13 @@ if(typeof document!=='undefined')document.addEventListener('click',async event=>
  const d=document.createElement('dialog')
  d.className='ak-preview'
  d.innerHTML=`<form method="dialog"><button aria-label="Close">×</button></form><h3>${t('မူရင်းဇာတာပုံ','Original chart')}</h3><p role="status">${t('ပုံထုတ်နေပါတယ်…','Preparing image…')}</p><div hidden>
+ <label>${t('ဆွေးနွေးချင်တဲ့ မေးခွန်း (မဖြည့်လည်းရပါတယ်)','Discussion question (optional)')}
+ <textarea rows="3" maxlength="800" placeholder="${t('ဥပမာ ဒီဇာတာမှာ အလုပ်အကိုင်ကို ဘယ်လိုသုံးသပ်မလဲခင်ဗျာ။','How would you interpret career indicators here?')}"></textarea></label>
+ <p>${t('ပုံနဲ့ မေးခွန်းကို စစ်ပါ။ အမည်၊ ဖုန်း၊ မွေးရက်နဲ့ လိပ်စာ မထည့်ပါနဲ့။','Check the image and question. Omit names, phone numbers, birth dates and addresses.')}</p>
  <label><input type="checkbox"> ${t('ဇာတာရှင်ရဲ့ ခွင့်ပြုချက် ရရှိထားပါတယ်။','I have permission to share this chart.')}</label>
  <button class="ak-discuss" disabled>${t('ပုံမျှဝေရန်','Share image')}</button><button class="ak-discuss" disabled>${t('ပုံသိမ်းရန်','Save image')}</button>
- <p>${t('Telegram မှာ AstroK ပညာရပ်ဝန်းနဲ့ သက်ဆိုင်ရာကဏ္ဍကို ရွေးပါ။ တိုက်ရိုက်ပို့မရရင် ပုံသိမ်းပြီး ဆွေးနွေးခန်းမှာ တွဲပို့ပါ။','Select the community topic in Telegram or save and attach the image there.')}</p>
+ <button type="button" class="ak-copy" disabled>${t('မေးခွန်းကို ကူးရန်','Copy question')}</button>
+ <p>${t('Telegram မှာ AstroK ပညာရပ်ဝန်းနဲ့ သက်ဆိုင်ရာကဏ္ဍကို ရွေးပါ။ တိုက်ရိုက်ပို့မရရင် ပုံသိမ်းပြီး ဆွေးနွေးခန်းမှာ တွဲပို့ပါ။ မေးခွန်းမပါလာရင် ကူးပြီး ပုံစာမှာ ထည့်ပါ။','Select the community topic in Telegram or save and attach the image there. If the question is missing, copy it into the caption.')}</p>
  ${link(topic(k),t('ဆွေးနွေးခန်းဖွင့်ရန်','Open topic')+' · '+topics.find(x=>x[0]===k)[en?2:1])}${link(group,t('အဖွဲ့ဝင်ရန်','Join group'))}</div>`
  document.body.append(d);d.onclose=()=>d.remove();d.showModal()
  const status=d.querySelector('[role=status]')
@@ -106,7 +128,23 @@ if(typeof document!=='undefined')document.addEventListener('click',async event=>
    status.before(canvas);status.textContent=''
    share.hidden=true
    try{share.hidden=!(navigator.share&&navigator.canShare?.({files:[file]}))}catch{}
-   consent.onchange=()=>{share.disabled=save.disabled=!consent.checked}
+   const question=d.querySelector('textarea'),copy=d.querySelector('.ak-copy')
+   const update=()=>{
+     share.disabled=save.disabled=!consent.checked
+     copy.disabled=!consent.checked||!question.value.trim()
+   }
+   consent.onchange=question.oninput=update
+   copy.onclick=async()=>{
+     try{
+       await navigator.clipboard.writeText(question.value.trim())
+       status.textContent=t('မေးခွန်း ကူးပြီးပါပြီ။','Question copied.')
+     }catch{
+       question.focus();question.select()
+       status.textContent=t('ရွေးထားတဲ့စာကို ကူးယူပါ။','Copy the selected text.')
+     }
+   }
+   d.querySelector('div').prepend(canvas)
+   d.querySelector('.ak-copy').after(status)
    save.onclick=()=>{
      if(window.AstroKAndroid?.saveChartJpeg){
        const result=window.AstroKAndroid.saveChartJpeg(canvas.toDataURL('image/jpeg',0.96).split(',')[1])
@@ -115,7 +153,7 @@ if(typeof document!=='undefined')document.addEventListener('click',async event=>
      }
      const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)
    }
-   share.onclick=async()=>{try{await navigator.share({files:[file]})}catch(err){if(err.name!=='AbortError')status.textContent=t('ပုံကို သိမ်းပြီး တွဲပို့ပေးပါ။','Save and attach the image instead.')}}
+   share.onclick=async()=>{try{await navigator.share(chartPayload(file,question.value))}catch(err){if(err.name!=='AbortError')status.textContent=t('ပုံကို သိမ်းပြီး တွဲပို့ပေးပါ။','Save and attach the image instead.')}}
    d.querySelector('div').hidden=false
  }catch{status.textContent=t('ဇာတာပုံထုတ်မရပါ။ ဇာတာကို ပြန်ဖွင့်ပြီး ထပ်စမ်းပါ။','Unable to create image. Reopen the chart and try again.')}
 })

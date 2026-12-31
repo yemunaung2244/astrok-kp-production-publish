@@ -26,3 +26,21 @@ test('topics can be filtered in either language and cleared',()=>{
  assert.deepEqual(find('unlisted'),[])
  assert.equal(find('').length,12)
 })
+
+import {communityCard,chartPayload} from '../src/community.js'
+test('home and introduction link to the actual group and topic directory',()=>{
+ for(const en of [true,false]){
+  for(const intro of [true,false]){
+   const html=communityCard(en,intro)
+   assert.match(html,/data-open-system="community"/)
+   assert.match(html,/https:\/\/t.me\/\+/)
+   assert.equal(html.includes('data-later'),intro)
+   assert.equal(html.includes('<dialog'),intro)
+  }
+ }
+})
+test('optional question accompanies original file without adding profile fields',()=>{
+ const file={name:'AstroK-kp.jpg'}
+ assert.deepEqual(chartPayload(file,'   '),{files:[file]})
+ assert.deepEqual(chartPayload(file,'  ဘယ်လိုဖတ်မလဲ။  '),{files:[file],text:'ဘယ်လိုဖတ်မလဲ။'})
+})

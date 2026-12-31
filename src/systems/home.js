@@ -1,3 +1,4 @@
+import {communityCard} from '../community.js';
 import { renderOfflineBalance } from '../offline/wallet-ui.js';
 import { offlineEdition } from '../offline/ui.js';
 import { escHtml, toMyDigits } from './script-loader.js';
@@ -135,6 +136,11 @@ export function renderIOSFloatingTabBar(screen, english) {
 
 const CHANNEL_URL = `https://${'t.me'}/${'sayahtunlinnAstroK718'}`;
 const STARTUP_INVITE_SESSION_DISMISSED_KEY = 'astrok.web.sannLevel1Dismissed.v1';
+const communitySeen='astrok.community.intro.v1';
+function showCommunityIntro(){
+  if(isPlayStoreBuild || sessionInviteDismissed || typeof window==='undefined')return false;
+  try{return !localStorage.getItem(communitySeen)}catch{return true}
+}
 let sessionInviteDismissed = false;
 
 function shouldShowInvite() {
@@ -153,7 +159,8 @@ export function renderHomeScreen({ english, user, wallet, base }) {
   const photo = getSavedProfilePhoto();
   const initial = displayName.slice(0, 1).toUpperCase();
   const unread = getUnreadNotificationCount(wallet);
-  const showInvite = shouldShowInvite();
+  const intro=showCommunityIntro();
+  const showInvite = !intro && shouldShowInvite();
 
   return `
     <div class="ios-home-bg">
@@ -210,6 +217,7 @@ export function renderHomeScreen({ english, user, wallet, base }) {
           <span class="ios-today-chev" aria-hidden="true">›</span>
         </button>
 
+        ${isPlayStoreBuild?'':communityCard(english)}
         ${[
           { heading: t('အခမဲ့သုံးနိုင်သော ဗေဒင်စနစ်များ', 'Free Astrology Systems'), systems: FREE_HOME_SYSTEMS, first: true, tier: 'free' },
           { heading: t('အဆင့်မြင့်ဗေဒင်စနစ်များ', 'Advanced Astrology Systems'), systems: ADVANCED_HOME_SYSTEMS, first: false, tier: 'paid' },
@@ -265,6 +273,7 @@ export function renderHomeScreen({ english, user, wallet, base }) {
       </div>
     ` : ''}
 
+    ${intro?communityCard(english,true):''}
     ${!showInvite ? '' : `
       <div class="ios-modal-backdrop" id="ios-channel-invite-backdrop" style="background:rgba(8,10,28,0.76)">
         <section role="dialog" aria-modal="true" style="width:min(420px,92vw);max-height:90dvh;overflow:auto;box-sizing:border-box;padding:30px 24px 24px;border-radius:26px;background:linear-gradient(135deg,#33427a,#0d1736);border:1px solid #d6b36b;box-shadow:0 18px 40px rgba(0,0,0,0.45);text-align:center;color:#fff">
@@ -313,6 +322,18 @@ export function bindHomeScreen(rerender) {
     });
   });
 
+  const intro=document.querySelector('.ak-intro');
+  if(intro){
+    const finish=()=>{
+      sessionInviteDismissed=true;
+      try{localStorage.setItem(communitySeen,'1')}catch{}
+      try{sessionStorage.setItem(STARTUP_INVITE_SESSION_DISMISSED_KEY,'1')}catch{}
+      intro.close();
+    };
+    intro.addEventListener('cancel',finish);
+    intro.querySelectorAll('a,button').forEach(el=>el.addEventListener('click',finish));
+    intro.showModal();
+  }
   const dismiss = () => {
     sessionInviteDismissed = true;
     try { sessionStorage.setItem(STARTUP_INVITE_SESSION_DISMISSED_KEY, '1'); } catch {}
