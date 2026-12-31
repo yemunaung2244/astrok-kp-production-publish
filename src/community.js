@@ -1,3 +1,4 @@
+import {practice,practiceSettings} from './daily-practice.js'
 import {chartTwoCanvas} from './chart-two-jpeg.js'
 const group='https://t.me/+q27I6QZ7l1EzNzk9'
 const ids={kp:2,msann:3,trisakka:4,vargas:5,tarot:6,numerology:7,practice:8,quiz:9,questions:10,lessons:11,news:12,support:13}
@@ -27,12 +28,18 @@ export function chartPayload(file,question){
 
 export function community(en){
  const t=(a,b)=>en?b:a
+ const lesson=practice()
  const headings=[t('ပညာရပ်အလိုက် ဆွေးနွေးရန်','Discussion topics'),t('လေ့လာရေးနှင့် အကူအညီ','Learning & support')]
  return `<main class="entry-content ak-community">
  <section><small>ASTROK PRO　/　COMMUNITY</small><h1>AstroK ပညာရပ်ဝန်း</h1>
  <p>${t('ဆရာတွေနဲ့ သင်တန်းသားတွေ အတူတူ ဇာတာလေ့လာပြီး အတွေ့အကြုံ မျှဝေကြရအောင်။','Study charts and share experiences with teachers and students.')}</p>
  ${link(group,t('Telegram အဖွဲ့ဝင်ရန်','Join on Telegram'))}</section>
  <p>${t('အဖွဲ့ဝင်ပြီးသားဆိုရင် ဆွေးနွေးချင်တဲ့ ကဏ္ဍကို တိုက်ရိုက်ဖွင့်နိုင်ပါတယ်။','Already a member? Open any topic below.')}</p>
+ <div class="ak-practice"><strong>${lesson.day} · ${lesson.name}</strong>
+ <p>${lesson.hour<7?t('မနက် ၇ နာရီမှာ စတင်ပါမယ်။','Starts at 7 AM Myanmar time.'):lesson.question}</p>
+ ${lesson.hour>=20?`<details><summary>${t('အဖြေကြည့်ရန်','Show explanation')}</summary><p>${lesson.answer}</p></details>`:''}
+ ${link(lesson.url,t('ယနေ့ ဆွေးနွေးခန်း','Today’s topic'))}</div>
+ ${practiceSettings(en)}
  <input type="search" aria-label="${t('ကဏ္ဍရှာရန်','Search topics')}" placeholder="${t('ကဏ္ဍရှာရန် · KP၊ ဆန်း၊ တားရော့…','Search topics · KP, M-Sann, Tarot…')}">
  <p hidden role="status">${t('ကဏ္ဍမတွေ့ပါ။ အခြားစာလုံးနဲ့ ရှာကြည့်ပါ။','No topics found. Try another word.')}</p>
  ${headings.map((heading,i)=>`<div data-topics><h2>${heading}</h2><article>${topics.slice(i*6,i*6+6).map(([k,m,e],j)=>link(topic(k),`<b>${String(i*6+j+1).padStart(2,'0')}</b><strong>${t(m,e)}<em>${t(e,m)}</em></strong>`)).join('')}</article></div>`).join('')}

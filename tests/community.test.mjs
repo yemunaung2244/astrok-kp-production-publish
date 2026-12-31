@@ -14,7 +14,7 @@ test('both locales contain the join link and twelve verified topics',()=>{
  for(const en of [true,false]){
  const page=community(en)
  assert.match(page,/https:\/\/t\.me\/\+/)
- assert.deepEqual([...page.matchAll(/t\.me\/c\/5788078621\/(\d+)/g)].map(m=>Number(m[1])),Array.from({length:12},(_,i)=>i+2))
+ assert.deepEqual([...page.split("<article>").slice(1).join("").matchAll(/t\.me\/c\/5788078621\/(\d+)/g)].map(m=>Number(m[1])),Array.from({length:12},(_,i)=>i+2))
  }
 })
 import {matchesTopic} from '../src/community.js'

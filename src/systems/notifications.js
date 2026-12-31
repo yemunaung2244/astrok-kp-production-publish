@@ -1,3 +1,4 @@
+import {practice,practiceSettings} from '../daily-practice.js';
 import { escHtml, toMyDigits } from './script-loader.js';
 import { planDisplayName } from '../plan-labels.js';
 
@@ -315,6 +316,18 @@ function buildPlanAndWalletItems(wallet, english) {
     });
   }
 
+  const lesson=practice(now);
+  if(readJson('astrok.practice.alerts',true) && lesson.hour>=7){
+    const evening=lesson.hour>=20;
+    items.push({
+      id:'practice-'+lesson.day+(evening?'-pm':'-am'),
+      badge:lesson.name, timestamp:lesson.day+(evening?' · 20:00':' · 07:00'),
+      title:evening?t('အဖြေနဲ့ တွက်ချက်ပုံ','Explanation'):t('ယနေ့ လေ့ကျင့်ခန်း','Daily practice'),
+      body:lesson.question+(evening?'\n\n'+lesson.answer:''),
+      priority:1,sortTime:Date.parse(lesson.day+(evening?'T13:30:00Z':'T00:30:00Z')),
+      actionTab:'community',actionLabel:t('ပညာရပ်ဝန်းသို့','Community')
+    });
+  }
   items.sort((a, b) => (a.priority - b.priority) || (b.sortTime - a.sortTime));
   return items;
 }
@@ -346,6 +359,8 @@ export function renderNotificationsScreen(appHeader, english, wallet = null) {
   return `
     ${appHeader(t('အသိပေးချက်များ', 'Notifications'), true)}
     <main class="ak-sys-main">
+      ${practiceSettings(english)}
+      <label class="ak-card"><input type="checkbox" id="practice-alerts" ${readJson('astrok.practice.alerts',true)?'checked':''}> ${t('App ထဲမှာ နေ့စဉ်လေ့ကျင့်ခန်း ပြရန်','Show daily practice in app notifications')}</label>
       <div class="ak-notif-toolbar">
         <p class="ak-notif-subtitle">${t('သတင်းအသစ်များ၊ Plan သက်တမ်းနှင့် ငွေပေးချေမှုမှတ်တမ်းများ', 'Updates, plan validity & wallet activity')}</p>
         <div class="ak-notif-toolbar-btns">
@@ -386,6 +401,10 @@ export function renderNotificationsScreen(appHeader, english, wallet = null) {
 export function bindNotificationsScreen(rerender, wallet = null) {
   markNotificationsRead(wallet);
 
+  document.querySelector('#practice-alerts')?.addEventListener('change',e=>{
+    writeJson('astrok.practice.alerts',e.target.checked);
+    rerender();
+  });
   document.querySelector('#notif-refresh-btn')?.addEventListener('click', () => {
     markNotificationsRead(wallet);
     rerender();
