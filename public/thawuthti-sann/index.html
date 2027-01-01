@@ -659,6 +659,9 @@
     .sheet-zeya-opposition path { vector-effect:non-scaling-stroke; }
     .consult-summary { overflow-wrap:anywhere; }
     #view-pred .consult-summary { background:transparent; padding:0 2px 10px; border:0; box-shadow:none; }
+    #annual-summary .consult-summary h3 { display:none; }
+    #annual-summary #consult-summary { padding-top:8px; }
+    #annual-summary:not([open]) > #consult-summary { display:none; }
     .consult-summary h3 { font-size:18px; margin:0 0 12px; color:var(--ink-main); }
     .consult-summary h4 { font-size:14px; margin:20px 0 5px; color:var(--ink-main); }
     .consult-summary p { margin:0 0 12px; line-height:1.95; font-size:14px; }
@@ -1232,7 +1235,6 @@
               <option value="travel">ခရီးသွားလာရေး</option>
             </select>
           </label>
-          <section id="consult-summary" class="stack-sm" aria-live="polite"></section>
           <details id="pred-focus-result" class="pred-all-toggle hidden"><summary>ရွေးထားသော အဟော၏ တွက်ကိန်းအကြောင်းရင်း</summary><div id="pred-focus-evidence" class="stack-sm"></div></details>
 
           <details id="pred-all" class="pred-all-toggle">
@@ -1246,6 +1248,10 @@
           <div id="panel-mahabote" class="stack-sm"></div>
           <div id="panel-ajjhatta" class="stack-sm hidden"></div>
           <div id="panel-pawatti" class="stack-sm hidden"></div>
+          </details>
+          <details id="annual-summary" class="pred-all-toggle">
+            <summary>တစ်နှစ်စာ အဓိကအဟော</summary>
+            <section id="consult-summary" class="stack-sm" aria-live="polite"></section>
           </details>
         </div>
       </section>
@@ -4607,6 +4613,7 @@ class TraditionalMyanmarCalendar {
       const input = res.input;
       document.getElementById('pred-empty').classList.add('hidden');
       document.getElementById('pred-content').classList.remove('hidden');
+      document.getElementById('annual-summary').open = false;
       document.getElementById('pred-subtitle').textContent = `${input.name} • ကောဇာ ${toMM(input.kozaME)} ခုနှစ် • အသက် ${toMM(input.age)} နှစ်${res.birthTimeVariants?' • မွေးချိန်မသိ (အသေးစိတ်: '+(res.displayedBirthPeriod==='pm'?'ညနေ':'မနက်')+'ဖြစ်လျှင်)':''}`;
       document.getElementById('subtab-mahabote').classList.remove('hidden');
       document.getElementById('subtab-ajjhatta').classList.remove('hidden');
