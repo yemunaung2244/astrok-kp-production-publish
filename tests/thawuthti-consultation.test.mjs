@@ -73,51 +73,64 @@ test('February 29 birthday convention preserved across common-year cycle',()=>{
  assert.deepEqual(v.active,[1]);
 });
 
-test('same chart maths; employment and money context personalize actual text, not the calculation',()=>{
- const r=json(run(`(()=>{
-   const res=calculateFullChart(fixture),before=JSON.stringify(res);
-   const job=consultationSummary(res,'work_money',{status:'seeking',question:'အလုပ်ရှာနေပါသည်',author:'ဆရာထွန်းလင်း'});
-   const working=consultationSummary(res,'work_money',{status:'employed'});
-   const business=consultationSummary(res,'work_money',{status:'business'});
-   const f=renderFocusedReading(res,'work',{status:'seeking'});
-   const full=renderSannPredictions(res,false,{}, {status:'seeking'});
-   return {job,working,business,f,full,same:before===JSON.stringify(res)};
- })()`));
- assert.ok(r.same);
- assert.match(r.job,/အလုပ်သစ်ရှာနေ/);
- assert.match(r.job,/မိတ်ဆွေ/);
- assert.match(r.job,/ဆရာထွန်းလင်း/);
- assert.match(r.job,/ဝင်ငွေ/);
- assert.match(r.working,/လက်ရှိအလုပ်/);
- assert.match(r.business,/လုပ်ငန်း/);
- assert.notEqual(r.job,r.working);
- assert.match(r.f,/အလုပ်သစ်ရှာနေ/);
- assert.match(r.full,/အလုပ်သစ်ရှာနေ/);
- assert.match(r.job,/အခွင့်အလမ်း/);assert.match(r.job,/သတိပြုရန်/);assert.match(r.job,/အချိန်ကာလ/);assert.match(r.job,/လက်တွေ့လုပ်ရန်/);
-});
-
-test('question category selection works, explicit menu wins, and note/author/question are escaped',()=>{
+test('annual speech uses natal and annual chart rows and does not mutate the chart',()=>{
  const result=json(run(`(()=>{
- const res=calculateFullChart(fixture);
- return {topics:consultationTopics('all','အလုပ်အကိုင်နှင့် စီးပွားရေး'),explicit:consultationTopics('travel','ငွေကြေး'),html:consultationSummary(res,'work',{question:'<img src=x onerror=alert(1)>',author:'<script>',note:'<b>note</b>'})};
+  const res=calculateFullChart(fixture), before=JSON.stringify(res);
+  const all=consultationSummary(res,'all',new Date('2027-01-01T00:00:00+06:30'));
+  const pair=consultationSummary(res,'work_money');
+  const work=focusRows(res,'work');
+  const texts=[-6,-1,0,1,6].map(totalStrength=>{
+    work.annual.totalStrength=totalStrength;
+    return annualSpeechForTopic(res,'work');
+  });
+  return {all,pair,texts,original:before,after:JSON.stringify(calculateFullChart(fixture))};
  })()`));
- assert.deepEqual(result.topics,['work','money']);assert.deepEqual(result.explicit,['travel']);
- assert.doesNotMatch(result.html,/<img src=x|<script>|<b>note<\/b>/);
- assert.match(result.html,/&lt;img/);assert.match(result.html,/&lt;script&gt;/);assert.match(result.html,/&lt;b&gt;note&lt;\/b&gt;/);
+ assert.equal(result.original,result.after);
+ assert.match(result.all,/မိတ်ဆွေရေ/);
+ assert.match(result.all,/တစ်နှစ်စာ အဓိကအဟော/);
+ for(const title of ['အလုပ်အကိုင်','ငွေကြေး','ပညာရေး','အချစ်ရေးနှင့် မိသားစု','ခရီးသွားလာရေး']) assert.ok(result.all.includes('<h4>'+title+'</h4>'));
+ assert.match(result.pair,/<h4>အလုပ်အကိုင်<\/h4>/);
+ assert.match(result.pair,/<h4>ငွေကြေး<\/h4>/);
+ assert.doesNotMatch(result.pair,/<h4>ပညာရေး<\/h4>/);
+ assert.doesNotMatch(result.all,/<ul>|<li>|အခွင့်အလမ်း။<|သတိပြုရန်။<|လက်တွေ့လုပ်ရန်။<|[၀-၉]+%|မောင်ရင်/);
+ assert.match(result.texts[0],/အားစိုက်ရပါမယ်/);
+ assert.match(result.texts[2],/ပြတ်ပြတ်သားသား မညွှန်/);
+ assert.match(result.texts[4],/အခွင့်အရေး/);
+ assert.notEqual(result.texts[3],result.texts[4]);
 });
 
-test('different strength magnitude and flow distinctions alter prose; scores identified as weights',()=>{
+test('consultation form is gone and explicit topic selection is preserved',()=>{
+ assert.doesNotMatch(html,/ဇာတာရှင်၏ လက်ရှိအခြေအနေနှင့် မေးခွန်း|id="consult-(status|question|author|note)"|class="consult-context"/);
+ const cases=json(run(`[consultationTopics('all'),consultationTopics('work_money'),consultationTopics('travel'),consultationTopics('bad')]`));
+ assert.deepEqual(cases[0],['work','money','study','relationships','travel']);
+ assert.deepEqual(cases[1],['work','money']);
+ assert.deepEqual(cases[2],['travel']);
+ assert.deepEqual(cases[3],cases[0]);
+ assert.match(html,/<details id="pred-focus-result"[^>]*>/);
+ assert.match(html,/panel\.open = false/);
+ assert.match(html,/<section id="booklet-preview" data-vault-only[\s\S]*?id="booklet-author-input"[\s\S]*?id="booklet-note-input"/);
+ assert.match(html,/function applyBookletPersonal\(\) \{[\s\S]*?requireThawuthtiAccess\('pdf'\)/);
+ assert.match(html,/paragraph\.textContent=addedNote/);
+
+});
+
+test('unknown time reads two branches when they differ, and the annual prose does not expose scores',()=>{
  const rows=json(run(`[-8,-2,-1,0,1,3,7].map(totalStrength=>strengthMagnitudeAdvice({totalStrength,flowShort:'ဝင်/မမြဲ'}))`));
  assert.equal(new Set(rows).size,7);
- assert.match(rows[0],/၁၀၀%/);assert.match(rows[1],/၂၅%/);assert.match(rows[0],/ရေရှည်တည်မယ်လို့ မသတ်မှတ်/);
- const h=run("consultationSummary(calculateFullChart({...fixture,period:'unknown'}),'work',{})");
- assert.match(h,/မနက်ဖြစ်လျှင်/);assert.match(h,/ညနေဖြစ်လျှင်/);assert.match(h,/ဖြစ်နိုင်ခြေရာခိုင်နှုန်း မဟုတ်ပါ/);
+ assert.match(rows[0],/၁၀၀%/);
+ assert.match(rows[1],/၂၅%/);
+ const h=run("consultationSummary(calculateFullChart({...fixture,period:'unknown'}),'work')");
+ assert.match(h,/မွေးချိန်အတိအကျ မသိ/);
+ assert.match(h,/မနက်မွေးဖြစ်လျှင်/);
+ assert.match(h,/ညနေမွေးဖြစ်လျှင်/);
+ assert.doesNotMatch(h,/[၀-၉]+%|<ul>|<li>/);
+ assert.match(h,/လက်ရှိ ဒသာကာလ/);
 });
 
 test('premium and PDF rendering use same structured summary; PDF remains gated and text layer covers summary',()=>{
  assert.match(html,/function openChartBooklet[\s\S]+?if \(!requireThawuthtiAccess\('pdf'\)\) return/);
- assert.match(html,/summary\.innerHTML \+= consultationSummary\(res,selectedTopic,context\)/);
- assert.match(html,/consult-summary'\)\.innerHTML=currentState\.result\?consultationSummary\(currentState\.result,topic,context\)/);
+ assert.match(html,/summary\.innerHTML \+= consultationSummary\(res,selectedTopic\)/);
+ assert.match(html,/consult-summary'\)\.innerHTML=currentState\.result\?consultationSummary\(currentState\.result,topic\)/);
  assert.match(html,/function saveCurrentChart[\s\S]+?input: inp/);
  assert.doesNotMatch(html,/localStorage\.setItem\([^\n]*consult/i);
  assert.match(read('../public/thawuthti-sann/pdf-export.js'),/VECTOR_BLOCK[^;]+\.consult-summary p/);
